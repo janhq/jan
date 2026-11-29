@@ -45,3 +45,42 @@ describe('modelSettings.moe_cache_cpu_share', () => {
     expect(setting.controller_props.step).toBeLessThan(1)
   })
 })
+
+describe.each(['cache_type_k', 'cache_type_v'] as const)(
+  'modelSettings.%s',
+  (key) => {
+    const setting = modelSettings[key]
+
+    it('is a dropdown keyed by its own name', () => {
+      expect(setting.key).toBe(key)
+      expect(setting.controller_type).toBe('dropdown')
+    })
+
+    // Empty is "inherit global": the extension drops the yaml key, so the
+    // model section carries no cache-type line and the engine-wide type applies.
+    it('defaults to inheriting the global value', () => {
+      expect(setting.controller_props.value).toBe('')
+      expect(setting.controller_props.options[0]).toEqual({
+        value: '',
+        name: 'Inherit global',
+      })
+    })
+
+    it('offers the types llama.cpp accepts after the inherit option', () => {
+      expect(
+        setting.controller_props.options.slice(1).map((o) => o.value)
+      ).toEqual([
+        'f32',
+        'f16',
+        'bf16',
+        'f8_e4m3',
+        'q8_0',
+        'q4_0',
+        'q4_1',
+        'iq4_nl',
+        'q5_0',
+        'q5_1',
+      ])
+    })
+  }
+)

@@ -40,6 +40,7 @@ import {
 import { applyPlatformFitDefault } from './fit-default'
 import { findModelEntries } from './model-tree'
 import { applyLegacyLoadMode, parseLoadMode } from './load-mode'
+import { parseKvCacheType } from './kv-cache-type'
 
 import {
  getProxyConfig,
@@ -371,6 +372,10 @@ const MODEL_SETTINGS_YAML_MAPPING: Record<
  // no load-mode line. Any valid value, auto included, is kept because it
  // overrides a non-auto global.
  load_mode: { yamlKey: 'load_mode', coerce: parseLoadMode },
+ // Same inherit rule as load_mode: empty drops the key so the engine-wide
+ // type applies, and f16 is kept because it overrides a quantized global.
+ cache_type_k: { yamlKey: 'cache_type_k', coerce: parseKvCacheType },
+ cache_type_v: { yamlKey: 'cache_type_v', coerce: parseKvCacheType },
 }
 
 async function readPersistedLlamacppModels(): Promise<PersistedModelState[]> {

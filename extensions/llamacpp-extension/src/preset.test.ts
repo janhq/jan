@@ -418,6 +418,44 @@ describe('generatePreset 1.0.0 keys', () => {
     }
   })
 
+  // A model section inherits [*], so f16 has to be written to undo a
+  // quantized global for one model (#8104).
+  it('emits a per-model f16 KV cache type under a quantized global', async () => {
+    setupModel('m', { cache_type_k: 'f16', cache_type_v: 'f16' })
+    await generatePreset('/p', '/jan', { cache_type_k: 'q8_0', cache_type_v: 'q4_0' } as any)
+    const [shared, model] = writtenFiles['/p/router.preset.ini'].split('[m]')
+    expect(shared).toContain('cache-type-k = q8_0')
+    expect(shared).toContain('cache-type-v = q4_0')
+    expect(model).toContain('cache-type-k = f16')
+    expect(model).toContain('cache-type-v = f16')
+  })
+
+  it('lets K and V differ per model', async () => {
+    setupModel('m', { cache_type_k: 'q8_0', cache_type_v: 'q5_1' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const model = writtenFiles['/p/router.preset.ini'].split('[m]')[1]
+    expect(model).toContain('cache-type-k = q8_0')
+    expect(model).toContain('cache-type-v = q5_1')
+  })
+
+  it('writes no per-model KV cache type when the model inherits', async () => {
+    setupModel('m', {})
+    await generatePreset('/p', '/jan', { cache_type_k: 'q8_0' } as any)
+    const model = writtenFiles['/p/router.preset.ini'].split('[m]')[1]
+    expect(model).not.toContain('cache-type-k')
+    expect(model).not.toContain('cache-type-v')
+  })
+
+  // llama.cpp stops with "Unsupported cache type" on an unknown value, which
+  // would turn a hand-edited typo into a model that never loads.
+  it('drops a per-model KV cache type llama.cpp would reject', async () => {
+    setupModel('m', { cache_type_k: 'Q8_0', cache_type_v: 'fp8' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const model = writtenFiles['/p/router.preset.ini'].split('[m]')[1]
+    expect(model).not.toContain('cache-type-k')
+    expect(model).not.toContain('cache-type-v')
+  })
+
   it('emits a moe-cache-cpu-share of 1', async () => {
     setupModel('moe', { moe_cache_mib: 4096, moe_cache_cpu_share: 1, expert_count: 128 })
     await generatePreset('/p', '/jan', CONFIG)

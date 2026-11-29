@@ -909,6 +909,49 @@ describe('llamacpp_extension', () => {
       })
     })
 
+    describe('per-model KV cache type', () => {
+      let savedModel: Record<string, unknown>
+
+      beforeEach(() => {
+        savedModel = { ctx_size: 4096 }
+        vi.mocked(fs.existsSync).mockResolvedValue(true)
+        vi.mocked(fs.readYaml).mockImplementation(async () =>
+          structuredClone(savedModel)
+        )
+        vi.mocked(fs.writeYaml).mockImplementation(async (_path, data) => {
+          savedModel = structuredClone(data as Record<string, unknown>)
+        })
+      })
+
+      it('persists K and V types to model.yml, f16 included', async () => {
+        await extension.updateModelSettings('model', {
+          cache_type_k: 'f16',
+          cache_type_v: 'q8_0',
+        })
+        expect(savedModel).toEqual({
+          ctx_size: 4096,
+          cache_type_k: 'f16',
+          cache_type_v: 'q8_0',
+        })
+      })
+
+      // The empty option is "inherit global": no key, so no line in the preset.
+      it('removes the keys when the user goes back to inheriting', async () => {
+        savedModel = { ctx_size: 4096, cache_type_k: 'q4_0', cache_type_v: 'q4_0' }
+        await extension.updateModelSettings('model', {
+          cache_type_k: '',
+          cache_type_v: '',
+        })
+        expect(savedModel).toEqual({ ctx_size: 4096 })
+      })
+
+      it('does not persist a type llama.cpp would reject', async () => {
+        await extension.updateModelSettings('model', { cache_type_k: 'q8' })
+        expect(savedModel).toEqual({ ctx_size: 4096 })
+        expect(fs.writeYaml).not.toHaveBeenCalled()
+      })
+    })
+
     it('rejects a failed context application and restores model.yml', async () => {
       let savedModel: Record<string, unknown> = { ctx_size: 4096 }
       vi.mocked(fs.existsSync).mockResolvedValue(true)

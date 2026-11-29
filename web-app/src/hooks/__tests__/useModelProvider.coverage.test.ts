@@ -425,6 +425,30 @@ describe('useModelProvider - coverage', () => {
         expect(m1.settings.moe_cache_cpu_share.controller_props.value).toBe('')
         expect(m2.settings.moe_cache_cpu_share.controller_props.value).toBe(0.5)
       }],
+      [23, 'adding the per-model KV cache type controls', {
+        providers: [
+          {
+            provider: 'llamacpp',
+            models: [
+              { id: 'm1', settings: {} },
+              { id: 'm2', settings: { cache_type_k: { key: 'cache_type_k', controller_props: { value: 'q8_0' } } } },
+            ],
+            settings: [],
+          },
+          { provider: 'openai', models: [{ id: 'gpt', settings: {} }], settings: [] },
+        ],
+        deletedModels: [],
+      }, (migrated: any) => {
+        const [m1, m2] = migrated.providers[0].models
+        // Inherit by default, so an existing model keeps whatever the global says.
+        expect(m1.settings.cache_type_k.controller_props.value).toBe('')
+        expect(m1.settings.cache_type_v.controller_props.value).toBe('')
+        expect(m1.settings.cache_type_v.controller_props.options.length).toBeGreaterThan(1)
+        expect(m2.settings.cache_type_k.controller_props.value).toBe('q8_0')
+        expect(m2.settings.cache_type_v.controller_props.value).toBe('')
+        // A remote provider has no KV cache to configure.
+        expect(migrated.providers[1].models[0].settings.cache_type_k).toBeUndefined()
+      }],
       [4, 'adding cpu_moe and n_cpu_moe', {
         providers: [{ provider: 'llamacpp', models: [{ id: 'm1', settings: {} }], settings: [] }],
         deletedModels: [],
