@@ -174,6 +174,8 @@ function useModelSettingControls(model: Model, provider: ProviderObject) {
         key === 'offload_mmproj' ||
         key === 'batch_size' ||
         key === 'load_mode' ||
+        key === 'cache_type_k' ||
+        key === 'cache_type_v' ||
         key === 'cpu_moe' ||
         key === 'n_cpu_moe' ||
         key === 'n_cpu_ffn' ||

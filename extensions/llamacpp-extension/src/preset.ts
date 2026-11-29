@@ -16,6 +16,7 @@
 import { fs, joinPath } from '@janhq/core'
 import { findModelEntries } from './model-tree'
 import { parseLoadMode } from './load-mode'
+import { parseKvCacheType } from './kv-cache-type'
 import type { LlamacppConfig, ModelConfig } from '@janhq/tauri-plugin-llamacpp-api'
 
 // ModelConfig is intentionally widened — model.yml may carry extra fields like
@@ -599,19 +600,17 @@ export async function generatePreset(
     ) {
       lines.push(`flash-attn = ${mc.flash_attn}`)
     }
-    if (
-      typeof mc.cache_type_k === 'string' &&
-      mc.cache_type_k.length > 0 &&
-      mc.cache_type_k !== 'f16'
-    ) {
-      lines.push(`cache-type-k = ${escapeIniValue(mc.cache_type_k)}`)
+    // Unlike [*], f16 is emitted: a model section inherits [*], so it is the
+    // only way to keep one model at full precision under a quantized global.
+    // Unset means inherit, so nothing is written; a value llama.cpp does not
+    // know is dropped rather than failing the model's load.
+    const modelCacheTypeK = parseKvCacheType(mc.cache_type_k)
+    if (modelCacheTypeK !== null) {
+      lines.push(`cache-type-k = ${modelCacheTypeK}`)
     }
-    if (
-      typeof mc.cache_type_v === 'string' &&
-      mc.cache_type_v.length > 0 &&
-      mc.cache_type_v !== 'f16'
-    ) {
-      lines.push(`cache-type-v = ${escapeIniValue(mc.cache_type_v)}`)
+    const modelCacheTypeV = parseKvCacheType(mc.cache_type_v)
+    if (modelCacheTypeV !== null) {
+      lines.push(`cache-type-v = ${modelCacheTypeV}`)
     }
     // MTP either lives in the main gguf (mtp_layers > 0) or ships as a separate
     // draft gguf (mtp_model_path), which is passed to the engine as the draft.

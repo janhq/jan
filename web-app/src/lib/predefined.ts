@@ -2,6 +2,22 @@
 /// empty llamacpp default below would leave the window to the mlx server.
 export const MLX_DEFAULT_CTX_LEN = 8192
 
+/// Per-model KV cache type choices: inherit, then the types the engine-wide
+/// dropdowns offer (extensions/llamacpp-extension/settings.json).
+const kvCacheTypeOptions = [
+  { value: '', name: 'Inherit global' },
+  { value: 'f32', name: 'f32' },
+  { value: 'f16', name: 'f16' },
+  { value: 'bf16', name: 'bf16' },
+  { value: 'f8_e4m3', name: 'f8_e4m3' },
+  { value: 'q8_0', name: 'q8_0' },
+  { value: 'q4_0', name: 'q4_0' },
+  { value: 'q4_1', name: 'q4_1' },
+  { value: 'iq4_nl', name: 'iq4_nl' },
+  { value: 'q5_0', name: 'q5_0' },
+  { value: 'q5_1', name: 'q5_1' },
+]
+
 export const modelSettings = {
   ctx_len: {
     key: 'ctx_len',
@@ -272,6 +288,31 @@ export const modelSettings = {
         { value: 'mmap+mlock', name: 'mmap + mlock' },
         { value: 'dio', name: 'Direct I/O' },
       ],
+    },
+  },
+  cache_type_k: {
+    key: 'cache_type_k',
+    title: 'KV Cache K Type',
+    description:
+      'KV cache data type for Keys for this model. Inherit global uses the engine-wide KV Cache K Type; any other choice, including f16, overrides it for this model. Some models lose more quality than others when quantized.',
+    controller_type: 'dropdown',
+    controller_props: {
+      // Empty means inherit: the extension drops the yaml key, so no
+      // cache-type-k line is written for the model. f16 is not that: it is
+      // an explicit override of a quantized global.
+      value: '',
+      options: kvCacheTypeOptions,
+    },
+  },
+  cache_type_v: {
+    key: 'cache_type_v',
+    title: 'KV Cache V Type',
+    description:
+      'KV cache data type for Values for this model. Inherit global uses the engine-wide KV Cache V Type; any other choice, including f16, overrides it for this model. A quantized V cache needs Flash Attention, so the model will not load with Flash Attention set to Off.',
+    controller_type: 'dropdown',
+    controller_props: {
+      value: '',
+      options: kvCacheTypeOptions,
     },
   },
   reasoning: {

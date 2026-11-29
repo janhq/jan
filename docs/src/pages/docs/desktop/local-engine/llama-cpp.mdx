@@ -154,17 +154,19 @@ These engine-wide settings control how every loaded model uses system and GPU me
 | **Disable KV Cache Offload** | Keep the KV cache in system RAM instead of GPU memory | Disabled | When VRAM is scarce, at the cost of speed |
 | **Unified KV Cache** | Use a single KV buffer shared across all slots | Auto | Saves memory when running multiple parallel slots |
 | **Context Per Slot** | Cap, in tokens, on how much of the unified KV cache one slot may use; 0 lets a slot fill the whole cache | 0 | Only applies when the KV cache is unified |
-| **KV Cache K Type** | KV-cache precision for keys | f16 | Switch to q8_0 / q4_0 to save VRAM |
-| **KV Cache V Type** | KV-cache precision for values | f16 | Switch to q8_0 / q4_0 to save VRAM |
+| **KV Cache K Type** | KV-cache precision for keys | f16 | Switch to q8_0 / q4_0 to save VRAM. Each model can override it |
+| **KV Cache V Type** | KV-cache precision for values | f16 | Switch to q8_0 / q4_0 to save VRAM. Each model can override it |
 
 <Callout type="info">
-**Per-model settings** (configured on each model's page, not here): Context Size, GPU Layers, Batch Size, **Load Mode** (Inherit global by default; any explicit choice, including Auto, overrides the engine-wide setting for that model), **Disable KV Offload** (enable to keep the KV cache on CPU when GPU VRAM is tight), Override Tensor Buffer Type, Custom Jinja Chat template, Chat template options (`chat_template_kwargs`), and sampling parameters. Jan writes the engine-wide settings as the `[*]` defaults in `router.preset.ini` in its data folder, and each model's own settings override them.
+**Per-model settings** (configured on each model's page, not here): Context Size, GPU Layers, Batch Size, **Load Mode** (Inherit global by default; any explicit choice, including Auto, overrides the engine-wide setting for that model), **KV Cache K Type** and **KV Cache V Type** (Inherit global by default; any explicit choice, including f16, overrides the engine-wide type for that model), **Disable KV Offload** (enable to keep the KV cache on CPU when GPU VRAM is tight), Override Tensor Buffer Type, Custom Jinja Chat template, Chat template options (`chat_template_kwargs`), and sampling parameters. Jan writes the engine-wide settings as the `[*]` defaults in `router.preset.ini` in its data folder, and each model's own settings override them.
 </Callout>
 
 ### KV Cache Types Explained
 - **f16**: Full 16-bit precision, uses more memory but highest quality
 - **q8_0**: 8-bit quantized, balanced memory usage and quality
 - **q4_0**: 4-bit quantized, uses least memory, slight quality loss
+
+Models differ in how much quality they lose with a quantized cache, so you can keep a sensitive model at f16 while the rest use q8_0, or give a small model a higher precision than a large one. A quantized V cache needs Flash Attention: with Flash Attention set to Off, a model whose V type is quantized will not load.
 
 ## Advanced Settings
 

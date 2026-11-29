@@ -884,9 +884,31 @@ export const useModelProvider = create<ModelProviderState>()(
           })
         }
 
+        if (version <= 23 && state?.providers) {
+          // The KV cache K/V types get per-model controls; add them to
+          // persisted llamacpp models so the sidebar renders them. They start
+          // empty (inherit global) so no model changes behaviour.
+          state.providers.forEach((provider) => {
+            if (provider.provider !== 'llamacpp') return
+            provider.models?.forEach((model) => {
+              if (!model.settings) model.settings = {}
+              for (const key of ['cache_type_k', 'cache_type_v'] as const) {
+                if (!model.settings[key]) {
+                  model.settings[key] = {
+                    ...modelSettings[key],
+                    controller_props: {
+                      ...modelSettings[key].controller_props,
+                    },
+                  }
+                }
+              }
+            })
+          })
+        }
+
         return state
       },
-      version: 23,
+      version: 24,
     }
   )
 )
