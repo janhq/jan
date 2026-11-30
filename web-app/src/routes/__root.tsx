@@ -52,6 +52,7 @@ const AppLayout = () => {
         onOpenChange={setLeftPanel}
         defaultWidth={sidebarWidth}
         onWidthChange={setLeftPanelWidth}
+        keyboardShortcut={false}
       >
         <AnalyticProvider />
         <KeyboardShortcutsProvider />
