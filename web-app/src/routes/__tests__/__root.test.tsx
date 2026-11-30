@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import React from 'react'
 
@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', () => ({
   createRootRoute: (config: any) => ({ ...config, id: '__root' }),
   Outlet: () => <div data-testid="outlet" />,
+  useRouter: () => ({ state: { location: { pathname: '/' } } }),
 }))
 
 // Tauri API
@@ -32,9 +33,6 @@ vi.mock('@/providers/ThemeProvider', () => ({
 }))
 vi.mock('@/providers/InterfaceProvider', () => ({
   InterfaceProvider: () => <div data-testid="interface-provider" />,
-}))
-vi.mock('@/providers/KeyboardShortcuts', () => ({
-  KeyboardShortcutsProvider: () => <div data-testid="keyboard-provider" />,
 }))
 vi.mock('@/providers/DataProvider', () => ({
   DataProvider: () => <div data-testid="data-provider" />,
@@ -96,16 +94,19 @@ vi.mock('@/components/left-sidebar', () => ({
 vi.mock('@/components/WindowControls', () => ({
   WindowControls: () => <div data-testid="window-controls" />,
 }))
-vi.mock('@/components/ui/sidebar', () => ({
-  SidebarProvider: ({ children }: any) => (
-    <div data-testid="sidebar-provider">{children}</div>
-  ),
-  SidebarInset: ({ children }: any) => (
-    <div data-testid="sidebar-inset">{children}</div>
-  ),
-}))
+vi.mock('@/components/ui/sidebar', async (importOriginal) => {
+  const sidebar = await importOriginal<typeof import('@/components/ui/sidebar')>()
+  return {
+    ...sidebar,
+    SidebarProvider: (props: React.ComponentProps<typeof sidebar.SidebarProvider>) => (
+      <sidebar.SidebarProvider {...props} data-testid="sidebar-provider" />
+    ),
+  }
+})
 
 // Hooks
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }))
+vi.mock('@/hooks/useMessageZoom', () => ({ useMessageZoom: () => {} }))
 vi.mock('@/hooks/useAnalytic', () => ({
   useAnalytic: () => ({ productAnalyticPrompt: h.productAnalyticPrompt }),
 }))
@@ -141,6 +142,7 @@ describe('__root route', () => {
     vi.clearAllMocks()
     h.productAnalyticPrompt = false
     h.isOnboarding = false
+    h.leftPanelOpen = true
     // reset document state
     document.body.className = ''
     const loader = document.getElementById('initial-loader')
@@ -164,6 +166,19 @@ describe('__root route', () => {
     expect(screen.getByTestId('left-sidebar')).toBeInTheDocument()
     expect(screen.getByTestId('outlet')).toBeInTheDocument()
     expect(screen.getByTestId('sidebar-provider')).toBeInTheDocument()
+  })
+
+  it('closes and reopens the desktop sidebar once per Ctrl+B press', () => {
+    const { rerender } = renderComponent()
+
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true })
+    expect(h.setLeftPanel.mock.calls).toEqual([[false]])
+
+    h.leftPanelOpen = false
+    const Component = Route.component as React.ComponentType
+    rerender(<Component />)
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true })
+    expect(h.setLeftPanel.mock.calls).toEqual([[false], [true]])
   })
 
   it('renders all persistent dialogs', () => {
