@@ -850,11 +850,9 @@ impl SearchProvider for ContextProvider {
         if markdown["requested"] != true || markdown["success"] != true || raw.is_none() {
             return Err("Context.dev could not extract Markdown from the page".into());
         }
-        let partial = match body.get("isPartial") {
-            None | Some(Value::Bool(false)) => false,
-            Some(Value::Bool(true)) => true,
-            _ => return Err("Context.dev returned an invalid page response".into()),
-        };
+        if !matches!(body.get("isPartial"), None | Some(Value::Bool(false))) {
+            return Err("Context.dev returned incomplete or invalid page content".into());
+        }
         let url = body["url"]
             .as_str()
             .filter(|url| context_url(url))
@@ -864,7 +862,7 @@ impl SearchProvider for ContextProvider {
             url: url.into(),
             title: body["metadata"]["title"].as_str().unwrap_or("").into(),
             content,
-            truncated: truncated || partial,
+            truncated,
         })
     }
 }
