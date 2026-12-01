@@ -472,5 +472,4 @@ export const predefinedProviders = [
           },
               ],
   },
-  
-        ]
+          ]
