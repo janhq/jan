@@ -29,6 +29,13 @@ export const WEB_SEARCH_PROVIDERS: WebSearchProviderMeta[] = [
     homepage: 'tavily.com',
   },
   {
+    id: 'context',
+    label: 'Context.dev',
+    keyless: false,
+    secretKey: 'context-api-key',
+    homepage: 'context.dev',
+  },
+  {
     id: 'searxng',
     label: 'SearXNG',
     keyless: true,

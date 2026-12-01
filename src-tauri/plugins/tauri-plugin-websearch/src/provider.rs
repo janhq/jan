@@ -110,6 +110,13 @@ pub const PROVIDERS: &[ProviderMeta] = &[
         requires_endpoint: false,
     },
     ProviderMeta {
+        id: "context",
+        label: "Context.dev",
+        keyless: false,
+        secret_key: Some("context-api-key"),
+        requires_endpoint: false,
+    },
+    ProviderMeta {
         id: "searxng",
         label: "SearXNG",
         keyless: true,
@@ -176,6 +183,7 @@ pub fn create_provider(
     match provider.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
         None | Some("") | Some("exa") => Ok(Box::new(ExaProvider::new(api_key)?)),
         Some("tavily") => Ok(Box::new(TavilyProvider::new(api_key)?)),
+        Some("context") => Ok(Box::new(ContextProvider::new(api_key)?)),
         Some("searxng") => Ok(Box::new(SearxngProvider::new(endpoint)?)),
         Some("you") => Ok(Box::new(YouComProvider::new(api_key)?)),
         Some(other) => Err(format!("Unknown web search provider '{other}'")),
@@ -679,6 +687,184 @@ fn normalize_tavily_extract(body: &Value, requested_url: &str) -> Result<Fetched
         content,
         truncated,
     })
+}
+
+/// Context.dev's keyed search with Highlights and Markdown page extraction.
+pub struct ContextProvider {
+    api_key: String,
+    client: reqwest::Client,
+}
+
+impl ContextProvider {
+    pub fn new(api_key: Option<String>) -> Result<Self, String> {
+        let api_key = require_key("Context.dev", api_key)?;
+        reqwest::header::HeaderValue::from_str(&format!("Bearer {api_key}"))
+            .map_err(|_| "Context.dev API key is not a valid HTTP credential".to_string())?;
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(REQUEST_TIMEOUT_SECS))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|_| "Context.dev HTTP client could not be created".to_string())?;
+        Ok(Self { api_key, client })
+    }
+
+    async fn post(&self, path: &str, body: Value) -> Result<Value, String> {
+        let mut response = self
+            .client
+            .post(format!("https://api.context.dev/v1/web/{path}"))
+            .bearer_auth(&self.api_key)
+            .json(&body)
+            .send()
+            .await
+            .map_err(|_| "Context.dev request failed or timed out".to_string())?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(match status.as_u16() {
+                401 | 403 => "Context.dev rejected the API key; check Settings > Web Search".into(),
+                402 => "Context.dev credits are exhausted; check your account".into(),
+                429 => "Context.dev rate limit reached; try again later".into(),
+                code => format!("Context.dev request failed (HTTP {code})"),
+            });
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| "Context.dev response could not be read or timed out".to_string())?
+        {
+            if bytes.len() + chunk.len() > 5 * 1024 * 1024 {
+                return Err("Context.dev response exceeded the size limit".into());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        serde_json::from_slice(&bytes).map_err(|_| "Context.dev returned invalid JSON".into())
+    }
+}
+
+fn context_url(url: &str) -> bool {
+    reqwest::Url::parse(url).is_ok_and(|url| {
+        matches!(url.scheme(), "http" | "https")
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
+}
+
+#[async_trait]
+impl SearchProvider for ContextProvider {
+    async fn search(&self, query: &str, count: u32) -> Result<Vec<SearchResult>, String> {
+        let query = query.trim();
+        if query.is_empty() || query.chars().count() > 500 {
+            return Err("Context.dev query must contain 1 to 500 characters".into());
+        }
+        let count = clamp_count(Some(u64::from(count)));
+        let body = self
+            .post(
+                "search",
+                json!({
+                    "query": query,
+                    "numResults": count,
+                    "highlightsOptions": { "enabled": true }
+                }),
+            )
+            .await?;
+        if !matches!(body.get("partial"), None | Some(Value::Bool(false))) {
+            return Err("Context.dev returned incomplete or invalid search results".into());
+        }
+        let rows = body["results"]
+            .as_array()
+            .ok_or("Context.dev returned an invalid search response")?;
+        let mut results = Vec::new();
+        for row in rows {
+            let Some(url) = row["url"].as_str().filter(|url| context_url(url)) else {
+                continue;
+            };
+            let highlights = &row["highlights"];
+            let code = match highlights {
+                Value::Null => None,
+                Value::Object(_) => Some(
+                    highlights["code"]
+                        .as_str()
+                        .ok_or("Context.dev returned invalid Highlights")?,
+                ),
+                _ => return Err("Context.dev returned invalid Highlights".into()),
+            };
+            let passages = if code == Some("SUCCESS") {
+                let items = highlights["highlights"]
+                    .as_array()
+                    .ok_or("Context.dev returned invalid Highlights")?;
+                let items = items
+                    .iter()
+                    .map(|item| {
+                        item.as_str()
+                            .ok_or("Context.dev returned invalid Highlights")
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                items
+                    .into_iter()
+                    .filter(|text| !text.trim().is_empty())
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else {
+                String::new()
+            };
+            let snippet = if passages.is_empty() {
+                format!(
+                    "Description (highlights unavailable): {}",
+                    row["description"].as_str().unwrap_or("")
+                )
+            } else {
+                passages
+            };
+            results.push(SearchResult {
+                title: row["title"].as_str().unwrap_or("").into(),
+                url: url.into(),
+                snippet: clip_chars(&snippet, 500),
+                published_at: None,
+            });
+            if results.len() >= count as usize {
+                break;
+            }
+        }
+        if !rows.is_empty() && results.is_empty() {
+            return Err("Context.dev returned no usable search results".into());
+        }
+        Ok(results)
+    }
+
+    async fn fetch(&self, url: &str) -> Result<FetchedPage, String> {
+        let url = url.trim();
+        if !context_url(url) {
+            return Err("Context.dev requires an http(s) URL without embedded credentials".into());
+        }
+        let body = self
+            .post(
+                "scrape",
+                json!({ "url": url, "formats": { "markdown": true } }),
+            )
+            .await?;
+        let markdown = &body["markdown"];
+        let raw = markdown["data"]
+            .as_str()
+            .filter(|text| !text.trim().is_empty());
+        if markdown["requested"] != true || markdown["success"] != true || raw.is_none() {
+            return Err("Context.dev could not extract Markdown from the page".into());
+        }
+        if !matches!(body.get("isPartial"), None | Some(Value::Bool(false))) {
+            return Err("Context.dev returned incomplete or invalid page content".into());
+        }
+        let url = body["url"]
+            .as_str()
+            .filter(|url| context_url(url))
+            .ok_or("Context.dev returned an invalid page URL")?;
+        let (content, truncated) = bound_text(raw.unwrap());
+        Ok(FetchedPage {
+            url: url.into(),
+            title: body["metadata"]["title"].as_str().unwrap_or("").into(),
+            content,
+            truncated,
+        })
+    }
 }
 
 /// Attach the shared You.com request headers. Callers set the body with
