@@ -399,4 +399,77 @@ export const predefinedProviders = [
     ],
     models: [],
   },
-]
+  {
+        active: true,
+        api_key: '',
+        base_url: 'https://sebaioffical.lovable.app/api/sebaiapi',
+        provider: 'seb-ai',
+        display_name: 'Seb AI',
+        settings: [
+          {
+                    key: 'api-key',
+                    title: 'API Key',
+                    description:
+                                'The Seb AI API uses API keys for authentication. Get one at Settings → API Key Generator on https://sebaioffical.lovable.app (sign-in first).',
+                    controller_type: 'input',
+                    controller_props: {
+                                placeholder: 'Insert API Key',
+                                value: '',
+                                type: 'password',
+                                input_actions: ['unobscure', 'copy'],
+                    },
+          },
+              ],
+        models: [
+          {
+                    id: 'seb-ai-s1',
+                    name: 'Seb AI S1',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+          {
+                    id: 'seb-ai-s1-pro',
+                    name: 'Seb AI S1 Pro',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+          {
+                    id: 'seb-ai-s2',
+                    name: 'Seb AI S2',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+          {
+                    id: 'seb-ai-coder',
+                    name: 'Seb AI Coder',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+          {
+                    id: 'seb-ai-s3',
+                    name: 'Seb AI S3',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+          {
+                    id: 'seb-ai-s4',
+                    name: 'Seb AI S4',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+          {
+                    id: 'seb-ai-s4-1',
+                    name: 'Seb AI S4.1',
+                    version: '1.0',
+                    description: '',
+                    capabilities: ['completion', 'tools'],
+          },
+              ],
+  },
+          ]

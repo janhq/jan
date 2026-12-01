@@ -1408,6 +1408,18 @@ export class ModelFactory {
       headers['Authorization'] = `Bearer ${keyChain[0]}`
     }
 
+        // Seb AI authenticates with `X-API-Key`, not Bearer (chat: POST
+        // /chat/completions). Jan's own model fetch already sends `x-api-key`
+        // for every provider, but the chat path above only sets
+        // Bearer, so a Seb AI chat would 401 without this. Bearer is kept.
+        // The check is on the lower-cased id so a user-added custom provider pointed at the same
+        // endpoint (e.g. named 'seb-ai') gets the header too. Limitation:
+        // with multiple keys configured, only the first key is sent as
+        // `X-API-Key`; key rotation rotates the Bearer header only.
+        if (provider.provider.toLowerCase() === 'seb-ai' && keyChain[0]) {
+                headers['X-API-Key'] = keyChain[0]
+        }
+    
     let fetchImpl: typeof globalThis.fetch =
       keyChain.length > 1
         ? createApiKeyRotatingFetch(
