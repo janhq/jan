@@ -1420,7 +1420,6 @@ export class ModelFactory {
                 headers['X-API-Key'] = keyChain[0]
         }
     
-
     let fetchImpl: typeof globalThis.fetch =
       keyChain.length > 1
         ? createApiKeyRotatingFetch(
