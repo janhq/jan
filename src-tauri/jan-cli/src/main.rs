@@ -35,9 +35,9 @@ The `jan cli` subcommand is the non-interactive fallback: run folder-based\n\
 agents headlessly and manage threads and providers.\n\n\
 Models are served by remote providers configured in ~/.jan/config.toml\n\
 (see `jan config set`), a project's agent.toml, or the Jan desktop app.\n\n\
-Once every 24h this sends an anonymous usage ping (version, OS/arch, a random\n\
-install id) to the same endpoint as the update check. Set JAN_CLI_NO_UPDATE_CHECK\n\
-to opt out of both.",
+Nightly builds report usage through update checks, sending the CLI version,\n\
+OS/arch, and a random install ID. Set JAN_CLI_NO_UPDATE_CHECK to disable\n\
+automatic update checks and this reporting.",
     after_help = "Examples:\n  \
   jan                                                    # open the interactive agent console (TUI)\n  \
   jan --safe                                             # TUI that asks before writes and commands\n  \
