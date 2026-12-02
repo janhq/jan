@@ -1,5 +1,5 @@
-import React, { ReactNode, useEffect, useCallback } from "react"
-import i18next, { loadTranslations } from "./setup"
+import React, { ReactNode, useEffect, useCallback, useState } from "react"
+import i18next, { loadLanguage, loadTranslations } from "./setup"
 import { useGeneralSetting } from "@/hooks/useGeneralSetting"
 import { TranslationContext } from "./context"
 
@@ -18,9 +18,18 @@ export const TranslationProvider: React.FC<{ children: ReactNode }> = ({ childre
 	}, [])
 
 	// Update language when currentLanguage changes
+	// Other languages load on demand; re-render once one has arrived.
+	const [, setLoadedLanguage] = useState(i18next.language)
 	useEffect(() => {
-		if (currentLanguage) {
+		if (!currentLanguage) return
+		let cancelled = false
+		void loadLanguage(currentLanguage).then(() => {
+			if (cancelled) return
 			i18next.changeLanguage(currentLanguage)
+			setLoadedLanguage(currentLanguage)
+		})
+		return () => {
+			cancelled = true
 		}
 	}, [currentLanguage])
 

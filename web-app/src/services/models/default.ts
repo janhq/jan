@@ -222,6 +222,8 @@ export class DefaultModelsService implements ModelsService {
       safetensors_files: safetensorsModels,
       num_safetensors: safetensorsModels.length,
       is_mlx: hasMlxFiles,
+      pipeline_tag: repo.pipeline_tag ?? null,
+      hf_tags: repo.tags,
       readme: `https://huggingface.co/${repo.modelId}/resolve/main/README.md`,
       description: `**Tags**: ${repo.tags?.join(', ')}`,
     }

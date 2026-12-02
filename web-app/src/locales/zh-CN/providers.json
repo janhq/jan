@@ -65,7 +65,7 @@
   },
   "apiKeys": {
     "title": "API keys",
-    "description": "键入您的 API key。可于高级设定添加更多 keys，Jan 在一个 key 不可用时，将自动尝试下一个 key。",
+    "description": "键入您的 API key。可于高级设定添加更多 keys，Jane 在一个 key 不可用时，将自动尝试下一个 key。",
     "placeholder": "sk-…\nsk-…",
     "primaryPlaceholder": "键入首选 API key",
     "keyPlaceholder": "键入 API key",

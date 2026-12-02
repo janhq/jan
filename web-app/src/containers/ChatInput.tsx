@@ -1,4 +1,5 @@
 import TextareaAutosize from 'react-textarea-autosize'
+import { applyAssistantModel } from '@/lib/assistantModel'
 import { cn, formatBytes } from '@/lib/utils'
 import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
@@ -449,10 +450,15 @@ const ChatInput = memo(function ChatInput({
   const [selectedAssistantId, setSelectedAssistantIdState] = useState<
     string | undefined
   >(loading ? undefined : initialAssistantId)
-  const setSelectedAssistantId = useCallback((id: string) => {
-    selectionInitialization.current.resolved = true
-    setSelectedAssistantIdState(id)
-  }, [])
+  const setSelectedAssistantId = useCallback(
+    (id: string) => {
+      selectionInitialization.current.resolved = true
+      setSelectedAssistantIdState(id)
+      // An assistant can carry its own model; picking it switches to that.
+      applyAssistantModel(assistants.find((a) => a.id === id))
+    },
+    [assistants]
+  )
 
   useEffect(() => {
     if (selectionInitialization.current.key !== selectionKey) {
@@ -461,7 +467,11 @@ const ChatInput = memo(function ChatInput({
     if (!loading && !selectionInitialization.current.resolved) {
       selectionInitialization.current.resolved = true
       setSelectedAssistantIdState(initialAssistantId)
+      if (!currentThread) {
+        applyAssistantModel(assistants.find((a) => a.id === initialAssistantId))
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the selection resolves, not on every thread/assistant change
   }, [loading, selectionKey, initialAssistantId])
 
   // Cmd/Ctrl+J advances to the next assistant (None is a real choice, also

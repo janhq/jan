@@ -29,12 +29,12 @@ const setLastUsedAssistantId = (assistantId: string) => {
 
 export const defaultAssistant: Assistant = {
   id: 'jan',
-  name: 'Jan',
+  name: 'Jane',
   created_at: 1747029866.542,
   parameters: {},
   avatar: '👋',
   description:
-    "Jan is a helpful desktop assistant that can reason through complex tasks and use tools to complete them on the user's behalf.",
+    "Jane is a helpful desktop assistant that can reason through complex tasks and use tools to complete them on the user's behalf.",
   instructions: `You must output your response in the exact language used in the latest user message. Do not provide translations or switch languages unless explicitly instructed to do so. If the input is mostly English, respond in English.
 
 When handling user queries:

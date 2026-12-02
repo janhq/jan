@@ -396,4 +396,32 @@ describe('useModelSources', () => {
       expect(result.current.sources).toEqual(mockSources)
     })
   })
+
+  describe('ensureSources', () => {
+    it('fetches once, then reuses the fresh catalog', async () => {
+      const catalog = [
+        {
+          model_name: 'cached-model',
+          description: 'x',
+          developer: 'dev',
+          downloads: 1,
+          num_quants: 1,
+          quants: [{ model_id: 'cached-q4', path: '/p', file_size: '1GB' }],
+        },
+      ]
+      mockFetchModelCatalog.mockResolvedValue(catalog)
+      const { result } = renderHook(() => useModelSources())
+
+      await act(async () => {
+        await result.current.ensureSources()
+      })
+      await act(async () => {
+        await result.current.ensureSources()
+      })
+
+      expect(mockFetchModelCatalog).toHaveBeenCalledOnce()
+      expect(result.current.sources[0].model_name).toBe('cached-model')
+      mockFetchModelCatalog.mockReset()
+    })
+  })
 })

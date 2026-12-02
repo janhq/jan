@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "resources": [
+      "resources/LICENSE",
+      "resources/bin/jan-llama-worker",
+      "resources/bin/libggml*",
+      "resources/bin/mlx-server",
+      "resources/bin/mlx-swift_Cmlx.bundle"
+    ],
+    "macOS": {
+      "entitlements": "./Entitlements.plist",
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    }
+  }
+}

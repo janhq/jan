@@ -46,6 +46,12 @@ export interface CatalogModel {
   readme?: string
   tools?: boolean
   is_mlx?: boolean
+  /** Hugging Face task, e.g. text-generation, image-text-to-text. */
+  pipeline_tag?: string | null
+  /** Raw Hugging Face repo tags, when the entry came from a repo lookup. */
+  hf_tags?: string[]
+  /** URL of the repo's config.json (MLX/safetensors entries). */
+  config?: string
 }
 
 export type ModelCatalog = CatalogModel[]

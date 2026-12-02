@@ -1,5 +1,5 @@
 use crate::{
-    types::{CpuStaticInfo, SystemInfo, SystemUsage},
+    types::{CpuStaticInfo, DiskSpace, SystemInfo, SystemUsage},
     vendor::{nvidia, vulkan},
     SYSTEM_INFO,
 };
@@ -95,10 +95,42 @@ pub fn get_system_usage() -> SystemUsage {
         cpu: cpu_usage,
         used_memory: system.used_memory() / 1024 / 1024, // bytes to MiB,
         total_memory: system.total_memory() / 1024 / 1024, // bytes to MiB,
+        available_memory: system.available_memory() / 1024 / 1024, // bytes to MiB
         gpus: get_system_info()
             .gpus
             .iter()
             .map(|gpu| gpu.get_usage())
             .collect(),
     }
+}
+
+/// Free and total space of the volume holding `path` (the models folder, so a
+/// download can be checked against the disk it will land on).
+#[tauri::command]
+pub fn get_disk_space(path: String) -> Result<DiskSpace, String> {
+    disk_space_for(std::path::Path::new(&path))
+}
+
+pub(crate) fn disk_space_for(path: &std::path::Path) -> Result<DiskSpace, String> {
+    // The folder may not exist yet on a fresh install; measure the nearest
+    // existing ancestor, which is on the same volume.
+    let mut probe = path.to_path_buf();
+    while !probe.exists() {
+        if !probe.pop() {
+            break;
+        }
+    }
+    let target = std::fs::canonicalize(&probe).unwrap_or(probe);
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    disks
+        .list()
+        .iter()
+        .filter(|d| target.starts_with(d.mount_point()))
+        .max_by_key(|d| d.mount_point().as_os_str().len())
+        .map(|d| DiskSpace {
+            mount_point: d.mount_point().to_string_lossy().into_owned(),
+            available: d.available_space(),
+            total: d.total_space(),
+        })
+        .ok_or_else(|| format!("no volume found for {}", target.display()))
 }

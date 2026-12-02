@@ -295,6 +295,18 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the get_disk_space command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-disk-space",
+          "markdownDescription": "Enables the get_disk_space command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_disk_space command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-disk-space",
+          "markdownDescription": "Denies the get_disk_space command without any pre-configured scope."
+        },
+        {
           "description": "Enables the get_system_info command without any pre-configured scope.",
           "type": "string",
           "const": "allow-get-system-info",
@@ -331,10 +343,10 @@
           "markdownDescription": "Denies the refresh_system_info command without any pre-configured scope."
         },
         {
-          "description": "Default permissions for the hardware plugin\n#### This default permission set includes:\n\n- `allow-get-system-info`\n- `allow-get-system-usage`\n- `allow-refresh-system-info`",
+          "description": "Default permissions for the hardware plugin\n#### This default permission set includes:\n\n- `allow-get-system-info`\n- `allow-get-system-usage`\n- `allow-refresh-system-info`\n- `allow-get-disk-space`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Default permissions for the hardware plugin\n#### This default permission set includes:\n\n- `allow-get-system-info`\n- `allow-get-system-usage`\n- `allow-refresh-system-info`"
+          "markdownDescription": "Default permissions for the hardware plugin\n#### This default permission set includes:\n\n- `allow-get-system-info`\n- `allow-get-system-usage`\n- `allow-refresh-system-info`\n- `allow-get-disk-space`"
         }
       ]
     }

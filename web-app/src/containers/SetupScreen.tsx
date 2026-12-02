@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { localStorageKey, CACHE_EXPIRY_MS } from '@/constants/localStorage'
+import { LocalToolsPanel } from '@/containers/LocalToolsPanel'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useEffect, useMemo, useCallback, useState, useRef } from 'react'
@@ -77,7 +78,7 @@ function ModelCard({
       className="bg-secondary/50 p-3 rounded-lg border flex items-center gap-3"
     >
       <div className="shrink-0 size-12 bg-background rounded-xl flex items-center justify-center">
-        <img src="/images/jan-logo.png" alt="Jan Logo" className="size-6" />
+        <img src="/images/jane-logo.png" alt="Jane Logo" className="size-6" />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -575,6 +576,14 @@ function SetupScreen() {
       status: 'pending',
       messageKey: '',
     }
+    // Ollama / LM Studio CLI / Hugging Face CLI, before the engine page: the
+    // user decides which runtimes to install while llama.cpp sets up.
+    const tools: WizardStep = {
+      id: 'tools',
+      labelKey: 'jane:tools.title',
+      status: 'pending',
+      messageKey: '',
+    }
     const consent: WizardStep[] = includesConsent
       ? [
           {
@@ -585,7 +594,7 @@ function SetupScreen() {
           },
         ]
       : []
-    return [welcome, setupPage, ...consent, modelStep]
+    return [welcome, ...(IS_TAURI ? [tools] : []), setupPage, ...consent, modelStep]
   }, [setupPage, modelStep, includesConsent])
 
   const isPageSettled = useCallback(
@@ -593,6 +602,8 @@ function SetupScreen() {
       switch (page.id) {
         case 'welcome':
           return hasStarted
+        case 'tools':
+          return acknowledged.includes('tools')
         case 'setup':
           return isSetupSettled
         case 'consent':
@@ -601,7 +612,7 @@ function SetupScreen() {
           return Boolean(isDownloaded)
       }
     },
-    [hasStarted, isSetupSettled, productAnalyticPrompt, isDownloaded]
+    [hasStarted, isSetupSettled, productAnalyticPrompt, isDownloaded, acknowledged]
   )
 
   const currentIndex = pages.findIndex((page) => !isPageSettled(page))
@@ -659,6 +670,8 @@ function SetupScreen() {
     switch (currentPage?.id) {
       case 'welcome':
         return t('setup:welcomeBody')
+      case 'tools':
+        return t('jane:tools.body')
       case 'model':
         return t('setup:description')
       case 'consent':
@@ -869,6 +882,18 @@ function SetupScreen() {
                       )}
                     </div>
                   </>
+                )}
+
+                {currentPage.id === 'tools' && (
+                  <div className="mt-5">
+                    <LocalToolsPanel compact />
+                    <Button className="mt-5 w-full" onClick={() => acknowledge('tools')}>
+                      {t('setup:continueStep')}
+                    </Button>
+                    <p className="mt-2 text-center text-xs text-muted-foreground">
+                      {t('jane:tools.later')}
+                    </p>
+                  </div>
                 )}
 
                 {currentPage.id === 'consent' && (

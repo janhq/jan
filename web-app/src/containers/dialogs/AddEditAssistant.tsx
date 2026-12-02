@@ -7,6 +7,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { IconMoodSmile } from '@tabler/icons-react'
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react'
@@ -18,6 +19,8 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { useTheme } from '@/hooks/useTheme'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { AvatarEmoji } from '@/containers/AvatarEmoji'
+import { AssistantModelPicker } from '@/containers/AssistantModelPicker'
+import { useAssistant } from '@/hooks/useAssistant'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 
 interface AddEditAssistantProps {
@@ -54,6 +57,19 @@ export default function AddEditAssistant({
   const [params, setParams] = useState<Record<string, unknown>>(
     () => initialData?.parameters ?? {}
   )
+  const [preferredModel, setPreferredModel] = useState<Assistant['preferred_model']>(
+    initialData?.preferred_model
+  )
+  // Add mode can start from an existing assistant, e.g. the built-in Jane.
+  const existingAssistants = useAssistant((s) => s.assistants)
+  const [startFromId, setStartFromId] = useState<string | null>(null)
+  const startFrom = (source: Assistant | null) => {
+    setStartFromId(source?.id ?? null)
+    setInstructions(source?.instructions ?? '')
+    setParams(source ? { ...source.parameters } : {})
+    setPreferredModel(source?.preferred_model)
+    if (source?.avatar && !avatar) setAvatar(source.avatar)
+  }
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const emojiPickerRef = useRef<HTMLDivElement>(null)
   const emojiPickerTriggerRef = useRef<HTMLDivElement>(null)
@@ -95,6 +111,7 @@ export default function AddEditAssistant({
       setInstructions(initialData.instructions)
       setShowEmojiPicker(false)
       setParams(initialData.parameters ?? {})
+      setPreferredModel(initialData.preferred_model)
     } else if (open) {
       resetForm()
     }
@@ -106,6 +123,8 @@ export default function AddEditAssistant({
     setDescription(undefined)
     setInstructions('')
     setParams({})
+    setPreferredModel(undefined)
+    setStartFromId(null)
     setNameError(null)
     setShowEmojiPicker(false)
   }
@@ -160,6 +179,7 @@ export default function AddEditAssistant({
       description,
       instructions,
       parameters: params,
+      ...(preferredModel ? { preferred_model: preferredModel } : {}),
     }
     savingRef.current = true
     setSaving(true)
@@ -191,6 +211,39 @@ export default function AddEditAssistant({
           </DialogTitle>
         </DialogHeader>
         <fieldset disabled={saving} className="space-y-2">
+          {!editingKey && existingAssistants.length > 0 && (
+            <div className="space-y-1.5 pb-2">
+              <label className="text-sm inline-block">{t('assistants:startFrom')}</label>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup">
+                {[null, ...existingAssistants].map((a) => {
+                  const selected = (a?.id ?? null) === startFromId
+                  return (
+                    <button
+                      key={a?.id ?? 'blank'}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => startFrom(a)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors',
+                        selected
+                          ? 'border-primary/60 text-foreground'
+                          : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+                      )}
+                    >
+                      {a?.avatar && (
+                        <AvatarEmoji avatar={a.avatar} imageClassName="size-3.5 object-contain" textClassName="text-xs" />
+                      )}
+                      {a ? a.name : t('assistants:startBlank')}
+                    </button>
+                  )
+                })}
+              </div>
+              {startFromId && (
+                <p className="text-xs text-muted-foreground">{t('assistants:startFromHint')}</p>
+              )}
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <div className="relative">
               <label className="text-sm mb-2 inline-block">
@@ -268,6 +321,11 @@ export default function AddEditAssistant({
               data-gramm_editor={spellCheckChatInput}
               data-gramm_grammarly={spellCheckChatInput}
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm mb-2 inline-block">{t('assistants:model')}</label>
+            <AssistantModelPicker value={preferredModel} onChange={setPreferredModel} />
           </div>
 
           <div className="space-y-2">

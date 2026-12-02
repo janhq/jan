@@ -6,8 +6,8 @@
       "checking": "확장 프로그램 상태 확인 중..."
     },
     "notInstalled": {
-      "title": "Jan이 브라우저에서 작업을 수행합니다",
-      "description": "Jan에게 브라우저 접근 권한을 부여하려면 확장 프로그램을 설치하세요",
+      "title": "Jane이 브라우저에서 작업을 수행합니다",
+      "description": "Jane에게 브라우저 접근 권한을 부여하려면 확장 프로그램을 설치하세요",
       "getExtension": "확장 프로그램 가져오기"
     }
   },
@@ -61,11 +61,11 @@
   "serverStatusInactive": "{{serverKey}} 서버가 성공적으로 비활성화되었습니다",
   "runtimeSettings": {
     "title": "런타임 설정",
-    "description": "Jan이 MCP 서버를 관리하고 재시도하는 방식을 구성합니다.",
+    "description": "Jane이 MCP 서버를 관리하고 재시도하는 방식을 구성합니다.",
     "toolCallTimeout": "도구 호출 제한 시간 (초)",
     "toolCallTimeoutDesc": "MCP 도구의 응답을 기다리는 최대 시간입니다.",
     "smartToolRouting": "스마트 MCP 도구 라우팅",
-    "smartToolRoutingDesc": "켜면 Jan이 도구를 불러오기 전에 관련 MCP 서버만 선택합니다. 끄면 항상 전체 MCP 도구 목록을 불러옵니다.",
+    "smartToolRoutingDesc": "켜면 Jane이 도구를 불러오기 전에 관련 MCP 서버만 선택합니다. 끄면 항상 전체 MCP 도구 목록을 불러옵니다.",
     "useLightweightRouterModel": "라우팅에 전용 모델 사용",
     "useLightweightRouterModelDesc": "스마트 라우팅이 켜져 있으면 라우팅 단계가 채팅 모델 대신 별도의(보통 더 작은) 모델로 실행됩니다. 끄면 라우팅에 항상 활성 채팅 모델을 사용합니다.",
     "routerModel": "라우팅 모델",

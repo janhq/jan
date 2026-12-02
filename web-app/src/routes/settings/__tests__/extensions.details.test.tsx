@@ -224,7 +224,7 @@ describe('built-in details', () => {
     render(<Page />)
     expect(
       screen.getByText(
-        'Built-in extensions are part of Jan and cannot be disabled or uninstalled.'
+        'Built-in extensions are part of Jane and cannot be disabled or uninstalled.'
       )
     ).toBeInTheDocument()
     expect(screen.getByText('Show notifications')).toBeInTheDocument()

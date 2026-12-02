@@ -10,6 +10,7 @@ import { useThreads } from '@/hooks/useThreads'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { getModelDisplayName, getProviderTitle, cn } from '@/lib/utils'
 import { providerHasRemoteApiKeys } from '@/lib/provider-api-keys'
+import { isLocalRuntimeProvider } from '@/lib/localRuntimes'
 import { predefinedProviders } from '@/constants/providers'
 import { localStorageKey } from '@/constants/localStorage'
 import { route } from '@/constants/routes'
@@ -210,11 +211,11 @@ export default function ComposerModelPicker({
   const available = providers.filter((p) => p.active).map((p) => ({
     ...p,
     models: p.models.filter((m) => !m.embedding && (
-      p.provider === 'llamacpp' || p.provider === 'mlx' || providerHasRemoteApiKeys(p) ||
+      p.provider === 'llamacpp' || p.provider === 'mlx' || isLocalRuntimeProvider(p.provider) || providerHasRemoteApiKeys(p) ||
       !predefinedProviders.some((known) => known.provider.includes(p.provider))
     )),
   })).sort((a, b) => {
-    const local = (p: string) => p === 'llamacpp' || p === 'mlx'
+    const local = (p: string) => p === 'llamacpp' || p === 'mlx' || isLocalRuntimeProvider(p)
     return Number(local(b.provider)) - Number(local(a.provider)) || getProviderTitle(a.provider).localeCompare(getProviderTitle(b.provider))
   })
   const provider = getProviderByName(selectedProvider)

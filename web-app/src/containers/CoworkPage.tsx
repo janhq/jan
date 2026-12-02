@@ -28,6 +28,7 @@ import { threadWorkspacePath } from '@janhq/tauri-plugin-agent-tools-api'
 import { getModelDisplayName, getProviderTitle } from '@/lib/utils'
 import { predefinedProviders } from '@/constants/providers'
 import { providerHasRemoteApiKeys } from '@/lib/provider-api-keys'
+import { isLocalRuntimeProvider } from '@/lib/localRuntimes'
 import { runSlashCommand, SLASH_COMMANDS } from '@/lib/coworkCommands'
 import {
   compactMessages,
@@ -1286,6 +1287,7 @@ export function CoworkPage() {
       )
       if (
         p.provider !== 'llamacpp' &&
+        !isLocalRuntimeProvider(p.provider) &&
         !providerHasRemoteApiKeys(p) &&
         (isPredefined || p.models.length === 0)
       )

@@ -48,7 +48,17 @@ export interface SystemUsage {
   cpu: number;
   used_memory: number;
   total_memory: number;
+  /** MiB the OS can hand out now without swapping. */
+  available_memory: number;
   gpus: GpuUsage[];
+}
+
+export interface DiskSpace {
+  mount_point: string;
+  /** Bytes free. */
+  available: number;
+  /** Bytes on the volume. */
+  total: number;
 }
 
 // Hardware commands
@@ -63,4 +73,9 @@ export async function getSystemUsage(): Promise<SystemUsage> {
 /** Drops the cached detection so the next getSystemInfo() probes the GPUs again. */
 export async function refreshSystemInfo(): Promise<void> {
   await invoke('plugin:hardware|refresh_system_info');
+}
+
+/** Free and total space of the volume that holds `path`. */
+export async function getDiskSpace(path: string): Promise<DiskSpace> {
+  return await invoke('plugin:hardware|get_disk_space', { path });
 }

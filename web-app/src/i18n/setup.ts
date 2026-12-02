@@ -22,14 +22,16 @@ export interface I18nInstance {
 // Global i18n instance
 let i18nInstance: I18nInstance
 
-// Dynamically load locale files
-const localeFiles = import.meta.glob('../locales/**/*.json', { eager: true })
+// English ships in the main bundle: it is the fallback for every other
+// language. The others load on demand, so the app does not parse and keep
+// seventeen languages in memory to show one.
+const englishFiles = import.meta.glob('../locales/en/*.json', { eager: true })
+const otherLocaleFiles = import.meta.glob(['../locales/*/*.json', '!../locales/en/*.json'])
 
 const resources: TranslationResources = {}
 const namespaces: string[] = []
 
-// Process all locale files
-Object.entries(localeFiles).forEach(([path, module]) => {
+const addLocaleFile = (path: string, module: unknown) => {
   // Example path: '../locales/en/common.json' -> language: 'en', namespace: 'common'
   const match = path.match(/\.\.\/locales\/([^/]+)\/([^/]+)\.json/)
 
@@ -49,7 +51,27 @@ Object.entries(localeFiles).forEach(([path, module]) => {
     // Add namespace resources to language
     resources[language][namespace] = (module as { default: { [key: string]: string } }).default || (module as { [key: string]: string })
   }
-})
+}
+
+Object.entries(englishFiles).forEach(([path, module]) => addLocaleFile(path, module))
+
+const loading = new Map<string, Promise<void>>()
+
+/** Loads a language's translations once; English is always loaded. */
+export const loadLanguage = (lng: string): Promise<void> => {
+  if (resources[lng]) return Promise.resolve()
+  let pending = loading.get(lng)
+  if (!pending) {
+    const files = Object.entries(otherLocaleFiles).filter(([path]) =>
+      path.startsWith(`../locales/${lng}/`)
+    )
+    pending = Promise.all(
+      files.map(async ([path, load]) => addLocaleFile(path, await load()))
+    ).then(() => undefined)
+    loading.set(lng, pending)
+  }
+  return pending
+}
 
 // Get stored language preference
 const getStoredLanguage = (): string => {
@@ -127,6 +149,11 @@ const translate = (key: string, options: Record<string, unknown> = {}): string =
 
 // Change language function
 const changeLanguage = (lng: string): void => {
+  if (i18nInstance && !resources[lng]) {
+    // Not loaded yet: switch once it is (callers re-render on the setting).
+    void loadLanguage(lng).then(() => resources[lng] && changeLanguage(lng))
+    return
+  }
   if (i18nInstance && resources[lng]) {
     i18nInstance.language = lng
     
@@ -168,5 +195,10 @@ export const loadTranslations = (): void => {
 
 // Initialize and export the i18n instance
 const i18n = initI18n()
+
+/** Resolves once the saved language is loaded; boot awaits it before render. */
+export const i18nReady: Promise<void> = loadLanguage(i18n.language).catch((error) => {
+  console.error('Failed to load translations:', error)
+})
 
 export default i18n

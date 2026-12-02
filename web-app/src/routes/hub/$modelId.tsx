@@ -28,10 +28,20 @@ import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { ModelInfoHoverCard } from '@/containers/ModelInfoHoverCard'
 import { DEFAULT_MODEL_QUANTIZATIONS } from '@/constants/models'
 import { useTranslation } from '@/i18n'
+import {
+  ModelHeaderTags,
+  ModelOverview,
+  VariantMemoryPanel,
+} from '@/containers/ModelOverview'
+import { useModelVariants } from '@/hooks/useModelVariants'
+import { DeviceFitBadge } from '@/containers/DeviceFitBadge'
+import { parseFileSize } from '@/lib/modelCompatibility'
 
 type SearchParams = {
   repo: string
 }
+
+const VARIANTS_PREVIEW = 8
 
 export const Route = createFileRoute('/hub/$modelId')({
   component: HubModelDetailContent,
@@ -45,7 +55,8 @@ function HubModelDetailContent() {
   const { modelId } = useParams({ from: Route.id })
   const navigate = useNavigate()
   const { huggingfaceToken } = useGeneralSetting()
-  const { sources, fetchSources } = useModelSources()
+  const sources = useModelSources((s) => s.sources)
+  const ensureSources = useModelSources((s) => s.ensureSources)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const search = useSearch({ from: Route.id as any })
   const { getProviderByName } = useModelProvider()
@@ -65,8 +76,8 @@ function HubModelDetailContent() {
 
 
   useEffect(() => {
-    fetchSources()
-  }, [fetchSources])
+    void ensureSources()
+  }, [ensureSources])
 
   const fetchRepo = useCallback(async () => {
     const repoInfo = await serviceHub
@@ -146,26 +157,31 @@ function HubModelDetailContent() {
     }
   }
 
-  // Extract tags from quants (model variants)
-  const tags = useMemo(() => {
-    if (!displayQuants.length) return []
-    // Extract unique size indicators from quant names
-    const sizePattern = /(\d+b)/i
-    const uniqueSizes = new Set<string>()
-
-    displayQuants.forEach((quant) => {
-      const match = quant.model_id.match(sizePattern)
-      if (match) {
-        uniqueSizes.add(match[1].toLowerCase())
-      }
-    })
-
-    return Array.from(uniqueSizes).sort((a, b) => {
-      const numA = parseInt(a)
-      const numB = parseInt(b)
-      return numA - numB
-    })
-  }, [displayQuants])
+  // Which variant the memory panel describes; the recommended one until a
+  // row is clicked.
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null)
+  const [showAllVariants, setShowAllVariants] = useState(false)
+  // Stable, so download progress and row clicks do not re-render the README.
+  const readmeUrl = modelData?.readme
+  const readme = useMemo(
+    () =>
+      readmeUrl
+        ? { content: readmeContent, loading: isLoadingReadme, url: readmeUrl }
+        : undefined,
+    [readmeUrl, readmeContent, isLoadingReadme]
+  )
+  const { recommended: recommendedVariant } = useModelVariants(modelData)
+  useEffect(() => {
+    setSelectedVariantId(null)
+    setShowAllVariants(false)
+  }, [modelData?.model_name])
+  // Repos can carry dozens of quants; list the first few (plus the
+  // recommended and selected ones) until the user asks for all.
+  const visibleQuants = useMemo(() => {
+    if (showAllVariants || displayQuants.length <= VARIANTS_PREVIEW + 2) return displayQuants
+    const keep = new Set([recommendedVariant?.id, selectedVariantId])
+    return displayQuants.filter((q, i) => i < VARIANTS_PREVIEW || keep.has(q.model_id))
+  }, [displayQuants, showAllVariants, recommendedVariant?.id, selectedVariantId])
 
   // Fetch README content when modelData.readme is available
   useEffect(() => {
@@ -283,20 +299,11 @@ function HubModelDetailContent() {
                 </div>
               )}
 
-              {/* Tags */}
-              {tags.length > 0 && (
-                <div className="flex gap-2 flex-wrap">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-3 py-1 text-sm bg-secondary rounded-md"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
+              {/* Task and strength tags; each opens the Hub filtered by it */}
+              <ModelHeaderTags model={modelData} />
             </div>
+
+            <ModelOverview model={modelData} readme={readme} />
 
             {/* Variants Section */}
             {displayQuants.length > 0 && (
@@ -307,6 +314,12 @@ function HubModelDetailContent() {
                     Variants ({displayQuants.length})
                   </h2>
                 </div>
+
+                <VariantMemoryPanel
+                  className="mb-4"
+                  model={modelData}
+                  selectedId={selectedVariantId ?? recommendedVariant?.id ?? null}
+                />
 
                 <div className="w-full overflow-x-auto">
                   <table className="w-full min-w-[500px]">
@@ -328,7 +341,7 @@ function HubModelDetailContent() {
                       </tr>
                     </thead>
                     <tbody>
-                      {displayQuants.map((variant) => {
+                      {visibleQuants.map((variant) => {
                         const isDownloading =
                           localDownloadingModels.has(variant.model_id) ||
                           downloadProcesses.some(
@@ -359,12 +372,25 @@ function HubModelDetailContent() {
                         return (
                           <tr
                             key={variant.model_id}
-                            className="border-b border-border"
+                            onClick={() => setSelectedVariantId(variant.model_id)}
+                            className={cn(
+                              'border-b border-border cursor-pointer transition-colors hover:bg-secondary/40',
+                              variant.model_id ===
+                                (selectedVariantId ?? recommendedVariant?.id) &&
+                                'bg-secondary/60'
+                            )}
                           >
                             <td className="py-3 px-2">
-                              <span className="text-sm font-medium">
-                                {versionName}
-                              </span>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">
+                                  {versionName}
+                                </span>
+                                {variant.model_id === recommendedVariant?.id && (
+                                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                                    {t('jane:tags.recommendedShort')}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td className="py-3 px-2">
                               <span className="text-sm text-muted-foreground">
@@ -372,9 +398,15 @@ function HubModelDetailContent() {
                               </span>
                             </td>
                             <td className="py-3 px-2">
-                              <span className="text-sm text-muted-foreground">
-                                {variant.file_size}
-                              </span>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-muted-foreground">
+                                  {variant.file_size}
+                                </span>
+                                <DeviceFitBadge
+                                  compact
+                                  modelBytes={parseFileSize(variant.file_size)}
+                                />
+                              </div>
                             </td>
                             <td>
                               <ModelInfoHoverCard
@@ -385,7 +417,10 @@ function HubModelDetailContent() {
                                 }
                               />
                             </td>
-                            <td className="py-3 px-2 text-right ml-auto">
+                            <td
+                              className="py-3 px-2 text-right ml-auto"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               {(() => {
                                 if (isDownloading && !isDownloaded) {
                                   return (
@@ -464,38 +499,21 @@ function HubModelDetailContent() {
                     </tbody>
                   </table>
                 </div>
-              </div>
-            )}
-
-            {/* README Section */}
-            {modelData.readme && (
-              <div className="mb-8">
-                <div className="flex items-center gap-2 mb-4">
-                  <IconFileCode size={20} className="text-muted-foreground" />
-                  <h2 className="text-lg font-semibold">
-                    README
-                  </h2>
-                </div>
-
-                {isLoadingReadme ? (
-                  <div className="flex items-center justify-center py-8">
-                    <span className="text-muted-foreground">
-                      Loading README...
-                    </span>
-                  </div>
-                ) : readmeContent ? (
-                  <div className="prose prose-invert max-w-none">
-                    <RenderMarkdown content={readmeContent} />
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center py-8">
-                    <span className="text-muted-foreground">
-                      Failed to load README
-                    </span>
-                  </div>
+                {displayQuants.length > VARIANTS_PREVIEW + 2 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-2 text-muted-foreground"
+                    onClick={() => setShowAllVariants((v) => !v)}
+                  >
+                    {showAllVariants
+                      ? t('jane:list.showLess')
+                      : t('jane:list.showAll', { count: displayQuants.length })}
+                  </Button>
                 )}
               </div>
             )}
+
           </div>
         </div>
       </div>

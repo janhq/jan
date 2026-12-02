@@ -6,8 +6,8 @@
       "checking": "拡張機能の状態を確認中..."
     },
     "notInstalled": {
-      "title": "Janがブラウザでタスクを実行します",
-      "description": "拡張機能をインストールしてJanにブラウザアクセスを許可してください",
+      "title": "Janeがブラウザでタスクを実行します",
+      "description": "拡張機能をインストールしてJaneにブラウザアクセスを許可してください",
       "getExtension": "拡張機能を取得"
     }
   },
@@ -61,11 +61,11 @@
   "serverStatusInactive": "サーバー {{serverKey}} が正常に非アクティブ化されました",
   "runtimeSettings": {
     "title": "ランタイム設定",
-    "description": "JanがMCPサーバーを管理し再試行する方法を設定します。",
+    "description": "JaneがMCPサーバーを管理し再試行する方法を設定します。",
     "toolCallTimeout": "ツール呼び出しタイムアウト（秒）",
     "toolCallTimeoutDesc": "MCPツールの応答を待機する最大時間（タイムアウトまで）。",
     "smartToolRouting": "スマートなMCPツールルーティング",
-    "smartToolRoutingDesc": "有効にすると、Janはツールを読み込む前に関連するMCPサーバーを選びます。無効にすると、常にMCPツールの全リストを読み込みます。",
+    "smartToolRoutingDesc": "有効にすると、Janeはツールを読み込む前に関連するMCPサーバーを選びます。無効にすると、常にMCPツールの全リストを読み込みます。",
     "useLightweightRouterModel": "ルーティング専用モデルを使う",
     "useLightweightRouterModelDesc": "スマートルーティングがオンなとき、ルーティングはチャットモデルではなく別の（多くの場合小さな）モデルで実行されます。オフにすると、ルーティングに常にアクティブなチャットモデルを使います。",
     "routerModel": "ルーティングモデル",

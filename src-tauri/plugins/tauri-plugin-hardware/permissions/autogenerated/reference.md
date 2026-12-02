@@ -7,6 +7,7 @@ Default permissions for the hardware plugin
 - `allow-get-system-info`
 - `allow-get-system-usage`
 - `allow-refresh-system-info`
+- `allow-get-disk-space`
 
 ## Permission Table
 
@@ -16,6 +17,32 @@ Default permissions for the hardware plugin
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`hardware:allow-get-disk-space`
+
+</td>
+<td>
+
+Enables the get_disk_space command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`hardware:deny-get-disk-space`
+
+</td>
+<td>
+
+Denies the get_disk_space command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

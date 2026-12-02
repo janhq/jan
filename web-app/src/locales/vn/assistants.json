@@ -31,5 +31,21 @@
   "personality": "Tính cách",
   "capabilities": "Khả năng",
   "instructionsDateHint": "Mẹo: Dùng {{current_date}} để chèn ngày hôm nay.",
-  "maxToolSteps": "Bước tối đa của công cụ"
+  "maxToolSteps": "Bước tối đa của công cụ",
+  "startFrom": "Bắt đầu từ",
+  "startBlank": "Trống",
+  "startFromHint": "Sao chép hướng dẫn và tham số; bạn sửa lại được sau.",
+  "model": "Model",
+  "modelAuto": "Model đang chọn trong khung chat",
+  "modelHint": "Chat mới với assistant này sẽ tự chuyển sang model này. Model local chạy ngay trên máy bạn.",
+  "modelMissing": "{{model}} không còn trên máy; chat sẽ dùng model đang chọn.",
+  "localModels": "Trên máy này",
+  "cloudModels": "Cloud",
+  "noLocalModels": "Chưa có model local. Tải một model trong Hub.",
+  "setAsDefault": "Đặt làm assistant mặc định",
+  "isDefault": "Mặc định",
+  "defaultAssistantSection": "Assistant mặc định",
+  "defaultAssistantDesc": "Dùng khi bắt đầu chat mới",
+  "allAssistants": "Tất cả assistant",
+  "lastUsed": "Dùng gần nhất"
 }

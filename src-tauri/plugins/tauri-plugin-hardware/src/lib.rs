@@ -23,7 +23,8 @@ pub fn init<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             commands::get_system_info,
             commands::get_system_usage,
-            commands::refresh_system_info
+            commands::refresh_system_info,
+            commands::get_disk_space
         ])
         .build()
 }

@@ -104,7 +104,8 @@ import {
  EngineVersion,
 } from '@janhq/tauri-plugin-llamacpp-api'
 import { overrideAmdVulkanMemory } from './deviceMemory'
-import { getSystemUsage, getSystemInfo } from '@janhq/tauri-plugin-hardware-api'
+import { getSystemUsage, getSystemInfo, getDiskSpace } from '@janhq/tauri-plugin-hardware-api'
+import { fitCacheBudget } from './cache-budget'
 
 const EMBEDDING_CHECK_VERSION = 3
 const MTP_CHECK_VERSION = 1
@@ -920,7 +921,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   const info = await startEngine(
    presetPath,
    modelsMax,
-   this.resolveThreadCacheBudget(),
+   await this.resolveThreadCacheBudget(),
    envs
   )
   this.enginePort = info.port
@@ -963,11 +964,21 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   * and keeping them separate would let the worker create a directory it would
   * never write to.
   */
- private resolveThreadCacheBudget(): number {
+ private async resolveThreadCacheBudget(): Promise<number> {
   if (this.config.persist_thread_cache === false) return 0
   const raw = Number(this.config.thread_cache_size)
   if (!Number.isFinite(raw) || raw <= 0) return 0
-  return Math.floor(raw)
+  let free: number | null = null
+  try {
+   free = (await getDiskSpace(await this.getProviderPath())).available
+  } catch {
+   // Unknown free space: trust the setting.
+  }
+  const budget = fitCacheBudget(raw, free)
+  if (budget < raw) {
+   logger.info(`Conversation cache capped at ${budget} MiB (disk has ${free} bytes free)`)
+  }
+  return budget
  }
 
  /**
@@ -1021,7 +1032,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
    const report = await reloadEngineModels(
     presetPath,
     this.resolveModelsMax(embeddingCount),
-    this.resolveThreadCacheBudget()
+    await this.resolveThreadCacheBudget()
    )
    logger.info(
     `Engine preset reloaded: +${report.added.length} ~${report.changed.length} -${report.removed.length}, ${report.kept.length} kept loaded`

@@ -25,7 +25,7 @@
   "recents": "Ostatnie",
   "hub": "Centrum Modeli",
   "helpSupport": "Pomoc i Obsługa",
-  "helpUsImproveJan": "Pomóż nam ulepszyć Jan",
+  "helpUsImproveJan": "Pomóż nam ulepszyć Jane",
   "unstarAll": "Usuń Wszystkim Gwiazdkę",
   "unstar": "Usuń Gwiazdkę",
   "deleteAll": "Usuń Wszystko",
@@ -97,7 +97,7 @@
   "noModelsFoundFor": "Brak modeli dla \"{{searchValue}}\"",
   "customAvatar": "Własny awatar",
   "editAssistant": "Edytuj Asystenta",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Metadane",
   "regenerate": "Odtwórz",
   "threadImage": "Obraz wątku",
@@ -417,7 +417,7 @@
   },
   "artifactsEmpty": "Nic jeszcze nie powstało. Pliki utworzone w rozmowach pojawią się tutaj.",
   "workspace": {
-    "chatFootnote": "Jan swobodnie odczytuje ten folder i pyta Cię przed każdą edycją lub poleceniem uruchamianym w nim.",
+    "chatFootnote": "Jane swobodnie odczytuje ten folder i pyta Cię przed każdą edycją lub poleceniem uruchamianym w nim.",
     "saveFailed": "Nie udało się zapisać folderu dla tego czatu"
   },
   "budget": {
@@ -436,12 +436,12 @@
   "coworkSessionUnavailable": "Ta rozmowa nie ma jeszcze nic do pokazania.",
   "coworkSync": {
     "journalUnreadableTitle": "Niektóre zaimportowane rozmowy Cowork są ukryte",
-    "journalUnreadableDescription": "Jan nie może odczytać swojego rejestru usunięć. Dlatego rozmowy zaimportowane ze starszej wersji pozostają ukryte, aby nie przywrócić tych, które już usunięto. Usuwanie rozmów Cowork jest też tymczasowo zablokowane. Twoje dane są nienaruszone. Jak to naprawić: najpierw całkowicie zamknij Jan, ponieważ podczas działania Jan nadpisuje plik settings.json zawartością z pamięci i cofnąłby Twoją zmianę. Następnie popraw lub usuń wpis 'cowork_deleted_ids' w pliku settings.json. Usunięcie go przywróci wszystkie zaimportowane rozmowy, także te, które zostały wcześniej usunięte.",
+    "journalUnreadableDescription": "Jane nie może odczytać swojego rejestru usunięć. Dlatego rozmowy zaimportowane ze starszej wersji pozostają ukryte, aby nie przywrócić tych, które już usunięto. Usuwanie rozmów Cowork jest też tymczasowo zablokowane. Twoje dane są nienaruszone. Jak to naprawić: najpierw całkowicie zamknij Jane, ponieważ podczas działania Jane nadpisuje plik settings.json zawartością z pamięci i cofnąłby Twoją zmianę. Następnie popraw lub usuń wpis 'cowork_deleted_ids' w pliku settings.json. Usunięcie go przywróci wszystkie zaimportowane rozmowy, także te, które zostały wcześniej usunięte.",
     "missingThreadTitle": "Nie udało się zapisać rozmowy Cowork",
     "missingThreadDescription": "Brakuje jej zapisanego wątku, więc zmiany nie są już zapisywane. Nadal możesz ją przeczytać, wyeksportować lub usunąć.",
     "writeRefusedTitle": "Nie można zapisać rozmowy Cowork",
-    "writeRefusedDescription": "Jan nie może zapisać tej rozmowy pod jej obecnym identyfikatorem, więc zmiany nie są zapisywane. Nadal możesz ją przeczytać, wyeksportować lub usunąć.",
-    "closeFailedTitle": "Jan nie zdołał zapisać wszystkiego, więc pozostał otwarty",
+    "writeRefusedDescription": "Jane nie może zapisać tej rozmowy pod jej obecnym identyfikatorem, więc zmiany nie są zapisywane. Nadal możesz ją przeczytać, wyeksportować lub usunąć.",
+    "closeFailedTitle": "Jane nie zdołał zapisać wszystkiego, więc pozostał otwarty",
     "closeFailedDescription": "Najnowsze zmiany są nadal w pamięci. Zamknij okno ponownie, aby ponowić próbę zapisu.",
     "closeForceDescription": "Zapisywanie wciąż się nie udaje. Możesz zamknąć bez zapisywania, ale utracisz zmiany, których nie udało się zapisać.",
     "closeAnyway": "Zamknij bez zapisywania",
@@ -450,12 +450,12 @@
   },
   "messageWrites": {
     "failedTitle": "Nie udało się zapisać niektórych wiadomości",
-    "failedDescription": "Jan ponawia próby. Dopóki się nie uda, najnowsze wiadomości istnieją tylko w tym oknie.",
+    "failedDescription": "Jane ponawia próby. Dopóki się nie uda, najnowsze wiadomości istnieją tylko w tym oknie.",
     "retry": "Ponów teraz"
   },
   "threadRoute": {
     "notReadyTitle": "Ta rozmowa nie jest jeszcze gotowa",
-    "notReadyDescription": "Jan nie mógł potwierdzić, czy ta rozmowa jest czatem, czy zadaniem Cowork. Spróbuj ponownie. Jeśli problem się powtarza, uruchom aplikację ponownie.",
+    "notReadyDescription": "Jane nie mógł potwierdzić, czy ta rozmowa jest czatem, czy zadaniem Cowork. Spróbuj ponownie. Jeśli problem się powtarza, uruchom aplikację ponownie.",
     "retry": "Spróbuj ponownie"
   },
   "agentSettings": "Agent",
@@ -524,7 +524,7 @@
     "monitorCount_few": "{{count}} monitory",
     "monitorCount_many": "{{count}} monitorów",
     "monitorCount_other": "{{count}} monitora",
-    "noProgress": "Kroki pojawią się tutaj, gdy Jan zacznie działać.",
+    "noProgress": "Kroki pojawią się tutaj, gdy Jane zacznie działać.",
     "noFiles": "Pliki pojawią się tutaj."
   },
   "artifactsLibraryDescription": "Pliki utworzone we wszystkich rozmowach, zebrane w jednym miejscu.",
@@ -537,7 +537,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "Nie udało się zaimportować tego zadania",
-      "body": "Jan nie mógł przenieść tego zadania z poprzedniej wersji i przestał próbować. Nic nie zostało utracone: oryginał jest nadal zachowany. Możesz spróbować ponownie lub wyeksportować je do pliku."
+      "body": "Jane nie mógł przenieść tego zadania z poprzedniej wersji i przestał próbować. Nic nie zostało utracone: oryginał jest nadal zachowany. Możesz spróbować ponownie lub wyeksportować je do pliku."
     },
     "id-collision": {
       "title": "Nie udało się zaimportować tego zadania",
@@ -549,7 +549,7 @@
     },
     "unreadable-sidecar": {
       "title": "Nie można odczytać historii tego zadania",
-      "body": "Zapisana historia tego zadania jest uszkodzona lub pochodzi z nowszej wersji Jan, więc jest wyświetlana tylko do odczytu i nigdy nie zostanie nadpisana."
+      "body": "Zapisana historia tego zadania jest uszkodzona lub pochodzi z nowszej wersji Jane, więc jest wyświetlana tylko do odczytu i nigdy nie zostanie nadpisana."
     },
     "missing-thread": {
       "title": "To zadanie zostało usunięte z dysku",
@@ -566,10 +566,10 @@
     "revealFailed": "Nie udało się otworzyć folderu",
     "leftOut": {
       "title": "Niektóre pliki nie zostały skopiowane",
-      "body_one": "{{count}} element ze starego folderu tego zadania (link lub plik, którego Jan nie mógł odczytać) nie został skopiowany. Oryginalny folder pozostał bez zmian.",
-      "body_few": "{{count}} elementy ze starego folderu tego zadania (linki lub pliki, których Jan nie mógł odczytać) nie zostały skopiowane. Oryginalny folder pozostał bez zmian.",
-      "body_many": "{{count}} elementów ze starego folderu tego zadania (linki lub pliki, których Jan nie mógł odczytać) nie zostało skopiowanych. Oryginalny folder pozostał bez zmian.",
-      "body_other": "{{count}} elementu ze starego folderu tego zadania (linki lub pliki, których Jan nie mógł odczytać) nie zostało skopiowanych. Oryginalny folder pozostał bez zmian.",
+      "body_one": "{{count}} element ze starego folderu tego zadania (link lub plik, którego Jane nie mógł odczytać) nie został skopiowany. Oryginalny folder pozostał bez zmian.",
+      "body_few": "{{count}} elementy ze starego folderu tego zadania (linki lub pliki, których Jane nie mógł odczytać) nie zostały skopiowane. Oryginalny folder pozostał bez zmian.",
+      "body_many": "{{count}} elementów ze starego folderu tego zadania (linki lub pliki, których Jane nie mógł odczytać) nie zostało skopiowanych. Oryginalny folder pozostał bez zmian.",
+      "body_other": "{{count}} elementu ze starego folderu tego zadania (linki lub pliki, których Jane nie mógł odczytać) nie zostało skopiowanych. Oryginalny folder pozostał bez zmian.",
       "show": "Pokaż oryginalny folder"
     }
   },
@@ -577,8 +577,8 @@
   "continueAsTask": {
     "action": "Kontynuuj jako zadanie",
     "title": "Kontynuować ten czat jako zadanie?",
-    "description": "Jan zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może używać narzędzi, zapisywać pliki i uruchamiać polecenia we własnym obszarze roboczym bez pytania przy każdym kroku. Nie można go z powrotem zmienić w czat.",
-    "descriptionFolder": "Jan zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może edytować pliki i uruchamiać polecenia w {{folder}} bez pytania przy każdej zmianie. Nie można go z powrotem zmienić w czat.",
+    "description": "Jane zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może używać narzędzi, zapisywać pliki i uruchamiać polecenia we własnym obszarze roboczym bez pytania przy każdym kroku. Nie można go z powrotem zmienić w czat.",
+    "descriptionFolder": "Jane zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może edytować pliki i uruchamiać polecenia w {{folder}} bez pytania przy każdej zmianie. Nie można go z powrotem zmienić w czat.",
     "confirm": "Kontynuuj jako zadanie"
   }
 }

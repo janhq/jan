@@ -13,5 +13,7 @@
   "useModel": "Sử dụng mô hình này",
   "downloadModel": "Tải xuống mô hình",
   "tools": "Công cụ",
-  "searchPlaceholder": "Tìm kiếm các mô hình trên Hugging Face..."
+  "searchPlaceholder": "Tìm kiếm các mô hình trên Hugging Face...",
+  "downloadFailed": "Không bắt đầu tải được",
+  "resumeUnavailable": "Không tiếp tục tải được. Hãy tải lại từ đầu."
 }

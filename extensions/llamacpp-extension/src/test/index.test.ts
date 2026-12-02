@@ -106,37 +106,37 @@ describe('llamacpp_extension', () => {
   })
 
   describe('resolveThreadCacheBudget', () => {
-    const budget = (cfg: Record<string, unknown>): number => {
+    const budget = (cfg: Record<string, unknown>): Promise<number> => {
       // `config` is populated by onLoad, which is not run here.
       ; (extension as any).config = { ...((extension as any).config ?? {}), ...cfg }
       return (extension as any).resolveThreadCacheBudget()
     }
 
-    it('reports the configured size when persistence is on', () => {
+    it('reports the configured size when persistence is on', async () => {
       expect(
-        budget({ persist_thread_cache: true, thread_cache_size: 4096 })
+        await budget({ persist_thread_cache: true, thread_cache_size: 4096 })
       ).toBe(4096)
     })
 
     // 0 is the worker's off switch, so the toggle and the size collapse into
     // one number rather than being forwarded separately.
-    it('reports 0 when the toggle is off, whatever the size says', () => {
+    it('reports 0 when the toggle is off, whatever the size says', async () => {
       expect(
-        budget({ persist_thread_cache: false, thread_cache_size: 4096 })
+        await budget({ persist_thread_cache: false, thread_cache_size: 4096 })
       ).toBe(0)
     })
 
-    it('treats an unusable size as off rather than passing it through', () => {
+    it('treats an unusable size as off rather than passing it through', async () => {
       for (const thread_cache_size of [0, -1, NaN, undefined, 'lots']) {
         expect(
-          budget({ persist_thread_cache: true, thread_cache_size })
+          await budget({ persist_thread_cache: true, thread_cache_size })
         ).toBe(0)
       }
     })
 
-    it('truncates a fractional size, since the flag is an integer of MiB', () => {
+    it('truncates a fractional size, since the flag is an integer of MiB', async () => {
       expect(
-        budget({ persist_thread_cache: true, thread_cache_size: 2048.7 })
+        await budget({ persist_thread_cache: true, thread_cache_size: 2048.7 })
       ).toBe(2048)
     })
   })

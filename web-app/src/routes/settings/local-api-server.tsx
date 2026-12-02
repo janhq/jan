@@ -45,7 +45,7 @@ import {
   IconExternalLink,
   IconLoader2,
 } from '@tabler/icons-react'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown, Copy } from 'lucide-react'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Route = createFileRoute(route.settings.local_api_server as any)({
@@ -79,11 +79,15 @@ function LocalAPIServerContent() {
   } = useLocalApiServer()
 
   const providers = useModelProvider((state) => state.providers)
+  const baseUrl = `http://${serverHost === '0.0.0.0' ? '127.0.0.1' : serverHost}:${serverPort}${apiPrefix}`
   const localModels = useMemo(
     () =>
       providers
         .filter((p) => p.provider === 'llamacpp' || p.provider === 'mlx')
-        .flatMap((p) => p.models.map((m) => ({ id: m.id, provider: p.provider }))),
+        // Embedding models cannot answer chat requests; keep them out of the default.
+        .flatMap((p) =>
+          p.models.filter((m) => !m.embedding).map((m) => ({ id: m.id, provider: p.provider }))
+        ),
     [providers]
   )
 
@@ -437,9 +441,32 @@ function LocalAPIServerContent() {
                       <h1 className="text-base font-medium text-foreground font-studio">
                         {t('settings:localApiServer.title')}
                       </h1>
-                      <p className="text-muted-foreground mb-2">
+                      <p className="text-muted-foreground">
                         {t('settings:localApiServer.description')}
                       </p>
+                      <p className="text-xs text-muted-foreground">
+                        {t('settings:localApiServer.notRuntime')}
+                      </p>
+                      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-muted-foreground">
+                          {t('settings:localApiServer.baseUrl')}
+                        </span>
+                        <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-foreground">
+                          {baseUrl}
+                        </code>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={t('settings:localApiServer.copyBaseUrl')}
+                          title={t('settings:localApiServer.copyBaseUrl')}
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(baseUrl)
+                            toast.success(t('settings:localApiServer.copied'))
+                          }}
+                        >
+                          <Copy className="size-3.5" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button

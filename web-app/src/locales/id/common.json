@@ -25,7 +25,7 @@
   "recents": "Terbaru",
   "hub": "Hub",
   "helpSupport": "Bantuan & Dukungan",
-  "helpUsImproveJan": "Bantu Kami Meningkatkan Jan",
+  "helpUsImproveJan": "Bantu Kami Meningkatkan Jane",
   "unstarAll": "Batal Bintangi Semua",
   "unstar": "Batal Bintangi",
   "deleteAll": "Hapus Semua",
@@ -99,7 +99,7 @@
   "noModels": "Tidak ada model yang ditemukan",
   "customAvatar": "Avatar kustom",
   "editAssistant": "Edit Asisten",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Metadata",
   "regenerate": "Hasilkan Ulang",
   "threadImage": "Gambar utas",
@@ -417,7 +417,7 @@
   },
   "artifactsEmpty": "Belum ada yang dihasilkan. File yang dibuat dalam percakapan Anda muncul di sini.",
   "workspace": {
-    "chatFootnote": "Jan membaca folder ini secara bebas dan meminta izin Anda sebelum setiap pengeditan atau perintah yang dijalankan di dalamnya.",
+    "chatFootnote": "Jane membaca folder ini secara bebas dan meminta izin Anda sebelum setiap pengeditan atau perintah yang dijalankan di dalamnya.",
     "saveFailed": "Tidak dapat menyimpan folder untuk obrolan ini"
   },
   "budget": {
@@ -436,12 +436,12 @@
   "coworkSessionUnavailable": "Belum ada yang bisa ditampilkan di percakapan ini.",
   "coworkSync": {
     "journalUnreadableTitle": "Beberapa percakapan Cowork yang diimpor disembunyikan",
-    "journalUnreadableDescription": "Jan tidak dapat membaca catatan penghapusannya, jadi percakapan yang diimpor dari versi lama tetap disembunyikan agar percakapan yang sudah Anda hapus tidak muncul kembali, dan penghapusan percakapan Cowork untuk sementara diblokir. Data Anda tidak diubah. Untuk memulihkan: tutup Jan sepenuhnya terlebih dahulu, karena Jan menulis ulang settings.json dari memori saat berjalan dan akan membatalkan perubahan Anda. Lalu perbaiki atau hapus entri 'cowork_deleted_ids' di settings.json. Menghapusnya akan memulihkan semua percakapan yang diimpor, termasuk yang sudah Anda hapus.",
+    "journalUnreadableDescription": "Jane tidak dapat membaca catatan penghapusannya, jadi percakapan yang diimpor dari versi lama tetap disembunyikan agar percakapan yang sudah Anda hapus tidak muncul kembali, dan penghapusan percakapan Cowork untuk sementara diblokir. Data Anda tidak diubah. Untuk memulihkan: tutup Jane sepenuhnya terlebih dahulu, karena Jane menulis ulang settings.json dari memori saat berjalan dan akan membatalkan perubahan Anda. Lalu perbaiki atau hapus entri 'cowork_deleted_ids' di settings.json. Menghapusnya akan memulihkan semua percakapan yang diimpor, termasuk yang sudah Anda hapus.",
     "missingThreadTitle": "Percakapan Cowork tidak dapat disimpan",
     "missingThreadDescription": "Utas tersimpannya hilang, jadi perubahan tidak lagi disimpan. Anda masih bisa membaca, mengekspor, atau menghapusnya.",
     "writeRefusedTitle": "Percakapan Cowork tidak dapat disimpan",
-    "writeRefusedDescription": "Jan tidak dapat menyimpan percakapan ini dengan id saat ini, jadi perubahan tidak disimpan. Anda masih bisa membaca, mengekspor, atau menghapusnya.",
-    "closeFailedTitle": "Jan tidak dapat menyimpan semuanya, jadi tetap terbuka",
+    "writeRefusedDescription": "Jane tidak dapat menyimpan percakapan ini dengan id saat ini, jadi perubahan tidak disimpan. Anda masih bisa membaca, mengekspor, atau menghapusnya.",
+    "closeFailedTitle": "Jane tidak dapat menyimpan semuanya, jadi tetap terbuka",
     "closeFailedDescription": "Perubahan terbaru Anda masih ada di memori. Tutup jendela lagi untuk mencoba menyimpan ulang.",
     "closeForceDescription": "Penyimpanan terus gagal. Anda bisa menutup tanpa menyimpan, tetapi perubahan yang belum tertulis akan hilang.",
     "closeAnyway": "Tutup tanpa menyimpan",
@@ -450,12 +450,12 @@
   },
   "messageWrites": {
     "failedTitle": "Beberapa pesan tidak dapat disimpan",
-    "failedDescription": "Jan terus mencoba ulang. Sampai berhasil, pesan terbaru hanya ada di jendela ini.",
+    "failedDescription": "Jane terus mencoba ulang. Sampai berhasil, pesan terbaru hanya ada di jendela ini.",
     "retry": "Coba lagi sekarang"
   },
   "threadRoute": {
     "notReadyTitle": "Percakapan ini belum siap",
-    "notReadyDescription": "Jan tidak dapat memastikan apakah percakapan ini adalah obrolan atau tugas Cowork. Coba lagi; jika masih terjadi, mulai ulang aplikasi.",
+    "notReadyDescription": "Jane tidak dapat memastikan apakah percakapan ini adalah obrolan atau tugas Cowork. Coba lagi; jika masih terjadi, mulai ulang aplikasi.",
     "retry": "Coba lagi"
   },
   "agentSettings": "Agen",
@@ -522,7 +522,7 @@
     "backgroundTasks": "Tugas latar belakang",
     "monitorCount_one": "{{count}} pemantau",
     "monitorCount_other": "{{count}} pemantau",
-    "noProgress": "Langkah-langkah akan muncul saat Jan bekerja.",
+    "noProgress": "Langkah-langkah akan muncul saat Jane bekerja.",
     "noFiles": "File akan muncul di sini."
   },
   "artifactsLibraryDescription": "File yang dibuat di semua percakapan Anda, terkumpul di satu tempat.",
@@ -533,7 +533,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "Tugas ini tidak dapat diimpor",
-      "body": "Jan tidak dapat memindahkan tugas ini dari versi sebelumnya dan berhenti mencoba. Tidak ada yang hilang: aslinya tetap disimpan. Anda bisa mencoba lagi, atau mengekspornya ke file."
+      "body": "Jane tidak dapat memindahkan tugas ini dari versi sebelumnya dan berhenti mencoba. Tidak ada yang hilang: aslinya tetap disimpan. Anda bisa mencoba lagi, atau mengekspornya ke file."
     },
     "id-collision": {
       "title": "Tugas ini tidak dapat diimpor",
@@ -545,7 +545,7 @@
     },
     "unreadable-sidecar": {
       "title": "Riwayat tugas ini tidak dapat dibaca",
-      "body": "Riwayat tersimpan tugas ini rusak atau berasal dari versi Jan yang lebih baru, jadi ditampilkan dalam mode baca saja dan tidak pernah ditimpa."
+      "body": "Riwayat tersimpan tugas ini rusak atau berasal dari versi Jane yang lebih baru, jadi ditampilkan dalam mode baca saja dan tidak pernah ditimpa."
     },
     "missing-thread": {
       "title": "Tugas ini telah dihapus dari penyimpanan",
@@ -562,8 +562,8 @@
     "revealFailed": "Tidak dapat membuka folder",
     "leftOut": {
       "title": "Beberapa file tidak disalin",
-      "body_one": "{{count}} item dari folder lama tugas ini (tautan, atau file yang tidak boleh dibaca oleh Jan) tidak disalin. Folder asli tetap seperti semula.",
-      "body_other": "{{count}} item dari folder lama tugas ini (tautan, atau file yang tidak boleh dibaca oleh Jan) tidak disalin. Folder asli tetap seperti semula.",
+      "body_one": "{{count}} item dari folder lama tugas ini (tautan, atau file yang tidak boleh dibaca oleh Jane) tidak disalin. Folder asli tetap seperti semula.",
+      "body_other": "{{count}} item dari folder lama tugas ini (tautan, atau file yang tidak boleh dibaca oleh Jane) tidak disalin. Folder asli tetap seperti semula.",
       "show": "Tampilkan folder asli"
     }
   },
@@ -571,8 +571,8 @@
   "continueAsTask": {
     "action": "Lanjutkan sebagai tugas",
     "title": "Lanjutkan obrolan ini sebagai tugas?",
-    "description": "Jan menyimpan percakapan ini dan melanjutkannya sebagai tugas Cowork. Tugas dapat menggunakan alat, menulis file, dan menjalankan perintah di ruang kerjanya sendiri tanpa bertanya di setiap langkah. Tugas tidak dapat diubah kembali menjadi obrolan.",
-    "descriptionFolder": "Jan menyimpan percakapan ini dan melanjutkannya sebagai tugas Cowork. Tugas dapat mengedit file dan menjalankan perintah di {{folder}} tanpa bertanya di setiap perubahan. Tugas tidak dapat diubah kembali menjadi obrolan.",
+    "description": "Jane menyimpan percakapan ini dan melanjutkannya sebagai tugas Cowork. Tugas dapat menggunakan alat, menulis file, dan menjalankan perintah di ruang kerjanya sendiri tanpa bertanya di setiap langkah. Tugas tidak dapat diubah kembali menjadi obrolan.",
+    "descriptionFolder": "Jane menyimpan percakapan ini dan melanjutkannya sebagai tugas Cowork. Tugas dapat mengedit file dan menjalankan perintah di {{folder}} tanpa bertanya di setiap perubahan. Tugas tidak dapat diubah kembali menjadi obrolan.",
     "confirm": "Lanjutkan sebagai tugas"
   }
 }

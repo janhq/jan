@@ -9,9 +9,9 @@
   "activationFailed": "Failed to start: {{error}}",
   "crashed": {
     "reason": "Stopped: {{error}}",
-    "disabled": "It crashed 3 times in 10 minutes and stays off until Jan restarts.",
-    "safeMode": "Installed extensions kept Jan from starting, so safe mode is now on.",
-    "safeModeFailed": "Installed extensions kept Jan from starting, and safe mode could not be turned on. They are not loaded this time."
+    "disabled": "It crashed 3 times in 10 minutes and stays off until Jane restarts.",
+    "safeMode": "Installed extensions kept Jane from starting, so safe mode is now on.",
+    "safeModeFailed": "Installed extensions kept Jane from starting, and safe mode could not be turned on. They are not loaded this time."
   },
   "state": {
     "inactive": "Inactive",
@@ -31,7 +31,7 @@
   "devLoad": {
     "button": "Load unpacked",
     "title": "Load {{name}} from a folder?",
-    "description": "This development extension runs until Jan restarts. It is granted everything it requests:",
+    "description": "This development extension runs until Jane restarts. It is granted everything it requests:",
     "proposals": "Proposed APIs: {{proposals}}",
     "confirm": "Load",
     "readFailed": "Could not read {{file}}: {{error}}",
@@ -48,12 +48,12 @@
     "network": {
       "title": "Connect to {{host}}",
       "description": "Send requests to this host and read the replies.",
-      "localServers": "Includes servers on this computer on any port: localhost and 127.0.0.1 over http or https, other local addresses such as ::1 over https only. Jan's own local API server is always blocked.",
-      "localPorts": "Covers every port of this host, over http or https, except Jan's own local API server, which is always blocked."
+      "localServers": "Includes servers on this computer on any port: localhost and 127.0.0.1 over http or https, other local addresses such as ::1 over https only. Jane's own local API server is always blocked.",
+      "localPorts": "Covers every port of this host, over http or https, except Jane's own local API server, which is always blocked."
     },
     "providers": {
       "title": "Add model providers",
-      "description": "Add model providers that appear in the model picker. Replies are shown without web images, so they cannot make Jan contact other servers."
+      "description": "Add model providers that appear in the model picker. Replies are shown without web images, so they cannot make Jane contact other servers."
     },
     "tools": {
       "title": "Add tools for models",
@@ -65,7 +65,7 @@
     },
     "conversationsWrite": {
       "title": "Change your conversations",
-      "description": "Create threads and add messages to them. Messages it adds are shown without web images, so they cannot make Jan contact other servers."
+      "description": "Create threads and add messages to them. Messages it adds are shown without web images, so they cannot make Jane contact other servers."
     },
     "chatHooks": {
       "title": "Change messages before they are sent",
@@ -96,7 +96,7 @@
     "uninstall": "Uninstall",
     "uninstallTitle": "Uninstall {{name}}?",
     "uninstallDescription": "Its files are removed from this computer. This cannot be undone.",
-    "builtinFixed": "Built-in extensions are part of Jan and cannot be disabled or uninstalled.",
+    "builtinFixed": "Built-in extensions are part of Jane and cannot be disabled or uninstalled.",
     "notFound": "This extension is not installed."
   },
   "origin": {
@@ -136,7 +136,7 @@
   },
   "safeMode": {
     "title": "Safe mode",
-    "description": "Start Jan without loading any installed extension. Built-in extensions still run.",
+    "description": "Start Jane without loading any installed extension. Built-in extensions still run.",
     "banner": "Safe mode is on. Installed extensions are not loaded.",
     "turnOff": "Turn off safe mode"
   },

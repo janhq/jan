@@ -19,7 +19,7 @@
   "recents": "Recents",
   "hub": "Hub",
   "helpSupport": "Ajuda i suport",
-  "helpUsImproveJan": "Ajuda’ns a millorar Jan",
+  "helpUsImproveJan": "Ajuda’ns a millorar Jane",
   "unstarAll": "Desmarca-ho tot",
   "unstar": "Desmarca",
   "deleteAll": "Suprimeix-ho tot",
@@ -92,7 +92,7 @@
   "noModels": "No s’han trobat models",
   "customAvatar": "Avatar personalitzat",
   "editAssistant": "Edita l’assistent",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Metadades",
   "regenerate": "Regenera",
   "threadImage": "Imatge del fil",
@@ -420,7 +420,7 @@
   },
   "artifactsEmpty": "Encara no s'ha produït res. Els fitxers creats a les converses apareixen aquí.",
   "workspace": {
-    "chatFootnote": "Jan llegeix aquesta carpeta lliurement i et demana permís abans de cada edició o ordre que s'hi executi.",
+    "chatFootnote": "Jane llegeix aquesta carpeta lliurement i et demana permís abans de cada edició o ordre que s'hi executi.",
     "saveFailed": "No s'ha pogut desar la carpeta d'aquest xat"
   },
   "budget": {
@@ -440,12 +440,12 @@
   "coworkSessionUnavailable": "Aquesta conversa encara no té res a mostrar.",
   "coworkSync": {
     "journalUnreadableTitle": "Algunes converses importades de Cowork estan amagades",
-    "journalUnreadableDescription": "Jan no pot llegir el registre d'eliminacions. Per això, les converses importades d'una versió anterior continuen amagades, per no arriscar-se a restaurar-ne alguna que ja hagis suprimit. A més, de moment no es pot suprimir cap conversa de Cowork. Les teves dades no s'han tocat. Per recuperar-les, primer surt completament de Jan. Mentre s'executa, Jan reescriu settings.json des de la memòria i desfaria la teva modificació. Després corregeix o elimina l'entrada 'cowork_deleted_ids' de settings.json. Si l'elimines, es restauraran totes les converses importades, incloses les que havies suprimit.",
+    "journalUnreadableDescription": "Jane no pot llegir el registre d'eliminacions. Per això, les converses importades d'una versió anterior continuen amagades, per no arriscar-se a restaurar-ne alguna que ja hagis suprimit. A més, de moment no es pot suprimir cap conversa de Cowork. Les teves dades no s'han tocat. Per recuperar-les, primer surt completament de Jane. Mentre s'executa, Jane reescriu settings.json des de la memòria i desfaria la teva modificació. Després corregeix o elimina l'entrada 'cowork_deleted_ids' de settings.json. Si l'elimines, es restauraran totes les converses importades, incloses les que havies suprimit.",
     "missingThreadTitle": "No s'ha pogut desar una conversa de Cowork",
     "missingThreadDescription": "Falta el fil emmagatzemat, de manera que els canvis ja no es desen. Encara la pots llegir, exportar o suprimir.",
     "writeRefusedTitle": "Una conversa de Cowork no es pot desar",
-    "writeRefusedDescription": "Jan no pot emmagatzemar aquesta conversa amb el seu identificador actual, de manera que els canvis no es desen. Encara la pots llegir, exportar o suprimir.",
-    "closeFailedTitle": "Jan no ho ha pogut desar tot, així que s'ha mantingut obert",
+    "writeRefusedDescription": "Jane no pot emmagatzemar aquesta conversa amb el seu identificador actual, de manera que els canvis no es desen. Encara la pots llegir, exportar o suprimir.",
+    "closeFailedTitle": "Jane no ho ha pogut desar tot, així que s'ha mantingut obert",
     "closeFailedDescription": "Els teus canvis més recents encara són a la memòria. Torna a tancar la finestra per tornar a provar de desar-los.",
     "closeForceDescription": "No es pot desar de cap manera. Pots tancar sense desar, però perdràs els canvis que no s'hagin pogut escriure.",
     "closeAnyway": "Tanca sense desar",
@@ -454,12 +454,12 @@
   },
   "messageWrites": {
     "failedTitle": "No s'han pogut desar alguns missatges",
-    "failedDescription": "Jan continua provant-ho. Fins que no ho aconsegueixi, els missatges recents només existeixen en aquesta finestra.",
+    "failedDescription": "Jane continua provant-ho. Fins que no ho aconsegueixi, els missatges recents només existeixen en aquesta finestra.",
     "retry": "Torna-ho a provar ara"
   },
   "threadRoute": {
     "notReadyTitle": "Aquesta conversa encara no està a punt",
-    "notReadyDescription": "Jan no ha pogut confirmar si aquesta conversa és un xat o una tasca de Cowork. Torna-ho a provar; si el problema continua, reinicia l'aplicació.",
+    "notReadyDescription": "Jane no ha pogut confirmar si aquesta conversa és un xat o una tasca de Cowork. Torna-ho a provar; si el problema continua, reinicia l'aplicació.",
     "retry": "Torna-ho a provar"
   },
   "agentSettings": "Agent",
@@ -526,7 +526,7 @@
     "backgroundTasks": "Tasques en segon pla",
     "monitorCount_one": "{{count}} monitor",
     "monitorCount_other": "{{count}} monitors",
-    "noProgress": "Els passos apareixeran a mesura que Jan treballi.",
+    "noProgress": "Els passos apareixeran a mesura que Jane treballi.",
     "noFiles": "Els fitxers apareixeran aquí."
   },
   "artifactsLibraryDescription": "Fitxers creats a les teves converses, tots en un sol lloc.",
@@ -537,7 +537,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "No s'ha pogut importar aquesta tasca",
-      "body": "Jan no ha pogut traslladar aquesta tasca des de la versió anterior i ha deixat de provar-ho. No s'ha perdut res: l'original encara es conserva. Pots tornar-ho a provar o exportar-la a un fitxer."
+      "body": "Jane no ha pogut traslladar aquesta tasca des de la versió anterior i ha deixat de provar-ho. No s'ha perdut res: l'original encara es conserva. Pots tornar-ho a provar o exportar-la a un fitxer."
     },
     "id-collision": {
       "title": "No s'ha pogut importar aquesta tasca",
@@ -549,7 +549,7 @@
     },
     "unreadable-sidecar": {
       "title": "No es pot llegir l'historial d'aquesta tasca",
-      "body": "L'historial desat d'aquesta tasca està malmès o és d'una versió més nova de Jan, així que es mostra només de lectura i no se sobreescriu mai."
+      "body": "L'historial desat d'aquesta tasca està malmès o és d'una versió més nova de Jane, així que es mostra només de lectura i no se sobreescriu mai."
     },
     "missing-thread": {
       "title": "Aquesta tasca s'ha eliminat de l'emmagatzematge",
@@ -566,8 +566,8 @@
     "revealFailed": "No s'ha pogut obrir la carpeta",
     "leftOut": {
       "title": "Alguns fitxers no s'han copiat",
-      "body_one": "No s'ha copiat {{count}} element de la carpeta antiga d'aquesta tasca (un enllaç o un fitxer que Jan no tenia permís per llegir). La carpeta original es conserva tal com estava.",
-      "body_other": "No s'han copiat {{count}} elements de la carpeta antiga d'aquesta tasca (enllaços o fitxers que Jan no tenia permís per llegir). La carpeta original es conserva tal com estava.",
+      "body_one": "No s'ha copiat {{count}} element de la carpeta antiga d'aquesta tasca (un enllaç o un fitxer que Jane no tenia permís per llegir). La carpeta original es conserva tal com estava.",
+      "body_other": "No s'han copiat {{count}} elements de la carpeta antiga d'aquesta tasca (enllaços o fitxers que Jane no tenia permís per llegir). La carpeta original es conserva tal com estava.",
       "show": "Mostra la carpeta original"
     }
   },
@@ -575,8 +575,8 @@
   "continueAsTask": {
     "action": "Continua com a tasca",
     "title": "Vols continuar aquest xat com a tasca?",
-    "description": "Jan conserva aquesta conversa i la continua com a tasca de Cowork. Una tasca pot fer servir eines, escriure fitxers i executar ordres al seu propi espai de treball sense preguntar a cada pas. No es pot tornar a convertir en xat.",
-    "descriptionFolder": "Jan conserva aquesta conversa i la continua com a tasca de Cowork. Una tasca pot editar fitxers i executar ordres a {{folder}} sense preguntar a cada canvi. No es pot tornar a convertir en xat.",
+    "description": "Jane conserva aquesta conversa i la continua com a tasca de Cowork. Una tasca pot fer servir eines, escriure fitxers i executar ordres al seu propi espai de treball sense preguntar a cada pas. No es pot tornar a convertir en xat.",
+    "descriptionFolder": "Jane conserva aquesta conversa i la continua com a tasca de Cowork. Una tasca pot editar fitxers i executar ordres a {{folder}} sense preguntar a cada canvi. No es pot tornar a convertir en xat.",
     "confirm": "Continua com a tasca"
   }
 }

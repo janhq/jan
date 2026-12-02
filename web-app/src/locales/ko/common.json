@@ -31,7 +31,7 @@
   "recents": "최근 항목",
   "hub": "허브",
   "helpSupport": "도움말 및 지원",
-  "helpUsImproveJan": "Jan 개선에 참여하기",
+  "helpUsImproveJan": "Jane 개선에 참여하기",
   "unstarAll": "모든 즐겨찾기 해제",
   "unstar": "즐겨찾기 해제",
   "deleteAll": "모두 삭제",
@@ -110,7 +110,7 @@
   "noModels": "모델을 찾을 수 없습니다",
   "customAvatar": "사용자 지정 아바타",
   "editAssistant": "어시스턴트 수정",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "메타데이터",
   "regenerate": "다시 생성",
   "threadImage": "스레드 이미지",
@@ -486,7 +486,7 @@
   },
   "artifactsEmpty": "아직 생성된 항목이 없습니다. 대화에서 만든 파일이 여기에 표시됩니다.",
   "workspace": {
-    "chatFootnote": "Jan은 이 폴더를 자유롭게 읽고, 그 안에서 실행되는 모든 편집이나 명령 전에 확인을 요청합니다.",
+    "chatFootnote": "Jane은 이 폴더를 자유롭게 읽고, 그 안에서 실행되는 모든 편집이나 명령 전에 확인을 요청합니다.",
     "saveFailed": "이 채팅의 폴더를 저장하지 못했습니다"
   },
   "budget": {
@@ -505,12 +505,12 @@
   "coworkSessionUnavailable": "이 대화에는 아직 표시할 내용이 없어요.",
   "coworkSync": {
     "journalUnreadableTitle": "가져온 Cowork 대화 일부가 숨겨져 있어요",
-    "journalUnreadableDescription": "Jan이 삭제 기록을 읽을 수 없어요. 이미 삭제한 대화가 다시 복원되지 않도록 이전 버전에서 가져온 대화는 숨겨 두었고, Cowork 대화 삭제도 잠시 막아 두었어요. 데이터는 그대로 안전해요. 복구하려면 먼저 Jan을 완전히 종료하세요. Jan은 실행 중에 메모리에 있는 내용으로 settings.json을 다시 쓰기 때문에 수정한 내용이 되돌려질 수 있어요. 그런 다음 settings.json에서 'cowork_deleted_ids' 항목을 고치거나 삭제하세요. 이 항목을 삭제하면 이전에 삭제한 대화를 포함해 가져온 모든 대화가 복원돼요.",
+    "journalUnreadableDescription": "Jane이 삭제 기록을 읽을 수 없어요. 이미 삭제한 대화가 다시 복원되지 않도록 이전 버전에서 가져온 대화는 숨겨 두었고, Cowork 대화 삭제도 잠시 막아 두었어요. 데이터는 그대로 안전해요. 복구하려면 먼저 Jane을 완전히 종료하세요. Jane은 실행 중에 메모리에 있는 내용으로 settings.json을 다시 쓰기 때문에 수정한 내용이 되돌려질 수 있어요. 그런 다음 settings.json에서 'cowork_deleted_ids' 항목을 고치거나 삭제하세요. 이 항목을 삭제하면 이전에 삭제한 대화를 포함해 가져온 모든 대화가 복원돼요.",
     "missingThreadTitle": "Cowork 대화를 저장할 수 없었어요",
     "missingThreadDescription": "저장된 스레드를 찾을 수 없어 더 이상 변경 사항이 저장되지 않아요. 읽기, 내보내기, 삭제는 계속할 수 있어요.",
     "writeRefusedTitle": "Cowork 대화를 저장할 수 없어요",
-    "writeRefusedDescription": "Jan이 현재 ID로 이 대화를 저장할 수 없어 변경 사항이 저장되지 않아요. 읽기, 내보내기, 삭제는 계속할 수 있어요.",
-    "closeFailedTitle": "Jan이 모든 내용을 저장하지 못해 창을 닫지 않았어요",
+    "writeRefusedDescription": "Jane이 현재 ID로 이 대화를 저장할 수 없어 변경 사항이 저장되지 않아요. 읽기, 내보내기, 삭제는 계속할 수 있어요.",
+    "closeFailedTitle": "Jane이 모든 내용을 저장하지 못해 창을 닫지 않았어요",
     "closeFailedDescription": "최근 변경 사항은 아직 메모리에 남아 있어요. 창을 다시 닫으면 저장을 다시 시도해요.",
     "closeForceDescription": "저장이 계속 실패하고 있어요. 저장하지 않고 닫을 수 있지만, 저장하지 못한 변경 사항은 사라져요.",
     "closeAnyway": "저장하지 않고 닫기",
@@ -519,12 +519,12 @@
   },
   "messageWrites": {
     "failedTitle": "일부 메시지를 저장할 수 없었어요",
-    "failedDescription": "Jan이 계속 다시 시도하고 있어요. 저장에 성공하기 전까지 최근 메시지는 이 창에만 남아 있어요.",
+    "failedDescription": "Jane이 계속 다시 시도하고 있어요. 저장에 성공하기 전까지 최근 메시지는 이 창에만 남아 있어요.",
     "retry": "지금 다시 시도"
   },
   "threadRoute": {
     "notReadyTitle": "이 대화는 아직 준비되지 않았어요",
-    "notReadyDescription": "Jan이 이 대화가 채팅인지 Cowork 작업인지 확인하지 못했어요. 다시 시도해 보고, 문제가 계속되면 앱을 다시 시작하세요.",
+    "notReadyDescription": "Jane이 이 대화가 채팅인지 Cowork 작업인지 확인하지 못했어요. 다시 시도해 보고, 문제가 계속되면 앱을 다시 시작하세요.",
     "retry": "다시 시도"
   },
   "agentSettings": "에이전트",
@@ -591,7 +591,7 @@
     "backgroundTasks": "백그라운드 작업",
     "monitorCount_one": "모니터 {{count}}개",
     "monitorCount_other": "모니터 {{count}}개",
-    "noProgress": "Jan이 작업하는 동안 단계가 여기에 표시돼요.",
+    "noProgress": "Jane이 작업하는 동안 단계가 여기에 표시돼요.",
     "noFiles": "파일이 여기에 표시돼요."
   },
   "artifactsLibraryDescription": "여러 대화에서 만든 파일을 한곳에서 볼 수 있어요.",
@@ -602,7 +602,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "이 작업을 가져올 수 없었어요",
-      "body": "Jan이 이전 버전에서 이 작업을 옮겨 오지 못해 시도를 중단했어요. 원본은 그대로 보관되어 있으니 잃어버린 건 없어요. 다시 시도하거나 파일로 내보낼 수 있어요."
+      "body": "Jane이 이전 버전에서 이 작업을 옮겨 오지 못해 시도를 중단했어요. 원본은 그대로 보관되어 있으니 잃어버린 건 없어요. 다시 시도하거나 파일로 내보낼 수 있어요."
     },
     "id-collision": {
       "title": "이 작업을 가져올 수 없었어요",
@@ -614,7 +614,7 @@
     },
     "unreadable-sidecar": {
       "title": "이 작업의 기록을 읽을 수 없어요",
-      "body": "이 작업의 저장된 기록이 손상되었거나 더 새로운 버전의 Jan에서 만들어져서 읽기 전용으로 표시되며, 절대 덮어쓰지 않아요."
+      "body": "이 작업의 저장된 기록이 손상되었거나 더 새로운 버전의 Jane에서 만들어져서 읽기 전용으로 표시되며, 절대 덮어쓰지 않아요."
     },
     "missing-thread": {
       "title": "이 작업이 저장소에서 삭제되었어요",
@@ -631,8 +631,8 @@
     "revealFailed": "폴더를 열 수 없어요",
     "leftOut": {
       "title": "일부 파일이 복사되지 않았어요",
-      "body_one": "이 작업의 이전 폴더에 있던 항목 {{count}}개(링크 또는 Jan이 읽을 권한이 없는 파일)가 복사되지 않았어요. 원래 폴더는 그대로 유지돼요.",
-      "body_other": "이 작업의 이전 폴더에 있던 항목 {{count}}개(링크 또는 Jan이 읽을 권한이 없는 파일)가 복사되지 않았어요. 원래 폴더는 그대로 유지돼요.",
+      "body_one": "이 작업의 이전 폴더에 있던 항목 {{count}}개(링크 또는 Jane이 읽을 권한이 없는 파일)가 복사되지 않았어요. 원래 폴더는 그대로 유지돼요.",
+      "body_other": "이 작업의 이전 폴더에 있던 항목 {{count}}개(링크 또는 Jane이 읽을 권한이 없는 파일)가 복사되지 않았어요. 원래 폴더는 그대로 유지돼요.",
       "show": "원래 폴더 보기"
     }
   },
@@ -640,8 +640,8 @@
   "continueAsTask": {
     "action": "작업으로 계속",
     "title": "이 채팅을 작업으로 계속할까요?",
-    "description": "Jan은 이 대화를 유지하고 Cowork 작업으로 계속합니다. 작업은 단계마다 묻지 않고 자체 작업 공간에서 도구를 사용하고 파일을 쓰고 명령을 실행할 수 있습니다. 다시 채팅으로 바꿀 수 없습니다.",
-    "descriptionFolder": "Jan은 이 대화를 유지하고 Cowork 작업으로 계속합니다. 작업은 변경할 때마다 묻지 않고 {{folder}}의 파일을 편집하고 명령을 실행할 수 있습니다. 다시 채팅으로 바꿀 수 없습니다.",
+    "description": "Jane은 이 대화를 유지하고 Cowork 작업으로 계속합니다. 작업은 단계마다 묻지 않고 자체 작업 공간에서 도구를 사용하고 파일을 쓰고 명령을 실행할 수 있습니다. 다시 채팅으로 바꿀 수 없습니다.",
+    "descriptionFolder": "Jane은 이 대화를 유지하고 Cowork 작업으로 계속합니다. 작업은 변경할 때마다 묻지 않고 {{folder}}의 파일을 편집하고 명령을 실행할 수 있습니다. 다시 채팅으로 바꿀 수 없습니다.",
     "confirm": "작업으로 계속"
   }
 }

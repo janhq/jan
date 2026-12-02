@@ -3,6 +3,7 @@
  */
 
 import {
+  getDiskSpace,
   getSystemInfo,
   getSystemUsage,
   refreshSystemInfo,
@@ -22,6 +23,18 @@ export class TauriHardwareService extends DefaultHardwareService {
 
   async getSystemUsage(): Promise<SystemUsage | null> {
     return getSystemUsage()
+  }
+
+  async getDiskSpace(
+    path: string
+  ): Promise<{ available: number; total: number } | null> {
+    try {
+      const space = await getDiskSpace(path)
+      return { available: space.available, total: space.total }
+    } catch (error) {
+      console.warn('Disk space lookup failed:', error)
+      return null
+    }
   }
 
   async getLlamacppDevices(): Promise<DeviceList[]> {

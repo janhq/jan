@@ -6,8 +6,8 @@
       "checking": "正在檢查擴充功能狀態..."
     },
     "notInstalled": {
-      "title": "Jan 在您的瀏覽器中完成任務",
-      "description": "安裝擴充功能以授予 Jan 瀏覽器存取權限",
+      "title": "Jane 在您的瀏覽器中完成任務",
+      "description": "安裝擴充功能以授予 Jane 瀏覽器存取權限",
       "getExtension": "取得擴充功能"
     }
   },
@@ -61,11 +61,11 @@
   "serverStatusInactive": "伺服器 {{serverKey}} 停用成功",
   "runtimeSettings": {
     "title": "執行階段設定",
-    "description": "設定 Jan 如何管理及重試 MCP 伺服器。",
+    "description": "設定 Jane 如何管理及重試 MCP 伺服器。",
     "toolCallTimeout": "工具呼叫逾時（秒）",
     "toolCallTimeoutDesc": "等待 MCP 工具回應的最長時間，超過即逾時。",
     "smartToolRouting": "智慧 MCP 工具路由",
-    "smartToolRoutingDesc": "啟用時，Jan 會在載入工具前先選擇相關的 MCP 伺服器。關閉則一律載入完整的 MCP 工具清單。",
+    "smartToolRoutingDesc": "啟用時，Jane 會在載入工具前先選擇相關的 MCP 伺服器。關閉則一律載入完整的 MCP 工具清單。",
     "useLightweightRouterModel": "使用專用模型進行路由",
     "useLightweightRouterModelDesc": "智慧路由開啟時，路由步驟會使用獨立的（通常較小的）模型，而非聊天模型。關閉則一律使用作用中的聊天模型進行路由。",
     "routerModel": "路由模型",

@@ -1,0 +1,123 @@
+name: Jane Release
+
+# Builds the Jane desktop installers and publishes them as a GitHub Release.
+#
+#   - push a tag:        git tag v0.9.0 && git push origin v0.9.0
+#   - or run manually:   Actions -> Jane Release -> Run workflow (enter 0.9.0)
+#
+# The installers are unsigned (no Apple Developer ID / Windows code-signing
+# certificate), so first launch needs "Open Anyway" on macOS and
+# "More info -> Run anyway" on Windows SmartScreen.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the leading v, e.g. 0.9.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jane-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then v="$INPUT_VERSION"; else v="$REF_NAME"; fi
+          v="${v#v}"
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$v' is not a semver version like 0.9.0"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  build-macos:
+    needs: [version]
+    uses: ./.github/workflows/template-tauri-build-macos-external.yml
+    with:
+      ref: ${{ github.ref }}
+      new_version: ${{ needs.version.outputs.version }}
+      channel: stable
+
+  build-windows-x64:
+    needs: [version]
+    uses: ./.github/workflows/template-tauri-build-windows-x64-external.yml
+    with:
+      ref: ${{ github.ref }}
+      new_version: ${{ needs.version.outputs.version }}
+      channel: stable
+
+  # Vulkan covers NVIDIA, AMD and Intel GPUs through the driver, with a CPU
+  # fallback, so one build serves every Linux desktop.
+  build-linux-x64:
+    needs: [version]
+    uses: ./.github/workflows/template-tauri-build-linux-x64-external.yml
+    with:
+      ref: ${{ github.ref }}
+      new_version: ${{ needs.version.outputs.version }}
+      channel: stable
+      # Jane publishes no signed updater feed; keep the in-app updater off.
+      disable_updater: true
+
+  release:
+    needs: [version, build-macos, build-windows-x64, build-linux-x64]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v4.3.0
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          ls -la dist
+          cat > notes.md <<EOF
+          ## Tải về
+
+          | Hệ điều hành | File |
+          |---|---|
+          | macOS (Apple Silicon M1–M5) | \`Jane_${VERSION}_universal.dmg\` |
+          | macOS (Intel) | cùng file \`.dmg\`; chạy model qua Ollama (engine tích hợp cần chip Apple) |
+          | Windows 10/11 (64-bit) | \`Jane_${VERSION}_x64-setup.exe\` |
+          | Linux (Ubuntu/Debian) | \`Jane_${VERSION}_amd64.deb\` |
+          | Linux (bản chạy ngay) | \`Jane_${VERSION}_amd64.AppImage\` |
+
+          ## Lần đầu mở app
+
+          Bản này chưa được ký bởi Apple/Microsoft nên hệ điều hành sẽ cảnh báo một lần:
+
+          - **macOS:** mở app, bị chặn → System Settings → Privacy & Security → kéo xuống → **Open Anyway**.
+          - **Windows:** màn hình xanh SmartScreen → **More info** → **Run anyway**.
+          - **Linux AppImage:** \`chmod +x Jane_*.AppImage\` rồi chạy file.
+          EOF
+          tag="v${VERSION}"
+          if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --repo "$REPO" --clobber
+          else
+            gh release create "$tag" dist/* --repo "$REPO" --target "$SHA" \
+              --title "Jane ${tag}" --notes-file notes.md
+          fi

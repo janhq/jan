@@ -1,4 +1,4 @@
-import { LucideIcon } from 'lucide-react'
+import { HardDrive, LucideIcon, ServerCog } from 'lucide-react'
 import { route } from '@/constants/routes'
 
 import {
@@ -131,6 +131,18 @@ const getNavMainItems = (
     title: 'common:hub',
     url: route.hub.index,
     animatedIcon: BlocksIcon,
+  },
+  {
+    title: 'jane:runtimes.nav',
+    url: route.localRuntimes,
+    icon: ServerCog,
+    testId: 'nav-local-runtimes',
+  },
+  {
+    title: 'jane:models.nav',
+    url: route.installedModels,
+    icon: HardDrive,
+    testId: 'nav-installed-models',
   },
   {
     title: 'common:settings',

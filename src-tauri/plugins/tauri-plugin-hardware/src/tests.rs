@@ -155,3 +155,28 @@ mod cpu_tests {
         assert!(json_str.contains("extensions"));
     }
 }
+
+#[test]
+fn disk_space_reports_the_volume_of_an_existing_path() {
+    let dir = std::env::temp_dir();
+    let space = crate::commands::disk_space_for(&dir).expect("temp dir has a volume");
+    assert!(space.total > 0);
+    assert!(space.available <= space.total);
+    assert!(std::fs::canonicalize(&dir)
+        .unwrap()
+        .starts_with(&space.mount_point));
+}
+
+#[test]
+fn disk_space_walks_up_from_a_missing_folder() {
+    let missing = std::env::temp_dir().join("jane-not-created-yet").join("models");
+    let space = crate::commands::disk_space_for(&missing).expect("falls back to an ancestor");
+    assert!(space.total > 0);
+}
+
+#[test]
+fn system_usage_reports_available_memory_within_total() {
+    let usage = crate::commands::get_system_usage();
+    assert!(usage.available_memory > 0);
+    assert!(usage.available_memory <= usage.total_memory);
+}

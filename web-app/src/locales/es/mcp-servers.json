@@ -6,8 +6,8 @@
       "checking": "Verificando estado de la extensión..."
     },
     "notInstalled": {
-      "title": "Jan completa tareas en tu navegador",
-      "description": "Instala la extensión para darle a Jan acceso al navegador",
+      "title": "Jane completa tareas en tu navegador",
+      "description": "Instala la extensión para darle a Jane acceso al navegador",
       "getExtension": "Obtener extensión"
     }
   },
@@ -61,11 +61,11 @@
   "serverStatusInactive": "Servidor {{serverKey}} desactivado correctamente",
   "runtimeSettings": {
     "title": "Configuración de ejecución",
-    "description": "Configura cómo Jan administra y reintenta los servidores MCP.",
+    "description": "Configura cómo Jane administra y reintenta los servidores MCP.",
     "toolCallTimeout": "Tiempo de espera de llamada a herramienta (segundos)",
     "toolCallTimeoutDesc": "Tiempo máximo de espera para una respuesta de herramienta MCP antes de expirar.",
     "smartToolRouting": "Enrutado inteligente de herramientas MCP",
-    "smartToolRoutingDesc": "Si está activado, Jan selecciona los servidores MCP relevantes antes de cargar las herramientas. Desactívelo para cargar siempre la lista completa de herramientas MCP.",
+    "smartToolRoutingDesc": "Si está activado, Jane selecciona los servidores MCP relevantes antes de cargar las herramientas. Desactívelo para cargar siempre la lista completa de herramientas MCP.",
     "useLightweightRouterModel": "Usar un modelo dedicado para el enrutado",
     "useLightweightRouterModelDesc": "Con el enrutado inteligente activado, el paso de enrutado se ejecuta con un modelo separado (a menudo más pequeño) en lugar del modelo de chat. Desactívelo para usar siempre el modelo de chat activo para el enrutado.",
     "routerModel": "Modelo de enrutado",

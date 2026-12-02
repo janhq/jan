@@ -62,6 +62,9 @@ type Assistant = {
   description?: string
   instructions: string
   parameters: Record<string, unknown>
+  /** Model a new chat with this assistant switches to; unset keeps the
+   *  model already chosen in the composer. */
+  preferred_model?: { id: string; provider: string }
   // tool_steps?: number
 }
 

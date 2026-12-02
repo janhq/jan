@@ -8,6 +8,9 @@ pub mod cli;
 pub mod downloads;
 #[cfg(not(feature = "cli"))]
 pub mod filesystem;
+// Detects/installs Ollama, the LM Studio CLI and the Hugging Face CLI.
+#[cfg(not(feature = "cli"))]
+pub mod local_tools;
 pub mod mcp;
 // Desktop-only: the webview navigation guard.
 #[cfg(not(feature = "cli"))]

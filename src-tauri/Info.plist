@@ -3,19 +3,19 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>
-  <string>jan.ai.app</string>
+  <string>app.jane.desktop</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>jan.ai.app</string>
+      <string>app.jane.desktop</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>jan</string>
+        <string>jane</string>
       </array>
     </dict>
   </array>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>Jan connects to model servers on your local network.</string>
+  <string>Jane connects to model servers on your local network, such as Ollama and LM Studio.</string>
 </dict>
 </plist>

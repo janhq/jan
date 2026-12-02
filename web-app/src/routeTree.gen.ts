@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SystemMonitorRouteImport } from './routes/system-monitor'
+import { Route as ModelsRouteImport } from './routes/models'
 import { Route as LogsRouteImport } from './routes/logs'
+import { Route as LocalRuntimesRouteImport } from './routes/local-runtimes'
 import { Route as ArtifactsRouteImport } from './routes/artifacts'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HubIndexRouteImport } from './routes/hub/index'
@@ -43,9 +45,19 @@ const SystemMonitorRoute = SystemMonitorRouteImport.update({
   path: '/system-monitor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelsRoute = ModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LogsRoute = LogsRouteImport.update({
   id: '/logs',
   path: '/logs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocalRuntimesRoute = LocalRuntimesRouteImport.update({
+  id: '/local-runtimes',
+  path: '/local-runtimes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArtifactsRoute = ArtifactsRouteImport.update({
@@ -184,7 +196,9 @@ const SettingsExtensionsExtensionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/artifacts': typeof ArtifactsRoute
+  '/local-runtimes': typeof LocalRuntimesRoute
   '/logs': typeof LogsRoute
+  '/models': typeof ModelsRoute
   '/system-monitor': typeof SystemMonitorRoute
   '/cowork/$sessionId': typeof CoworkSessionIdRoute
   '/hub/$modelId': typeof HubModelIdRoute
@@ -214,7 +228,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/artifacts': typeof ArtifactsRoute
+  '/local-runtimes': typeof LocalRuntimesRoute
   '/logs': typeof LogsRoute
+  '/models': typeof ModelsRoute
   '/system-monitor': typeof SystemMonitorRoute
   '/cowork/$sessionId': typeof CoworkSessionIdRoute
   '/hub/$modelId': typeof HubModelIdRoute
@@ -245,7 +261,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/artifacts': typeof ArtifactsRoute
+  '/local-runtimes': typeof LocalRuntimesRoute
   '/logs': typeof LogsRoute
+  '/models': typeof ModelsRoute
   '/system-monitor': typeof SystemMonitorRoute
   '/cowork/$sessionId': typeof CoworkSessionIdRoute
   '/hub/$modelId': typeof HubModelIdRoute
@@ -277,7 +295,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/artifacts'
+    | '/local-runtimes'
     | '/logs'
+    | '/models'
     | '/system-monitor'
     | '/cowork/$sessionId'
     | '/hub/$modelId'
@@ -307,7 +327,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/artifacts'
+    | '/local-runtimes'
     | '/logs'
+    | '/models'
     | '/system-monitor'
     | '/cowork/$sessionId'
     | '/hub/$modelId'
@@ -337,7 +359,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/artifacts'
+    | '/local-runtimes'
     | '/logs'
+    | '/models'
     | '/system-monitor'
     | '/cowork/$sessionId'
     | '/hub/$modelId'
@@ -368,7 +392,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArtifactsRoute: typeof ArtifactsRoute
+  LocalRuntimesRoute: typeof LocalRuntimesRoute
   LogsRoute: typeof LogsRoute
+  ModelsRoute: typeof ModelsRoute
   SystemMonitorRoute: typeof SystemMonitorRoute
   CoworkSessionIdRoute: typeof CoworkSessionIdRoute
   HubModelIdRoute: typeof HubModelIdRoute
@@ -405,11 +431,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SystemMonitorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models': {
+      id: '/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/logs': {
       id: '/logs'
       path: '/logs'
       fullPath: '/logs'
       preLoaderRoute: typeof LogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/local-runtimes': {
+      id: '/local-runtimes'
+      path: '/local-runtimes'
+      fullPath: '/local-runtimes'
+      preLoaderRoute: typeof LocalRuntimesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/artifacts': {
@@ -600,7 +640,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArtifactsRoute: ArtifactsRoute,
+  LocalRuntimesRoute: LocalRuntimesRoute,
   LogsRoute: LogsRoute,
+  ModelsRoute: ModelsRoute,
   SystemMonitorRoute: SystemMonitorRoute,
   CoworkSessionIdRoute: CoworkSessionIdRoute,
   HubModelIdRoute: HubModelIdRoute,

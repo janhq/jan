@@ -55,6 +55,48 @@ export const predefinedProviders = [
   {
     active: true,
     api_key: '',
+    base_url: 'http://localhost:11434/v1',
+    explore_models_url: 'https://ollama.com/search',
+    provider: 'ollama',
+    settings: [
+      {
+        key: 'base-url',
+        title: 'Base URL',
+        description:
+          "Ollama's OpenAI-compatible endpoint. Jane finds models you pulled with Ollama automatically while Ollama is running. Get Ollama at [ollama.com](https://ollama.com/download).",
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'http://localhost:11434/v1',
+          value: 'http://localhost:11434/v1',
+        },
+      },
+    ],
+    models: [],
+  },
+  {
+    active: true,
+    api_key: '',
+    base_url: 'http://localhost:1234/v1',
+    explore_models_url: 'https://lmstudio.ai/models',
+    provider: 'lmstudio',
+    settings: [
+      {
+        key: 'base-url',
+        title: 'Base URL',
+        description:
+          "LM Studio's OpenAI-compatible endpoint. Start the server in LM Studio (Developer tab, or `lms server start`) and Jane lists its models automatically. Get LM Studio at [lmstudio.ai](https://lmstudio.ai/download).",
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'http://localhost:1234/v1',
+          value: 'http://localhost:1234/v1',
+        },
+      },
+    ],
+    models: [],
+  },
+  {
+    active: true,
+    api_key: '',
     base_url: 'https://api.openai.com/v1',
     explore_models_url: 'https://platform.openai.com/docs/models',
     provider: 'openai',

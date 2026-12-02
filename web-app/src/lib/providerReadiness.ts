@@ -15,7 +15,7 @@ type ProviderLike = {
 }
 
 /** Local engines are usable on models alone; they need no credential. */
-const KEYLESS_PREDEFINED_PROVIDERS = ['llamacpp', 'jan']
+const KEYLESS_PREDEFINED_PROVIDERS = ['llamacpp', 'jan', 'ollama', 'lmstudio']
 
 /**
  * An embedding model cannot answer a message. Jan installs one on its own during

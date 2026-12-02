@@ -32,5 +32,7 @@ export const route = {
   },
   localApiServerlogs: '/local-api-server/logs',
   systemMonitor: '/system-monitor',
+  localRuntimes: '/local-runtimes',
+  installedModels: '/models',
   threadsDetail: '/threads/$threadId',
 }

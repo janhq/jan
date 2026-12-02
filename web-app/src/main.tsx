@@ -90,7 +90,8 @@ const boot = async () => {
   // Dynamic imports keep store hydration AFTER the localStorage prune above.
   const { StartupProvider } = await import('./providers/StartupProvider')
   const { routeTree } = await import('./routeTree.gen')
-  await import('./i18n')
+  // The saved language's translations, so the first frame is not in English.
+  await (await import('./i18n')).i18nReady
 
   const router = createRouter({ routeTree })
 

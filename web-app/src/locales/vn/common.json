@@ -25,7 +25,7 @@
   "recents": "Gần đây",
   "hub": "Hub",
   "helpSupport": "Trợ giúp & Hỗ trợ",
-  "helpUsImproveJan": "Giúp chúng tôi cải thiện Jan",
+  "helpUsImproveJan": "Giúp chúng tôi cải thiện Jane",
   "unstarAll": "Bỏ gắn dấu sao tất cả",
   "unstar": "Bỏ gắn dấu sao",
   "deleteAll": "Xóa tất cả",
@@ -62,7 +62,21 @@
   "deny": "Từ chối",
   "start": "Bắt đầu",
   "stop": "Dừng",
-  "preview": "Xem trước",
+  "preview": {
+    "loading": "Đang mở…",
+    "unsupported": "Jane không hiển thị được loại file này. Mở nó để xem bằng app khác.",
+    "outside": "File này không còn trong workspace của phiên.",
+    "tooLarge": "File quá lớn để xem trước. Mở nó để xem bằng app khác.",
+    "reload": "Tải lại",
+    "allowNetwork": "Cho phép mạng",
+    "unsandboxed": "Chạy ngoài sandbox: dữ liệu đã lưu và file trên máy sẽ hoạt động",
+    "unresolvedRefs_one": "1 file mà trang này liên kết tới không tải được trong bản xem trước. Mở trang trong trình duyệt để xem.",
+    "unresolvedRefs_other": "{{count}} file mà trang này liên kết tới không tải được trong bản xem trước. Mở trang trong trình duyệt để xem.",
+    "externalRefs_one": "1 tài nguyên trang này tải từ web đang bị chặn. Bật \"Cho phép mạng\" để tải.",
+    "externalRefs_other": "{{count}} tài nguyên trang này tải từ web đang bị chặn. Bật \"Cho phép mạng\" để tải.",
+    "scriptErrors_one": "Trang báo lỗi: {{message}}",
+    "scriptErrors_other": "Trang báo {{count}} lỗi. Lỗi đầu tiên: {{message}}"
+  },
   "compactWidth": "Chiều rộng nhỏ gọn",
   "fullWidth": "Chiều rộng đầy đủ",
   "dark": "Tối",
@@ -104,7 +118,7 @@
   "generateAiResponse": "Tạo phản hồi AI",
   "customAvatar": "Ảnh đại diện tùy chỉnh",
   "editAssistant": "Chỉnh sửa Trợ lý",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Siêu dữ liệu",
   "regenerate": "Tái tạo",
   "threadImage": "Hình ảnh chủ đề",
@@ -224,7 +238,36 @@
   "modelSettings": {
     "nglDisabledByFit": "Auto-fit is choosing GPU layers. Turn off Auto-fit to set this manually.",
     "title": "Cài đặt mô hình - {{modelId}}",
-    "description": "Định cấu hình cài đặt mô hình để tối ưu hóa hiệu suất và hành vi."
+    "description": "Định cấu hình cài đặt mô hình để tối ưu hóa hiệu suất và hành vi.",
+    "samplingDefaults": {
+      "title": "Tham số lấy mẫu mặc định",
+      "description": "Cài đặt lấy mẫu mặc định của model này. Được dùng trừ khi assistant hoặc từng yêu cầu đặt giá trị khác."
+    },
+    "specDraft": {
+      "section": "Giải mã suy đoán (speculative decoding)",
+      "enable": "Bật giải mã suy đoán",
+      "enableDescription": "Đoán trước vài token mỗi bước rồi kiểm tra trong một lượt, giúp sinh chữ nhanh hơn. Dùng đầu MTP có sẵn của model, hoặc model nháp được tải kèm (MTP, Eagle3, DFlash hoặc DSpark).",
+      "nMax": "Số token nháp tối đa",
+      "nMaxDescription": "Số token nháp tối đa mỗi bước. Mặc định 16.",
+      "nMin": "Số token nháp tối thiểu",
+      "nMinDescription": "Số token nháp tối thiểu mỗi bước. Mặc định 0.",
+      "pMin": "Xác suất nháp tối thiểu",
+      "pMinDescription": "Xác suất tối thiểu khi nháp kiểu tham lam (0–1). Mặc định 0.75.",
+      "probabilistic": "Lấy mẫu nháp theo xác suất",
+      "probabilisticDescription": "Lấy mẫu bản nháp thay vì chọn token có khả năng cao nhất, rồi để model kiểm tra bằng lấy mẫu loại bỏ. Tắt thì nháp kiểu tham lam (mặc định).",
+      "nUbatch": "Kích thước batch nháp",
+      "nUbatchDescription": "Kích thước batch vật lý của context nháp. Giảm để tiết kiệm VRAM. 0 dùng batch của model (mặc định)."
+    },
+    "templateKwargs": {
+      "section": "Tuỳ chọn chat template",
+      "description": "Các tuỳ chọn thêm mà chat template của model này chấp nhận. Gửi dưới dạng chat_template_kwargs trong mỗi yêu cầu; để giá trị mặc định thì template tự quyết.",
+      "addCustom": "Thêm tuỳ chọn riêng",
+      "keyPlaceholder": "tên",
+      "valuePlaceholder": "giá trị",
+      "add": "Thêm",
+      "cancel": "Huỷ",
+      "remove": "Xoá"
+    }
   },
   "projects": {
     "title": "Dự án",
@@ -278,10 +321,24 @@
       "updateButton": "Cập nhật",
       "alreadyExists": "Dự án \"{{projectName}}\" đã tồn tại",
       "createSuccess": "Dự án \"{{projectName}}\" đã được tạo thành công",
-      "renameSuccess": "Dự án đã được đổi tên từ \"{{oldName}}\" thành \"{{newName}}\""
+      "renameSuccess": "Dự án đã được đổi tên từ \"{{oldName}}\" thành \"{{newName}}\"",
+      "assistant": "Assistant",
+      "selectAssistant": "Chọn assistant (không bắt buộc)",
+      "noAssistant": "Không dùng assistant",
+      "addAssistant": "Thêm assistant",
+      "updateSuccess": "Đã cập nhật dự án \"{{projectName}}\""
     },
     "viewProject": "Xem dự án",
-    "sendMessageToStart": "Gửi tin nhắn ở trên để bắt đầu."
+    "sendMessageToStart": "Gửi tin nhắn ở trên để bắt đầu.",
+    "selectAssistant": "Chọn assistant",
+    "noAssistantAssigned": "Dự án này chưa gắn assistant nào",
+    "files": "File",
+    "filesDescription": "Thêm PDF, tài liệu hoặc văn bản để dùng làm tư liệu trong dự án này.",
+    "conversation": "Cuộc trò chuyện",
+    "instructions": "Hướng dẫn",
+    "setup": "Thiết lập",
+    "instructionsDescription": "Tuỳ chỉnh giọng điệu và phong cách trả lời",
+    "manageInstructions": "Quản lý hướng dẫn"
   },
   "dialogs": {
     "changeDataFolder": {
@@ -304,6 +361,10 @@
     "deleteAllChats": {
       "title": "Xóa các cuộc trò chuyện ngoài dự án",
       "description": "Thao tác này sẽ xóa các cuộc trò chuyện không thuộc dự án nào. Các cuộc trò chuyện trong dự án, cuộc trò chuyện được gắn sao và các tác vụ sẽ được giữ lại. Không thể hoàn tác thao tác này."
+    },
+    "deleteAllThreadsInProject": {
+      "title": "Xoá tất cả cuộc trò chuyện",
+      "description": "{{count}} cuộc trò chuyện trong \"{{projectName}}\" sẽ bị xoá. Không thể hoàn tác."
     }
   },
   "errorDialog": {
@@ -357,7 +418,16 @@
     },
     "downloadFailed": {
       "title": "Tải xuống thất bại",
-      "description": "Tải xuống {{item}} thất bại"
+      "description": "Tải xuống {{item}} thất bại",
+      "descriptionWithReason": "Tải {{item}} thất bại: {{reason}}",
+      "reason": {
+        "dns": "không phân giải được tên máy chủ",
+        "refused": "kết nối bị từ chối",
+        "timeout": "kết nối quá thời gian chờ",
+        "tls": "không thiết lập được kết nối bảo mật",
+        "proxy": "không kết nối được proxy",
+        "unreachable": "không kết nối được máy chủ"
+      }
     },
     "modelValidationStarted": {
       "title": "Đang xác thực mô hình",
@@ -406,6 +476,59 @@
     "deleteAllChats": {
       "title": "Đã xóa các cuộc trò chuyện",
       "description": "Đã xóa các cuộc trò chuyện ngoài dự án. Các cuộc trò chuyện trong dự án và các tác vụ vẫn được giữ lại."
+    },
+    "openSettings": "Mở Cài đặt",
+    "openLogs": "Mở log",
+    "downloadTokenRequired": {
+      "title": "Cần token Hugging Face",
+      "description": "Model này cần access token của Hugging Face. Thêm token trong Cài đặt rồi thử lại."
+    },
+    "downloadLicenseRequired": {
+      "title": "Chấp nhận giấy phép model trên Hugging Face",
+      "description": "Bạn cần chấp nhận giấy phép trên trang Hugging Face của model trước khi tải."
+    },
+    "downloadRateLimited": {
+      "title": "Hugging Face đang giới hạn lượt tải",
+      "description": "Bạn đã bị giới hạn tốc độ. Thêm token có thể nâng giới hạn. Hãy thử lại sau."
+    },
+    "fileUploaded": {
+      "title": "Đã xử lý file",
+      "description": "File đã được xử lý và lập chỉ mục"
+    },
+    "uploadFailed": {
+      "title": "Xử lý thất bại",
+      "description": "Không xử lý được file",
+      "subjectThisFile": "File này",
+      "pdfMalformedXref": "{{subject}} có bảng tham chiếu PDF bị lỗi nên không đọc được. Hãy mở bằng trình xem PDF và lưu lại (File → In → Lưu thành PDF), rồi tải lên lại.",
+      "pdfScanned": "{{subject}} có vẻ là PDF scan hoặc toàn ảnh. Chưa hỗ trợ OCR — hãy tải lên PDF dạng văn bản.",
+      "pdfEncrypted": "{{subject}} có mật khẩu. Gỡ mật khẩu rồi thử lại.",
+      "pdfUnsupportedFeature": "{{subject}} dùng một tính năng PDF mà Jane chưa đọc được. Hãy lưu lại (File → In → Lưu thành PDF) để làm phẳng rồi tải lên lại.",
+      "pdfGeneric": "Không đọc được {{subject}} dưới dạng PDF. File có thể bị hỏng hoặc dùng tính năng PDF chưa được hỗ trợ.",
+      "fileTooLarge": "{{subject}} quá lớn. {{message}}.",
+      "unsupportedType": "Không hỗ trợ loại file \"{{type}}\".",
+      "ioError": "Không đọc được {{subject}}: {{message}}",
+      "parseGeneric": "Không phân tích được {{subject}}: {{message}}",
+      "fallback": "Không xử lý được {{subject}}."
+    },
+    "fileDeleted": {
+      "title": "Đã xoá file",
+      "description": "File đã được gỡ khỏi dự án"
+    },
+    "deleteFailed": {
+      "title": "Xoá thất bại",
+      "description": "Không xoá được file"
+    },
+    "fileAlreadyExists": {
+      "title": "File đã có",
+      "description": "File này đã được đính kèm vào dự án"
+    },
+    "unsupportedFileType": {
+      "title": "Loại file không được hỗ trợ",
+      "description": "Đuôi \".{{extension}}\" không dùng được làm tư liệu cho dự án."
+    },
+    "attachmentsDisabledInfo": {
+      "title": "Đính kèm đang tắt",
+      "description": "Tính năng đính kèm đang tắt trong Cài đặt"
     }
   },
   "llamacppBusyOnExit": {
@@ -417,11 +540,30 @@
   },
   "artifactsEmpty": "Chưa có gì được tạo. Các tệp được tạo trong cuộc trò chuyện sẽ xuất hiện ở đây.",
   "workspace": {
-    "chatFootnote": "Jan đọc thư mục này tự do và hỏi bạn trước mỗi lần chỉnh sửa hoặc chạy lệnh trong đó.",
-    "saveFailed": "Không thể lưu thư mục cho cuộc trò chuyện này"
+    "chatFootnote": "Jane đọc thư mục này tự do và hỏi bạn trước mỗi lần chỉnh sửa hoặc chạy lệnh trong đó.",
+    "saveFailed": "Không thể lưu thư mục cho cuộc trò chuyện này",
+    "readsFrom": "Làm việc trong",
+    "writable": "đọc & ghi",
+    "footnote": "Agent đọc và sửa trực tiếp thư mục này. Xem những gì đã đổi trong bảng thay đổi.",
+    "footnoteEmpty": "Gắn một thư mục để agent làm việc trên dự án của bạn. Nó đọc và sửa được file trong đó.",
+    "attach": "Gắn thư mục",
+    "change": "Đổi thư mục",
+    "detach": "Gỡ thư mục",
+    "open": "Mở",
+    "reveal": "Hiện trong thư mục",
+    "unavailable": "Workspace không khả dụng",
+    "missing": "Thư mục workspace {{folder}} không còn nữa. Hãy chọn thư mục khác.",
+    "openFailed": "Không mở được workspace",
+    "revealFailed": "Không hiện được workspace",
+    "a11yWithFolder": "Thư mục dự án {{folder}}, đã gắn với quyền đọc và ghi. Đổi hoặc gỡ nó.",
+    "a11yNoFolder": "Chưa gắn thư mục dự án. Gắn một thư mục."
   },
   "budget": {
-    "stoppedTokens": "Đã dừng: cuộc trò chuyện này đã đạt giới hạn token."
+    "stoppedTokens": "Đã dừng: cuộc trò chuyện này đã đạt giới hạn token.",
+    "stoppedSteps": "Dừng ở {{max}} bước. Agent chưa làm xong.",
+    "keepGoing": "Làm tiếp",
+    "compact": "Tóm tắt cho gọn",
+    "newSession": "Phiên mới"
   },
   "agentSettings": "Tác nhân",
   "artifacts": "Tạo phẩm",
@@ -437,12 +579,12 @@
   "coworkSessionUnavailable": "Cuộc trò chuyện này chưa có gì để hiển thị.",
   "coworkSync": {
     "journalUnreadableTitle": "Một số cuộc trò chuyện Cowork đã nhập đang bị ẩn",
-    "journalUnreadableDescription": "Jan không đọc được bản ghi xóa của mình. Vì vậy, các cuộc trò chuyện được nhập từ phiên bản cũ sẽ tạm bị ẩn để tránh khôi phục nhầm những cuộc bạn đã xóa, và tạm thời không thể xóa cuộc trò chuyện Cowork nào. Dữ liệu của bạn vẫn còn nguyên. Để khắc phục: trước tiên hãy thoát Jan hoàn toàn, vì khi đang chạy, Jan sẽ ghi lại settings.json từ bộ nhớ và làm mất thay đổi của bạn. Sau đó sửa hoặc xóa mục 'cowork_deleted_ids' trong settings.json. Nếu xóa mục này, mọi cuộc trò chuyện đã nhập sẽ được khôi phục, kể cả những cuộc bạn đã xóa trước đó.",
+    "journalUnreadableDescription": "Jane không đọc được bản ghi xóa của mình. Vì vậy, các cuộc trò chuyện được nhập từ phiên bản cũ sẽ tạm bị ẩn để tránh khôi phục nhầm những cuộc bạn đã xóa, và tạm thời không thể xóa cuộc trò chuyện Cowork nào. Dữ liệu của bạn vẫn còn nguyên. Để khắc phục: trước tiên hãy thoát Jane hoàn toàn, vì khi đang chạy, Jane sẽ ghi lại settings.json từ bộ nhớ và làm mất thay đổi của bạn. Sau đó sửa hoặc xóa mục 'cowork_deleted_ids' trong settings.json. Nếu xóa mục này, mọi cuộc trò chuyện đã nhập sẽ được khôi phục, kể cả những cuộc bạn đã xóa trước đó.",
     "missingThreadTitle": "Không thể lưu một cuộc trò chuyện Cowork",
     "missingThreadDescription": "Dữ liệu đã lưu của cuộc trò chuyện này bị thiếu, nên các thay đổi sẽ không được lưu nữa. Bạn vẫn có thể đọc, xuất hoặc xóa nó.",
     "writeRefusedTitle": "Không thể lưu một cuộc trò chuyện Cowork",
-    "writeRefusedDescription": "Jan không thể lưu cuộc trò chuyện này với id hiện tại, nên các thay đổi sẽ không được lưu. Bạn vẫn có thể đọc, xuất hoặc xóa nó.",
-    "closeFailedTitle": "Jan chưa lưu được hết nên vẫn mở",
+    "writeRefusedDescription": "Jane không thể lưu cuộc trò chuyện này với id hiện tại, nên các thay đổi sẽ không được lưu. Bạn vẫn có thể đọc, xuất hoặc xóa nó.",
+    "closeFailedTitle": "Jane chưa lưu được hết nên vẫn mở",
     "closeFailedDescription": "Các thay đổi mới nhất của bạn vẫn nằm trong bộ nhớ. Hãy đóng cửa sổ lần nữa để thử lưu lại.",
     "closeForceDescription": "Vẫn chưa lưu được. Bạn có thể đóng mà không lưu, nhưng sẽ mất những thay đổi chưa được ghi.",
     "closeAnyway": "Đóng không lưu",
@@ -451,12 +593,12 @@
   },
   "messageWrites": {
     "failedTitle": "Không thể lưu một số tin nhắn",
-    "failedDescription": "Jan vẫn đang thử lại. Cho đến khi thành công, các tin nhắn gần đây chỉ có trong cửa sổ này.",
+    "failedDescription": "Jane vẫn đang thử lại. Cho đến khi thành công, các tin nhắn gần đây chỉ có trong cửa sổ này.",
     "retry": "Thử lại ngay"
   },
   "threadRoute": {
     "notReadyTitle": "Cuộc trò chuyện này chưa sẵn sàng",
-    "notReadyDescription": "Jan chưa xác định được đây là cuộc trò chuyện thường hay tác vụ Cowork. Hãy thử lại. Nếu vẫn gặp lỗi, hãy khởi động lại ứng dụng.",
+    "notReadyDescription": "Jane chưa xác định được đây là cuộc trò chuyện thường hay tác vụ Cowork. Hãy thử lại. Nếu vẫn gặp lỗi, hãy khởi động lại ứng dụng.",
     "retry": "Thử lại"
   },
   "composer": {
@@ -522,7 +664,7 @@
     "backgroundTasks": "Tác vụ nền",
     "monitorCount_one": "{{count}} trình theo dõi",
     "monitorCount_other": "{{count}} trình theo dõi",
-    "noProgress": "Các bước sẽ hiện ra khi Jan làm việc.",
+    "noProgress": "Các bước sẽ hiện ra khi Jane làm việc.",
     "noFiles": "Tệp sẽ hiển thị ở đây."
   },
   "artifactsLibraryDescription": "Tất cả tệp được tạo trong các cuộc trò chuyện của bạn, gom về một chỗ.",
@@ -533,7 +675,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "Không thể nhập tác vụ này",
-      "body": "Jan không chuyển được tác vụ này từ phiên bản trước và đã dừng thử. Không có gì bị mất: bản gốc vẫn được giữ nguyên. Bạn có thể thử lại hoặc xuất nó ra tệp."
+      "body": "Jane không chuyển được tác vụ này từ phiên bản trước và đã dừng thử. Không có gì bị mất: bản gốc vẫn được giữ nguyên. Bạn có thể thử lại hoặc xuất nó ra tệp."
     },
     "id-collision": {
       "title": "Không thể nhập tác vụ này",
@@ -545,7 +687,7 @@
     },
     "unreadable-sidecar": {
       "title": "Không thể đọc lịch sử của tác vụ này",
-      "body": "Lịch sử đã lưu của tác vụ này bị hỏng hoặc thuộc phiên bản Jan mới hơn, nên nó được hiển thị ở chế độ chỉ đọc và sẽ không bao giờ bị ghi đè."
+      "body": "Lịch sử đã lưu của tác vụ này bị hỏng hoặc thuộc phiên bản Jane mới hơn, nên nó được hiển thị ở chế độ chỉ đọc và sẽ không bao giờ bị ghi đè."
     },
     "missing-thread": {
       "title": "Tác vụ này đã bị xóa khỏi bộ nhớ lưu trữ",
@@ -562,8 +704,8 @@
     "revealFailed": "Không thể mở thư mục",
     "leftOut": {
       "title": "Một số tệp chưa được sao chép",
-      "body_one": "{{count}} mục trong thư mục cũ của tác vụ này (một liên kết, hoặc một tệp Jan không được phép đọc) chưa được sao chép. Thư mục gốc vẫn được giữ nguyên.",
-      "body_other": "{{count}} mục trong thư mục cũ của tác vụ này (liên kết, hoặc tệp Jan không được phép đọc) chưa được sao chép. Thư mục gốc vẫn được giữ nguyên.",
+      "body_one": "{{count}} mục trong thư mục cũ của tác vụ này (một liên kết, hoặc một tệp Jane không được phép đọc) chưa được sao chép. Thư mục gốc vẫn được giữ nguyên.",
+      "body_other": "{{count}} mục trong thư mục cũ của tác vụ này (liên kết, hoặc tệp Jane không được phép đọc) chưa được sao chép. Thư mục gốc vẫn được giữ nguyên.",
       "show": "Hiện thư mục gốc"
     }
   },
@@ -571,8 +713,259 @@
   "continueAsTask": {
     "action": "Tiếp tục dưới dạng tác vụ",
     "title": "Tiếp tục cuộc trò chuyện này dưới dạng tác vụ?",
-    "description": "Jan giữ cuộc trò chuyện này và tiếp tục nó dưới dạng tác vụ Cowork. Tác vụ có thể dùng công cụ, ghi tệp và chạy lệnh trong không gian làm việc riêng mà không hỏi ở mỗi bước. Không thể chuyển lại thành cuộc trò chuyện.",
-    "descriptionFolder": "Jan giữ cuộc trò chuyện này và tiếp tục nó dưới dạng tác vụ Cowork. Tác vụ có thể sửa tệp và chạy lệnh trong {{folder}} mà không hỏi ở mỗi thay đổi. Không thể chuyển lại thành cuộc trò chuyện.",
+    "description": "Jane giữ cuộc trò chuyện này và tiếp tục nó dưới dạng tác vụ Cowork. Tác vụ có thể dùng công cụ, ghi tệp và chạy lệnh trong không gian làm việc riêng mà không hỏi ở mỗi bước. Không thể chuyển lại thành cuộc trò chuyện.",
+    "descriptionFolder": "Jane giữ cuộc trò chuyện này và tiếp tục nó dưới dạng tác vụ Cowork. Tác vụ có thể sửa tệp và chạy lệnh trong {{folder}} mà không hỏi ở mỗi thay đổi. Không thể chuyển lại thành cuộc trò chuyện.",
     "confirm": "Tiếp tục dưới dạng tác vụ"
+  },
+  "htmlArtifact": {
+    "code": "Mã",
+    "preview": "Xem trước",
+    "previewStreaming": "Xem được khi model viết xong",
+    "unresolvedAssets_one": "1 tài nguyên không tải được trong bản xem trước. Đường dẫn tương đối không có URL gốc để dựa vào.",
+    "unresolvedAssets_other": "{{count}} tài nguyên không tải được trong bản xem trước. Đường dẫn tương đối không có URL gốc để dựa vào."
+  },
+  "remote_access": "Truy cập từ xa",
+  "integrations": "Tích hợp",
+  "claude_code": "Claude Code",
+  "web_search": "Tìm kiếm web",
+  "shell": "Shell",
+  "browse": "Duyệt",
+  "moreControls": "Thêm tuỳ chọn",
+  "starting": "Đang khởi động...",
+  "activeSuffix": " (Đang dùng)",
+  "hideProvider": "Ẩn provider",
+  "showProvider": "Hiện provider",
+  "home": "Trang chủ",
+  "cowork": "Cowork",
+  "newSession": "Phiên mới",
+  "customize": "Tuỳ chỉnh",
+  "local": "Trên máy",
+  "selectFolder": "Chọn thư mục",
+  "selectModel": "Hãy chọn model trước",
+  "commands": "Lệnh",
+  "cmdHelp": "Liệt kê các lệnh",
+  "cmdClear": "Xoá phiên này",
+  "cmdModels": "Đổi model đang dùng",
+  "cmdModelsHint": "Gõ /models rồi chọn model trong danh sách",
+  "cmdModelSwitched": "Đã chuyển sang {{name}}",
+  "cmdUnknown": "Không có lệnh {{name}}. Thử /help",
+  "cmdBusy": "Không làm được khi agent đang chạy",
+  "cmdCompact": "Tóm tắt context của phiên cho gọn",
+  "cmdCompacted": "Đã gọn {{before}} -> {{after}} tin nhắn",
+  "cmdNothingToCompact": "Chưa có gì để tóm tắt",
+  "cmdCompactFailed": "Tóm tắt thất bại: {{error}}",
+  "cmdPlan": "Bật/tắt chế độ lập kế hoạch (chỉ đọc: agent đề xuất mà không ghi)",
+  "cmdPlanOn": "Đã bật chế độ kế hoạch: agent đọc và đề xuất, không ghi file",
+  "cmdPlanOff": "Đã tắt chế độ kế hoạch: chạy bình thường",
+  "cmdTodo": "Mở bảng tiến độ",
+  "cmdTasks": "Mở bảng tác vụ nền",
+  "cmdInit": "Tìm hiểu dự án rồi ghi skill và bộ nhớ",
+  "cmdInitRunning": "Đang làm quen với dự án",
+  "skillsInContext": "Skill agent dùng được trong lượt này",
+  "skillsTitle": "Quản lý skill",
+  "skillsScopeProject": "Skill cho {{folder}}",
+  "skillsScopeGlobal": "Skill dùng chung, có ở mọi phiên",
+  "skillsScopeMerged": "Skill cho {{folder}}, cùng các skill dùng chung cho mọi phiên",
+  "skillOriginFolder": "thư mục",
+  "skillOriginGlobal": "dùng chung",
+  "skillsEmpty": "Chưa có skill nào",
+  "skillsPickOrNew": "Chọn một skill để sửa, hoặc tạo mới.",
+  "skillNew": "Skill mới",
+  "skillDelete": "Xoá skill",
+  "skillSave": "Lưu",
+  "skillSaved": "Đã lưu skill",
+  "skillNameRequired": "Cần đặt tên skill",
+  "skillNamePlaceholder": "ten-skill",
+  "skillContentPlaceholder": "Mô tả quy trình dùng lại được, viết bằng Markdown…",
+  "skillHubImport": "Nhập từ hub",
+  "skillHubTitle": "Kho skill của Anthropic",
+  "skillHubEmpty": "Không có skill nào trên hub",
+  "skillImport": "Nhập",
+  "skillReimport": "Nhập lại",
+  "skillImported": "Đã nhập {{name}}",
+  "sessions": "Phiên",
+  "analyticsConsentDetail": "Chúng tôi thu thập dữ liệu ẩn danh để biết tính năng nào được dùng. Nội dung chat và thông tin cá nhân không bao giờ bị theo dõi. Bạn đổi lại được bất cứ lúc nào trong Cài đặt > Quyền riêng tư.",
+  "analyticsConsentQuestion": "Bạn có muốn giúp cải thiện Jane không?",
+  "searchThreads": "Tìm cuộc trò chuyện...",
+  "toNavigate": "để di chuyển",
+  "toSelect": "để chọn",
+  "toClose": "để đóng",
+  "clearRecent": "Xoá",
+  "dismiss": "Đóng",
+  "changes": {
+    "title": "Thay đổi của agent",
+    "empty": "File mà agent ghi hoặc sửa sẽ hiện ở đây.",
+    "a11y": "Thay đổi của agent: {{files}} file, thêm {{additions}}, xoá {{deletions}}"
+  },
+  "modelPanel": {
+    "title": "Cài đặt model",
+    "a11y": "Mở cài đặt model"
+  },
+  "coworkSlash": {
+    "skillUnavailable": "Skill '{{name}}' không có sẵn",
+    "kind": {
+      "skill": "Skill",
+      "command": "Lệnh",
+      "model": "Model"
+    }
+  },
+  "multimodal": "Đa phương thức",
+  "noAssistant": "Không dùng assistant",
+  "settingUpJan": "Đang khởi động Jane…",
+  "registeringExtensions": "Đang nạp extension…",
+  "continueAiResponse": "Tiếp tục câu trả lời",
+  "modelControls": {
+    "updateFailed": "Không cập nhật được cài đặt model"
+  },
+  "missingDependenciesDialog": {
+    "title": "Thiếu thư viện hệ thống",
+    "description": "{{backend}} đã được cài nhưng thiếu một số thư viện hệ thống cần thiết. Nó có thể chuyển sang CPU hoặc chạy không đúng.",
+    "installLabel": "Để sửa, hãy cài các mục sau:",
+    "download": "Tải về",
+    "additionalLibraries": "Các thư viện khác còn thiếu:",
+    "missingLibraries": "Thư viện còn thiếu:",
+    "showRawLibraries": "Xem tên {{count}} thư viện còn thiếu"
+  },
+  "attachmentsIngestion": {
+    "title": "Chọn cách đưa file đính kèm vào",
+    "description": "Chọn đưa thẳng nội dung file vào chat, hay lập chỉ mục embedding để tìm kiếm.",
+    "inline": "Đưa vào chat",
+    "embeddings": "Dùng embedding"
+  },
+  "attachmentInjectedIndicator": "Đã đưa vào chat",
+  "attachmentEmbeddedIndicator": "Đã lập chỉ mục để tìm kiếm",
+  "viewInjectedContent": "Xem nội dung đã đưa vào",
+  "injectedContentTitle": "Nội dung file đã đưa vào",
+  "errors": {
+    "fileTooLarge": "File quá lớn",
+    "fileTooLargeDescription": "{{fileName}} vượt giới hạn {{maxFileSizeMB}}MB"
+  },
+  "files": {
+    "chunksCount": "{{count}} đoạn",
+    "title": "File",
+    "empty": "File bạn đính kèm và file agent tạo ra sẽ hiện ở đây.",
+    "a11y": "File: {{count}}",
+    "attachments": "Đính kèm",
+    "notImported": "không có trong workspace"
+  },
+  "duration": {
+    "seconds": "{{count}} giây",
+    "minutes": "{{count}} phút",
+    "hours": "{{count}} giờ"
+  },
+  "collapse": "Thu gọn",
+  "expand": "Mở rộng",
+  "todoPanelTitle": "Tiến độ",
+  "todoPanelEmpty": "Chưa có danh sách việc.",
+  "backgroundTasks": "Tác vụ nền",
+  "subagentsRunning_one": "{{count}} subagent đang chạy",
+  "subagentsRunning_other": "{{count}} subagent đang chạy",
+  "monitorsRunning_one": "{{count}} monitor đang chạy",
+  "monitorsRunning_other": "{{count}} monitor đang chạy",
+  "backgroundRunning_one": "{{count}} tác vụ nền đang chạy",
+  "backgroundRunning_other": "{{count}} tác vụ nền đang chạy",
+  "monitors": "Monitor",
+  "monitorPolling": "Đang theo dõi",
+  "monitorMatched": "Đã khớp",
+  "monitorTimedOut": "Hết thời gian",
+  "monitorStopped": "Đã dừng",
+  "monitorEnded": "Đã kết thúc",
+  "coworkWatching_one": "Đang theo dõi {{count}} monitor…",
+  "coworkWatching_other": "Đang theo dõi {{count}} monitor…",
+  "coworkWaitingBackground": "Đang chờ tác vụ nền…",
+  "noBackgroundTasks": "Chưa có tác vụ nền.",
+  "running": "Đang chạy",
+  "queued": "Đang xếp hàng",
+  "waiting": "Đang chờ",
+  "finished": "Đã xong",
+  "subagentPhase": "giai đoạn {{phase}}",
+  "subagentWaiting": "đang chờ",
+  "viewTranscript": "Xem diễn biến",
+  "taskWorking": "Đang làm…",
+  "taskNoOutput": "Subagent không tạo ra kết quả nào hiển thị được.",
+  "subagentToolUses_one": "{{count}} lần dùng tool",
+  "subagentToolUses_other": "{{count}} lần dùng tool",
+  "artifactGroupCode": "Mã",
+  "artifactGroupImage": "Ảnh",
+  "artifactGroupDocument": "Tài liệu",
+  "artifactGroupVideo": "Video",
+  "artifactGroupAudio": "Âm thanh",
+  "artifactOpenPreview": "Mở xem trước",
+  "artifactOpenExternal": "Mở",
+  "artifactMoreActions": "Thao tác khác",
+  "artifactShowInFolder": "Hiện trong thư mục",
+  "skillsUsedLabel": "Skill đã dùng",
+  "skillsUsed": "Skill đã dùng: {{skills}}",
+  "artifactsAll": "Tất cả",
+  "artifactsNoMatch": "Không có artifact nào khớp.",
+  "artifactsSearch": "Tìm artifact",
+  "artifactsShowMore": "Xem thêm {{count}}",
+  "coworkEmpty": {
+    "title": "Hôm nay mình làm gì?",
+    "subtitleSandbox": "Giao cho Jane một việc. Nó tự đọc, ghi file, chạy lệnh và làm lần lượt từng bước.",
+    "subtitleFolder": "Giao cho Jane một việc. Nó làm trực tiếp trong {{folder}}, tự đọc và sửa file.",
+    "try": "Thử",
+    "sandbox": {
+      "first": "Viết script Python đổi tên ảnh theo ngày chụp",
+      "second": "Làm một trang dashboard từ file CSV tôi dán vào",
+      "third": "Soạn README cho dự án tôi mô tả"
+    },
+    "folder": {
+      "first": "Giải thích {{folder}} được tổ chức thế nào",
+      "second": "Tìm mọi TODO trong {{folder}} và gom theo từng phần",
+      "third": "Viết test cho phần {{folder}} tôi chỉ ra"
+    }
+  },
+  "sandbox": {
+    "noTerminal": "Không có terminal",
+    "a11y": "Chạy lệnh đang tắt. Chi tiết.",
+    "title": "Chạy lệnh đang tắt",
+    "body": "Jane chỉ cho agent chạy lệnh shell khi hệ thống giới hạn được chúng trong sandbox. Ở đây không có sandbox, nên agent đọc, ghi và sửa được file trong sandbox — nhưng không chạy được lệnh nào.",
+    "fixLinux": "Linux dùng bubblewrap. Cài nó rồi khởi động lại Jane.",
+    "fixMac": "macOS dùng sandbox có sẵn tại /usr/bin/sandbox-exec. Khởi động lại Jane khi nó có mặt.",
+    "fixWindows": "Windows dùng AppContainer. Khởi động lại Jane để thử lại.",
+    "recheck": "Kiểm tra lại"
+  },
+  "planMode": {
+    "label": "Kế hoạch",
+    "tooltipOff": "Lên kế hoạch trước — agent đọc và đề xuất, không ghi file.",
+    "tooltipOn": "Đang lập kế hoạch. Tắt để agent được ghi file.",
+    "onAnnounce": "Đã bật chế độ kế hoạch",
+    "placeholder": "Hỏi một kế hoạch. Agent sẽ không sửa file nào."
+  },
+  "run": {
+    "stopped": "Đã dừng.",
+    "failed": "Lượt chạy dừng sớm.",
+    "tryAgain": "Thử lại"
+  },
+  "modelNoTools": "{{model}} không gọi được tool nên không làm agent được. Hãy chọn model gọi được tool.",
+  "coworkExtensionProvider": "Cowork không chạy được với provider do extension thêm vào. Hãy chọn model khác, hoặc dùng nó trong chat.",
+  "askContinue": "Tiếp tục",
+  "askNext": "Câu tiếp",
+  "askPageOf": "{{current}}/{{total}}",
+  "askPrev": "Câu trước",
+  "askSkipped": "Đã bỏ qua",
+  "askRecommended": "Đề xuất",
+  "askSelectedCount": "Đã chọn {{count}}",
+  "askSomethingElse": "Khác",
+  "submit": "Gửi",
+  "untitledThread": "cuộc trò chuyện của bạn",
+  "runNotification": {
+    "finish": {
+      "title": "Jane đã xong việc",
+      "body": "{{name}} đã xong."
+    },
+    "error": {
+      "title": "Việc của Jane bị lỗi",
+      "body": "{{name}} dừng vì lỗi."
+    },
+    "approval": {
+      "title": "Jane cần bạn duyệt",
+      "body": "{{name}} đang chờ bạn duyệt một lần gọi tool."
+    },
+    "cancel": {
+      "title": "Đã huỷ việc của Jane",
+      "body": "{{name}} đã bị huỷ."
+    }
   }
 }

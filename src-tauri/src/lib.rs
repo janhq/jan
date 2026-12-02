@@ -55,6 +55,10 @@ macro_rules! invoke_commands_with_extras {
         core::filesystem::asset_scope::asset_scope_allow_folder,
         // App configuration commands
         core::app::commands::get_app_configurations,
+        core::local_tools::commands::detect_local_tools,
+        core::local_tools::commands::install_local_tool,
+        core::local_tools::commands::start_local_tool,
+        core::local_tools::commands::delete_lmstudio_model,
         core::app::commands::get_user_home_path,
         core::app::commands::update_app_configuration,
         core::app::commands::get_jan_data_folder_path,

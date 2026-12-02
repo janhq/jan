@@ -48,7 +48,7 @@
   "recents": "最近",
   "hub": "中心",
   "helpSupport": "帮助与支持",
-  "helpUsImproveJan": "帮助我们改进 Jan",
+  "helpUsImproveJan": "帮助我们改进 Jane",
   "unstarAll": "取消所有收藏",
   "unstar": "取消收藏",
   "deleteAll": "全部删除",
@@ -87,7 +87,7 @@
   "stop": "停止",
   "preview": {
     "loading": "打开中...",
-    "unsupported": "Jan 不支持显示此类型文件。请于其他软件内打开。",
+    "unsupported": "Jane 不支持显示此类型文件。请于其他软件内打开。",
     "outside": "此文件未在当前工作区内。",
     "tooLarge": "文件过大，无法预览。请于其他软件内打开。",
     "reload": "重载",
@@ -166,7 +166,7 @@
   },
   "customAvatar": "自定义头像",
   "editAssistant": "编辑助手",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "元数据",
   "regenerate": "重新生成",
   "threadImage": "会话图片",
@@ -524,7 +524,7 @@
   "artifactsSearch": "搜索交付",
   "artifactsShowMore": "展示剩余 {{count}} 项",
   "workspace": {
-    "chatFootnote": "Jan 可以随意读取此文件夹，在其中进行任何编辑或运行任何命令前都会先征求你的同意。",
+    "chatFootnote": "Jane 可以随意读取此文件夹，在其中进行任何编辑或运行任何命令前都会先征求你的同意。",
     "saveFailed": "无法保存此聊天的文件夹",
     "readsFrom": "运行环境",
     "writable": "可读写",
@@ -544,8 +544,8 @@
   },
   "coworkEmpty": {
     "title": "今天干些什么？",
-    "subtitleSandbox": "向 Jan 布置任务。Jan 将读写文件、运行命令，分步骤自主完成任务。",
-    "subtitleFolder": "向 Jan 布置任务。Jan 将直接在 {{folder}} 中工作——自主读写其中的文件。",
+    "subtitleSandbox": "向 Jane 布置任务。Jane 将读写文件、运行命令，分步骤自主完成任务。",
+    "subtitleFolder": "向 Jane 布置任务。Jane 将直接在 {{folder}} 中工作——自主读写其中的文件。",
     "try": "灵感",
     "sandbox": {
       "first": "写个 Python 脚本，按修改日期重命名文件",
@@ -562,10 +562,10 @@
     "noTerminal": "未有任何终端",
     "a11y": "命令运行功能不可用。点击查看详情。",
     "title": "命令运行功能不可用",
-    "body": "Jan 只在系统能够隔离 agent 时允许其运行 shell 命令。此处尚未有任何可用的沙盒，因而 agent 仅可读写与编辑工作区文件，但无法运行任何命令。",
-    "fixLinux": "Linux 使用 bubblewrap。将其安装后，重启 Jan。",
-    "fixMac": "macOS 使用 /usr/bin/sandbox-exec 中的内置沙盒。确保其可用后，重启 Jan。",
-    "fixWindows": "Windows 使用 AppContainer。重启 Jan 再试。",
+    "body": "Jane 只在系统能够隔离 agent 时允许其运行 shell 命令。此处尚未有任何可用的沙盒，因而 agent 仅可读写与编辑工作区文件，但无法运行任何命令。",
+    "fixLinux": "Linux 使用 bubblewrap。将其安装后，重启 Jane。",
+    "fixMac": "macOS 使用 /usr/bin/sandbox-exec 中的内置沙盒。确保其可用后，重启 Jane。",
+    "fixWindows": "Windows 使用 AppContainer。重启 Jane 再试。",
     "recheck": "重新检测"
   },
   "planMode": {
@@ -598,12 +598,12 @@
   "submit": "提交",
   "coworkSync": {
     "journalUnreadableTitle": "部分已导入的 Cowork 对话被隐藏",
-    "journalUnreadableDescription": "Jan 无法读取其删除记录，为避免恢复您已删除的对话，从旧版本导入的对话将保持隐藏，并且暂时无法删除任何 Cowork 对话。您的数据未受影响。恢复方法：请先完全退出 Jan，因为 Jan 运行时会用内存中的内容重写 settings.json，会撤销您的修改。然后修正或删除 settings.json 中的 'cowork_deleted_ids' 条目。删除该条目会恢复所有已导入的对话，包括您已删除的对话。",
+    "journalUnreadableDescription": "Jane 无法读取其删除记录，为避免恢复您已删除的对话，从旧版本导入的对话将保持隐藏，并且暂时无法删除任何 Cowork 对话。您的数据未受影响。恢复方法：请先完全退出 Jane，因为 Jane 运行时会用内存中的内容重写 settings.json，会撤销您的修改。然后修正或删除 settings.json 中的 'cowork_deleted_ids' 条目。删除该条目会恢复所有已导入的对话，包括您已删除的对话。",
     "missingThreadTitle": "无法保存 Cowork 对话",
     "missingThreadDescription": "其存储的会话线程已丢失，因此不再保存更改。您仍可阅读、导出或删除它。",
     "writeRefusedTitle": "无法保存 Cowork 对话",
-    "writeRefusedDescription": "Jan 无法以当前 ID 存储此对话，因此不会保存更改。您仍可阅读、导出或删除它。",
-    "closeFailedTitle": "Jan 未能保存全部内容，因此保持打开",
+    "writeRefusedDescription": "Jane 无法以当前 ID 存储此对话，因此不会保存更改。您仍可阅读、导出或删除它。",
+    "closeFailedTitle": "Jane 未能保存全部内容，因此保持打开",
     "closeFailedDescription": "您最近的更改仍在内存中。再次关闭窗口即可重试保存。",
     "closeForceDescription": "保存持续失败。您可以不保存直接关闭，但无法写入的更改将会丢失。",
     "closeAnyway": "不保存并关闭",
@@ -612,12 +612,12 @@
   },
   "messageWrites": {
     "failedTitle": "部分消息未能保存",
-    "failedDescription": "Jan 会继续重试。在成功之前，最近的消息只存在于此窗口中。",
+    "failedDescription": "Jane 会继续重试。在成功之前，最近的消息只存在于此窗口中。",
     "retry": "立即重试"
   },
   "threadRoute": {
     "notReadyTitle": "此对话尚未就绪",
-    "notReadyDescription": "Jan 无法确认此对话是聊天还是 Cowork 任务。请重试；如果问题仍然存在，请重启应用。",
+    "notReadyDescription": "Jane 无法确认此对话是聊天还是 Cowork 任务。请重试；如果问题仍然存在，请重启应用。",
     "retry": "重试"
   },
   "agentSettings": "智能体",
@@ -695,7 +695,7 @@
     "backgroundTasks": "后台任务",
     "monitorCount_one": "{{count}} 个监视器",
     "monitorCount_other": "{{count}} 个监视器",
-    "noProgress": "Jan 工作时，步骤会显示在这里。",
+    "noProgress": "Jane 工作时，步骤会显示在这里。",
     "noFiles": "文件会显示在这里。"
   },
   "artifactsLibraryDescription": "你在所有对话中创建的文件，集中在一处。",
@@ -706,7 +706,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "无法导入此任务",
-      "body": "Jan 无法从旧版本迁移此任务，已停止尝试。数据没有丢失，原始内容仍然保留。你可以重试，或将其导出为文件。"
+      "body": "Jane 无法从旧版本迁移此任务，已停止尝试。数据没有丢失，原始内容仍然保留。你可以重试，或将其导出为文件。"
     },
     "id-collision": {
       "title": "无法导入此任务",
@@ -718,7 +718,7 @@
     },
     "unreadable-sidecar": {
       "title": "无法读取此任务的历史记录",
-      "body": "此任务已保存的历史记录已损坏，或来自更新版本的 Jan，因此以只读方式显示，且不会被覆盖。"
+      "body": "此任务已保存的历史记录已损坏，或来自更新版本的 Jane，因此以只读方式显示，且不会被覆盖。"
     },
     "missing-thread": {
       "title": "此任务已从存储中移除",
@@ -735,8 +735,8 @@
     "revealFailed": "无法打开文件夹",
     "leftOut": {
       "title": "部分文件未被复制",
-      "body_one": "此任务旧文件夹中有 {{count}} 个项目（链接，或 Jan 无权读取的文件）未被复制。原始文件夹保持不变。",
-      "body_other": "此任务旧文件夹中有 {{count}} 个项目（链接，或 Jan 无权读取的文件）未被复制。原始文件夹保持不变。",
+      "body_one": "此任务旧文件夹中有 {{count}} 个项目（链接，或 Jane 无权读取的文件）未被复制。原始文件夹保持不变。",
+      "body_other": "此任务旧文件夹中有 {{count}} 个项目（链接，或 Jane 无权读取的文件）未被复制。原始文件夹保持不变。",
       "show": "显示原始文件夹"
     }
   },
@@ -744,8 +744,8 @@
   "continueAsTask": {
     "action": "作为任务继续",
     "title": "将此聊天作为任务继续?",
-    "description": "Jan 会保留此对话,并将其作为 Cowork 任务继续。任务可以在自己的工作区中使用工具、写入文件和运行命令,而无需在每一步询问。它无法再改回聊天。",
-    "descriptionFolder": "Jan 会保留此对话,并将其作为 Cowork 任务继续。任务可以在 {{folder}} 中编辑文件和运行命令,而无需在每次更改时询问。它无法再改回聊天。",
+    "description": "Jane 会保留此对话,并将其作为 Cowork 任务继续。任务可以在自己的工作区中使用工具、写入文件和运行命令,而无需在每一步询问。它无法再改回聊天。",
+    "descriptionFolder": "Jane 会保留此对话,并将其作为 Cowork 任务继续。任务可以在 {{folder}} 中编辑文件和运行命令,而无需在每次更改时询问。它无法再改回聊天。",
     "confirm": "作为任务继续"
   }
 }

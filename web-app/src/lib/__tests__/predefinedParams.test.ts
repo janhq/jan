@@ -47,8 +47,8 @@ describe('predefinedParams', () => {
     expect(paramsSettings.max_output_tokens.value).toBe(2048)
   })
 
-  it('auto_compact defaults to false', () => {
-    expect(paramsSettings.auto_compact.value).toBe(false)
+  it('auto_compact defaults to true', () => {
+    expect(paramsSettings.auto_compact.value).toBe(true)
   })
 
   it('top_p has controllerType slider', () => {

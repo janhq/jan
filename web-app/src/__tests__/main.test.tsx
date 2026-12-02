@@ -32,7 +32,7 @@ vi.mock('../providers/StartupProvider', () => ({
   StartupProvider: ({ children }: { children: unknown }) => children,
 }))
 vi.mock('../index.css', () => ({}))
-vi.mock('../i18n', () => ({}))
+vi.mock('../i18n', () => ({ i18nReady: Promise.resolve() }))
 
 describe('main.tsx', () => {
   let mockGetElementById: any

@@ -67,5 +67,19 @@ pub struct SystemUsage {
     pub cpu: f32,
     pub used_memory: u64,
     pub total_memory: u64,
+    /// MiB the OS can hand out right now without swapping (free + reclaimable
+    /// cache). Lower than `total_memory - used_memory` would suggest on most
+    /// systems, and the figure a model load actually has to fit in.
+    pub available_memory: u64,
     pub gpus: Vec<GpuUsage>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct DiskSpace {
+    /// The mount point the queried path lives on.
+    pub mount_point: String,
+    /// Bytes free for the current user.
+    pub available: u64,
+    /// Bytes on the volume.
+    pub total: u64,
 }

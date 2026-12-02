@@ -6,8 +6,8 @@
       "checking": "Vérification du statut de l'extension..."
     },
     "notInstalled": {
-      "title": "Jan accomplit des tâches dans votre navigateur",
-      "description": "Installez l'extension pour donner à Jan l'accès au navigateur",
+      "title": "Jane accomplit des tâches dans votre navigateur",
+      "description": "Installez l'extension pour donner à Jane l'accès au navigateur",
       "getExtension": "Obtenir l'extension"
     }
   },
@@ -61,11 +61,11 @@
   "serverStatusInactive": "Serveur {{serverKey}} désactivé avec succès",
   "runtimeSettings": {
     "title": "Paramètres d'exécution",
-    "description": "Configurez comment Jan gère et réessaye les serveurs MCP.",
+    "description": "Configurez comment Jane gère et réessaye les serveurs MCP.",
     "toolCallTimeout": "Délai d'appel d'outil (secondes)",
     "toolCallTimeoutDesc": "Temps maximum d'attente pour une réponse d'outil MCP avant l'expiration du délai.",
     "smartToolRouting": "Routage intelligent des outils MCP",
-    "smartToolRoutingDesc": "Lorsque cette option est activée, Jan sélectionne les serveurs MCP pertinents avant de charger les outils. Désactivez-la pour toujours charger la liste complète d'outils MCP.",
+    "smartToolRoutingDesc": "Lorsque cette option est activée, Jane sélectionne les serveurs MCP pertinents avant de charger les outils. Désactivez-la pour toujours charger la liste complète d'outils MCP.",
     "useLightweightRouterModel": "Utiliser un modèle dédié pour le routage",
     "useLightweightRouterModelDesc": "Lorsque le routage intelligent est activé, l’étape de routage utilise un modèle distinct (souvent plus petit) au lieu du modèle de chat. Désactivez pour toujours utiliser le modèle de chat actif pour le routage.",
     "routerModel": "Modèle de routage",

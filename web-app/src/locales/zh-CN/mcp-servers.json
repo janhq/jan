@@ -6,8 +6,8 @@
       "checking": "正在检查扩展状态..."
     },
     "notInstalled": {
-      "title": "Jan 可使用您的浏览器完成任务",
-      "description": "安装扩展以授予 Jan 浏览器访问权限",
+      "title": "Jane 可使用您的浏览器完成任务",
+      "description": "安装扩展以授予 Jane 浏览器访问权限",
       "getExtension": "获取扩展"
     }
   },
@@ -61,13 +61,13 @@
   "serverStatusInactive": "服务器 {{serverKey}} 停用成功",
   "runtimeSettings": {
     "title": "运行时设置",
-    "description": "配置 Jan 如何管理和重试 MCP 服务器。",
+    "description": "配置 Jane 如何管理和重试 MCP 服务器。",
     "toolCallTimeout": "工具调用超时时间（秒）",
     "toolCallTimeoutDesc": "在超时前等待 MCP 工具响应的最长时间。",
     "maxToolOutputChars": "工具输出字符上限",
     "maxToolOutputCharsDesc": "保存于上下文内的最大工具输出长度。标记并截断超出限制的任何输出，以避免过长输出耗尽模型上下文。将其设为 0 则不会触发截断。",
     "smartToolRouting": "智能 MCP 工具路由",
-    "smartToolRoutingDesc": "启用后，Jan 会在加载工具前先选择相关的 MCP 服务器。关闭则始终加载完整的 MCP 工具列表。",
+    "smartToolRoutingDesc": "启用后，Jane 会在加载工具前先选择相关的 MCP 服务器。关闭则始终加载完整的 MCP 工具列表。",
     "useLightweightRouterModel": "使用独立模型进行路由",
     "useLightweightRouterModelDesc": "开启智能路由后，路由步骤将使用单独的（通常更小的）模型，而不是聊天模型。关闭则始终使用当前聊天模型进行路由。",
     "routerModel": "路由模型",

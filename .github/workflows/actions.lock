@@ -78,6 +78,8 @@ workflows:
     '.github/workflows/jan-tauri-build.yaml':
         - 'actions/checkout@v6.0.2'
         - 'softprops/action-gh-release@v2.6.2'
+    '.github/workflows/jane-release.yml':
+        - 'actions/download-artifact@v4.3.0'
     '.github/workflows/manual-build-portable.yml': []
     '.github/workflows/manual-release-dependency-tarballs.yml':
         - 'actions/checkout@v6.0.2'

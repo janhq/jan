@@ -159,6 +159,10 @@ export function getProviderLogo(provider: string) {
       return '/images/model-provider/minimax.svg'
     case 'nvidia':
       return '/images/model-provider/nvidia.svg'
+    case 'ollama':
+      return '/images/model-provider/ollama.svg'
+    case 'lmstudio':
+      return '/images/model-provider/lmstudio.svg'
     default:
       return undefined
   }
@@ -195,6 +199,10 @@ export const getProviderTitle = (
       return 'MiniMax'
     case 'nvidia':
       return 'NVIDIA NIM'
+    case 'ollama':
+      return 'Ollama'
+    case 'lmstudio':
+      return 'LM Studio'
     default:
       return provider.charAt(0).toUpperCase() + provider.slice(1)
   }

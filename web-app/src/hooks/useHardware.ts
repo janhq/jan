@@ -62,6 +62,8 @@ export interface SystemUsage {
   cpu: number
   used_memory: number
   total_memory: number
+  /** MiB the OS can hand out now without swapping (newer backends only). */
+  available_memory?: number
   gpus: {
     uuid: string
     used_memory: number

@@ -17,11 +17,11 @@
     "GPU_DRIVER_TOO_OLD": "您的显卡驱动过旧，不支持此引擎。更新驱动或于设置中换用 CPU 引擎可解决此问题。",
     "OUT_OF_MEMORY": "当前空间不足以加载此模型。换用更小的模型或更小上下文或许能解决此问题。",
     "ENGINE_STOPPED": "llama.cpp 引擎意外终止。重发此消息可再次启动它。如其再次停止，问题可能与安全软件或显卡驱动有关。",
-    "ENGINE_UNREACHABLE": "llama.cpp 引擎正运行，但 Jan 无法在此电脑 (127.0.0.1) 上连接它。VPN、代理或安全软件可能阻止了本地连接。",
-    "UNSUPPORTED_CPU": "此电脑的处理器不支持运行本地模型。Jan 本地引擎专为搭载 Apple 芯片（M1 以及其之后）的 Mac 设计，而 Intel Mac 则不受支持。云提供商及自定义提供商不受影响。",
+    "ENGINE_UNREACHABLE": "llama.cpp 引擎正运行，但 Jane 无法在此电脑 (127.0.0.1) 上连接它。VPN、代理或安全软件可能阻止了本地连接。",
+    "UNSUPPORTED_CPU": "此电脑的处理器不支持运行本地模型。Jane 本地引擎专为搭载 Apple 芯片（M1 以及其之后）的 Mac 设计，而 Intel Mac 则不受支持。云提供商及自定义提供商不受影响。",
     "INVALID_ARGUMENT": "对于此模型的一个设置无效。",
     "IO_ERROR": "加载模型时有一文件无法被读写。",
-    "INTERNAL_ERROR": "Jan 在加载模型时发生了些错误。"
+    "INTERNAL_ERROR": "Jane 在加载模型时发生了些错误。"
   },
   "engineMissingLibraries": "缺少：{{libraries}}",
   "engineReportedDetail": "引擎返回：{{detail}}",

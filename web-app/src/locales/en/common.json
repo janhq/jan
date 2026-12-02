@@ -97,9 +97,9 @@
   "recents": "Recents",
   "hub": "Hub",
   "helpSupport": "Help & Support",
-  "helpUsImproveJan": "Help Us Improve Jan",
+  "helpUsImproveJan": "Help Us Improve Jane",
   "analyticsConsentDetail": "We collect anonymous data to understand feature usage. Your chats and personal information are never tracked. You can change this anytime in Settings > Privacy.",
-  "analyticsConsentQuestion": "Would you like to help us to improve Jan?",
+  "analyticsConsentQuestion": "Would you like to help us to improve Jane?",
   "unstarAll": "Unstar All",
   "unstar": "Unstar",
   "deleteAll": "Delete All",
@@ -144,7 +144,7 @@
   "stop": "Stop",
   "preview": {
     "loading": "Opening…",
-    "unsupported": "Jan can't show this kind of file. Open it to see it in another app.",
+    "unsupported": "Jane can't show this kind of file. Open it to see it in another app.",
     "outside": "This file is no longer in the session workspace.",
     "tooLarge": "Too big to preview. Open it to see it in another app.",
     "reload": "Reload",
@@ -212,7 +212,7 @@
   "noAssistant": "No assistant",
   "customAvatar": "Custom avatar",
   "editAssistant": "Edit Assistant",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Metadata",
   "regenerate": "Regenerate",
   "threadImage": "Thread image",
@@ -246,7 +246,7 @@
   "confirm": "Confirm",
   "continue": "Continue",
   "loading": "Loading...",
-  "settingUpJan": "Booting up Jan…",
+  "settingUpJan": "Booting up Jane…",
   "registeringExtensions": "Registering extensions…",
   "error": "Error",
   "success": "Success",
@@ -620,7 +620,7 @@
       "pdfMalformedXref": "{{subject}} has a malformed PDF cross-reference table and could not be parsed. Try opening it in a PDF viewer and re-saving it (File → Print → Save as PDF), then upload again.",
       "pdfScanned": "{{subject}} appears to be a scanned or image-based PDF. OCR isn't supported yet — please upload a text-based PDF.",
       "pdfEncrypted": "{{subject}} is password-protected. Remove the password and try again.",
-      "pdfUnsupportedFeature": "{{subject}} uses a PDF feature Jan can't parse yet (e.g. PostScript color/shading functions). Try re-saving it (File → Print → Save as PDF) to flatten it, then upload again.",
+      "pdfUnsupportedFeature": "{{subject}} uses a PDF feature Jane can't parse yet (e.g. PostScript color/shading functions). Try re-saving it (File → Print → Save as PDF) to flatten it, then upload again.",
       "pdfGeneric": "{{subject}} could not be parsed as a PDF. The file may be corrupted or uses an unsupported PDF feature.",
       "fileTooLarge": "{{subject}} is too large. {{message}}.",
       "unsupportedType": "File type \"{{type}}\" is not supported.",
@@ -729,7 +729,7 @@
     "readsFrom": "Works in",
     "writable": "read & write",
     "footnote": "The agent reads and edits this folder directly. Review what changed in the diff panel.",
-    "chatFootnote": "Jan reads this folder freely and asks you before every edit or command that runs in it.",
+    "chatFootnote": "Jane reads this folder freely and asks you before every edit or command that runs in it.",
     "footnoteEmpty": "Attach a folder to let the agent work on your project. It can read and edit files inside it.",
     "attach": "Attach a folder",
     "change": "Change folder",
@@ -746,8 +746,8 @@
   },
   "coworkEmpty": {
     "title": "What are we working on?",
-    "subtitleSandbox": "Give Jan a task. It reads and writes files, runs commands, and works through the steps on its own.",
-    "subtitleFolder": "Give Jan a task. It works directly in {{folder}}, reading and editing files on its own.",
+    "subtitleSandbox": "Give Jane a task. It reads and writes files, runs commands, and works through the steps on its own.",
+    "subtitleFolder": "Give Jane a task. It works directly in {{folder}}, reading and editing files on its own.",
     "try": "Try",
     "sandbox": {
       "first": "Write a Python script that renames files by the date they were taken",
@@ -764,10 +764,10 @@
     "noTerminal": "No terminal",
     "a11y": "Running commands is turned off. Details.",
     "title": "Running commands is turned off",
-    "body": "Jan lets the agent run shell commands only when your system can confine them. No sandbox is available here, so the agent can read, write and edit files in its sandbox — but not run anything.",
-    "fixLinux": "Linux uses bubblewrap. Install it, then restart Jan.",
-    "fixMac": "macOS uses the built-in sandbox at /usr/bin/sandbox-exec. Restart Jan once it is available.",
-    "fixWindows": "Windows uses AppContainer. Restart Jan to try again.",
+    "body": "Jane lets the agent run shell commands only when your system can confine them. No sandbox is available here, so the agent can read, write and edit files in its sandbox — but not run anything.",
+    "fixLinux": "Linux uses bubblewrap. Install it, then restart Jane.",
+    "fixMac": "macOS uses the built-in sandbox at /usr/bin/sandbox-exec. Restart Jane once it is available.",
+    "fixWindows": "Windows uses AppContainer. Restart Jane to try again.",
     "recheck": "Check again"
   },
   "planMode": {
@@ -802,12 +802,12 @@
   "submit": "Submit",
   "coworkSync": {
     "journalUnreadableTitle": "Some imported Cowork conversations are hidden",
-    "journalUnreadableDescription": "Jan can't read its deletion record, so conversations imported from an older version stay hidden rather than risk restoring ones you already deleted, and deleting any Cowork conversation is temporarily blocked. Your data is untouched. To recover: quit Jan completely first, because Jan rewrites settings.json from memory while it runs and would undo your edit. Then fix or remove the 'cowork_deleted_ids' entry in settings.json. Removing it restores every imported conversation, including any you had deleted.",
+    "journalUnreadableDescription": "Jane can't read its deletion record, so conversations imported from an older version stay hidden rather than risk restoring ones you already deleted, and deleting any Cowork conversation is temporarily blocked. Your data is untouched. To recover: quit Jane completely first, because Jane rewrites settings.json from memory while it runs and would undo your edit. Then fix or remove the 'cowork_deleted_ids' entry in settings.json. Removing it restores every imported conversation, including any you had deleted.",
     "missingThreadTitle": "A Cowork conversation could not be saved",
     "missingThreadDescription": "Its stored thread is missing, so changes are no longer saved. You can still read, export or delete it.",
     "writeRefusedTitle": "A Cowork conversation cannot be saved",
-    "writeRefusedDescription": "Jan cannot store this conversation under its current id, so changes are not saved. You can still read, export or delete it.",
-    "closeFailedTitle": "Jan could not save everything, so it stayed open",
+    "writeRefusedDescription": "Jane cannot store this conversation under its current id, so changes are not saved. You can still read, export or delete it.",
+    "closeFailedTitle": "Jane could not save everything, so it stayed open",
     "closeFailedDescription": "Your latest changes are still in memory. Close the window again to retry saving.",
     "closeForceDescription": "Saving keeps failing. You can close without saving, which loses the changes that could not be written.",
     "closeAnyway": "Close without saving",
@@ -816,12 +816,12 @@
   },
   "messageWrites": {
     "failedTitle": "Some messages could not be saved",
-    "failedDescription": "Jan keeps retrying. Until it succeeds, recent messages exist only in this window.",
+    "failedDescription": "Jane keeps retrying. Until it succeeds, recent messages exist only in this window.",
     "retry": "Retry now"
   },
   "threadRoute": {
     "notReadyTitle": "This conversation isn't ready yet",
-    "notReadyDescription": "Jan could not confirm whether this conversation is a chat or a Cowork task. Retry; if this persists, restart the app.",
+    "notReadyDescription": "Jane could not confirm whether this conversation is a chat or a Cowork task. Retry; if this persists, restart the app.",
     "retry": "Retry"
   },
   "agentSettings": "Agent",
@@ -894,7 +894,7 @@
     "backgroundTasks": "Background tasks",
     "monitorCount_one": "{{count}} monitor",
     "monitorCount_other": "{{count}} monitors",
-    "noProgress": "Steps will appear as Jan works.",
+    "noProgress": "Steps will appear as Jane works.",
     "noFiles": "Files will appear here."
   },
   "artifactsLibraryDescription": "Files created across your conversations, all in one place.",
@@ -905,7 +905,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "This task could not be imported",
-      "body": "Jan could not move this task over from the previous version and stopped trying. Nothing was lost: the original is still kept. You can try again, or export it to a file."
+      "body": "Jane could not move this task over from the previous version and stopped trying. Nothing was lost: the original is still kept. You can try again, or export it to a file."
     },
     "id-collision": {
       "title": "This task could not be imported",
@@ -917,7 +917,7 @@
     },
     "unreadable-sidecar": {
       "title": "This task's history cannot be read",
-      "body": "The saved history of this task is damaged or from a newer version of Jan, so it is shown read-only and never overwritten."
+      "body": "The saved history of this task is damaged or from a newer version of Jane, so it is shown read-only and never overwritten."
     },
     "missing-thread": {
       "title": "This task was removed from storage",
@@ -934,8 +934,8 @@
     "revealFailed": "Could not open the folder",
     "leftOut": {
       "title": "Some files were not copied",
-      "body_one": "{{count}} item from this task's old folder (a link, or a file Jan was not allowed to read) was not copied. The original folder is kept as it was.",
-      "body_other": "{{count}} items from this task's old folder (links, or files Jan was not allowed to read) were not copied. The original folder is kept as it was.",
+      "body_one": "{{count}} item from this task's old folder (a link, or a file Jane was not allowed to read) was not copied. The original folder is kept as it was.",
+      "body_other": "{{count}} items from this task's old folder (links, or files Jane was not allowed to read) were not copied. The original folder is kept as it was.",
       "show": "Show original folder"
     }
   },
@@ -943,26 +943,26 @@
   "continueAsTask": {
     "action": "Continue as task",
     "title": "Continue this chat as a task?",
-    "description": "Jan keeps this conversation and continues it as a Cowork task. A task can run tools, write files and run commands in its own workspace without asking for each step. You cannot switch it back to a chat.",
-    "descriptionFolder": "Jan keeps this conversation and continues it as a Cowork task. A task can edit files and run commands in {{folder}} without asking for each change. You cannot switch it back to a chat.",
+    "description": "Jane keeps this conversation and continues it as a Cowork task. A task can run tools, write files and run commands in its own workspace without asking for each step. You cannot switch it back to a chat.",
+    "descriptionFolder": "Jane keeps this conversation and continues it as a Cowork task. A task can edit files and run commands in {{folder}} without asking for each change. You cannot switch it back to a chat.",
     "confirm": "Continue as task"
   },
   "untitledThread": "your conversation",
   "runNotification": {
     "finish": {
-      "title": "Jan finished the task",
+      "title": "Jane finished the task",
       "body": "{{name}} is ready."
     },
     "error": {
-      "title": "Jan task failed",
+      "title": "Jane task failed",
       "body": "{{name}} stopped with an error."
     },
     "approval": {
-      "title": "Jan needs your approval",
+      "title": "Jane needs your approval",
       "body": "{{name}} is waiting for you to approve a tool call."
     },
     "cancel": {
-      "title": "Jan task cancelled",
+      "title": "Jane task cancelled",
       "body": "{{name}} was cancelled."
     }
   }

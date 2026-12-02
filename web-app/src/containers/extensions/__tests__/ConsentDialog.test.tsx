@@ -100,7 +100,7 @@ describe('ConsentDialog', () => {
       />
     )
     expect(screen.getByRole('dialog')).toHaveTextContent(
-      "Includes servers on this computer on any port: localhost and 127.0.0.1 over http or https, other local addresses such as ::1 over https only. Jan's own local API server is always blocked."
+      "Includes servers on this computer on any port: localhost and 127.0.0.1 over http or https, other local addresses such as ::1 over https only. Jane's own local API server is always blocked."
     )
   })
 
@@ -114,7 +114,7 @@ describe('ConsentDialog', () => {
     )
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent(
-      "Covers every port of this host, over http or https, except Jan's own local API server, which is always blocked."
+      "Covers every port of this host, over http or https, except Jane's own local API server, which is always blocked."
     )
     expect(dialog).not.toHaveTextContent('::1')
   })

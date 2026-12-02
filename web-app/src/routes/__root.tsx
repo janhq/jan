@@ -27,6 +27,7 @@ import ErrorDialog from '@/containers/dialogs/ErrorDialog'
 import LlamacppBusyOnExitDialog from '@/containers/dialogs/LlamacppBusyOnExitDialog'
 import LlamacppOomListener from '@/containers/dialogs/LlamacppOomListener'
 import MissingDependenciesDialog from '@/containers/dialogs/MissingDependenciesDialog'
+import { LocalRuntimesWatcher, StartupSplash } from '@/containers/StartupSplash'
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -75,6 +76,8 @@ const AppLayout = () => {
         </SidebarInset>
 
         {productAnalyticPrompt && !isOnboarding && <PromptAnalytic />}
+        <LocalRuntimesWatcher />
+        {IS_TAURI && !isOnboarding && <StartupSplash />}
       </SidebarProvider>
     </div>
   )

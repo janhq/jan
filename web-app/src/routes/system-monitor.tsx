@@ -9,6 +9,7 @@ import { IconDeviceDesktopAnalytics } from '@tabler/icons-react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { toNumber } from '@/utils/number'
 import { useServiceHub } from '@/hooks/useServiceHub'
+import { PerformancePanel } from '@/containers/PerformancePanel'
 
 export const Route = createFileRoute(route.systemMonitor as any)({
   component: SystemMonitorContent,
@@ -220,6 +221,10 @@ function SystemMonitorContent() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="mt-6">
+        <PerformancePanel />
       </div>
     </div>
   )

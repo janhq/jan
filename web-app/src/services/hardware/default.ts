@@ -13,6 +13,11 @@ export class DefaultHardwareService implements HardwareService {
     return null
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async getDiskSpace(_path: string): Promise<{ available: number; total: number } | null> {
+    return null
+  }
+
   async getLlamacppDevices(): Promise<DeviceList[]> {
     return []
   }

@@ -25,7 +25,7 @@
   "recents": "Nedávné",
   "hub": "Centrum",
   "helpSupport": "Nápověda a podpora",
-  "helpUsImproveJan": "Pomozte nám vylepšit Jan",
+  "helpUsImproveJan": "Pomozte nám vylepšit Jane",
   "unstarAll": "Odebrat vše z oblíbených",
   "unstar": "Odebrat z oblíbených",
   "deleteAll": "Smazat vše",
@@ -99,7 +99,7 @@
   "noModels": "Nebyly nalezeny žádné modely",
   "customAvatar": "Vlastní avatar",
   "editAssistant": "Upravit asistenta",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Metadata",
   "regenerate": "Regenerovat",
   "threadImage": "Obrázek vlákna",
@@ -417,7 +417,7 @@
   },
   "artifactsEmpty": "Zatím nic nevzniklo. Soubory vytvořené v konverzacích se zobrazí zde.",
   "workspace": {
-    "chatFootnote": "Jan tuto složku volně čte a před každou úpravou nebo příkazem, který v ní běží, se vás zeptá.",
+    "chatFootnote": "Jane tuto složku volně čte a před každou úpravou nebo příkazem, který v ní běží, se vás zeptá.",
     "saveFailed": "Složku pro tento chat se nepodařilo uložit"
   },
   "budget": {
@@ -436,12 +436,12 @@
   "coworkSessionUnavailable": "Tato konverzace zatím nemá co zobrazit.",
   "coworkSync": {
     "journalUnreadableTitle": "Některé importované konverzace Cowork jsou skryté",
-    "journalUnreadableDescription": "Jan nemůže přečíst svůj záznam o smazání. Konverzace importované ze starší verze proto zůstávají skryté, aby se neobnovily ty, které jste už smazali. Mazání konverzací Cowork je také dočasně zablokováno. Vaše data zůstala nedotčena. Postup obnovy: nejdřív Jan úplně ukončete, protože za běhu přepisuje settings.json z paměti a vaši úpravu by vrátil. Pak opravte nebo odstraňte položku 'cowork_deleted_ids' v souboru settings.json. Když ji odstraníte, obnoví se všechny importované konverzace, včetně těch, které jste smazali.",
+    "journalUnreadableDescription": "Jane nemůže přečíst svůj záznam o smazání. Konverzace importované ze starší verze proto zůstávají skryté, aby se neobnovily ty, které jste už smazali. Mazání konverzací Cowork je také dočasně zablokováno. Vaše data zůstala nedotčena. Postup obnovy: nejdřív Jane úplně ukončete, protože za běhu přepisuje settings.json z paměti a vaši úpravu by vrátil. Pak opravte nebo odstraňte položku 'cowork_deleted_ids' v souboru settings.json. Když ji odstraníte, obnoví se všechny importované konverzace, včetně těch, které jste smazali.",
     "missingThreadTitle": "Konverzaci Cowork nebylo možné uložit",
     "missingThreadDescription": "Její uložené vlákno chybí, takže se změny už neukládají. Stále ji můžete číst, exportovat nebo smazat.",
     "writeRefusedTitle": "Konverzaci Cowork nelze uložit",
-    "writeRefusedDescription": "Jan nemůže tuto konverzaci uložit pod jejím aktuálním ID, takže se změny neukládají. Stále ji můžete číst, exportovat nebo smazat.",
-    "closeFailedTitle": "Jan nemohl vše uložit, a proto zůstal otevřený",
+    "writeRefusedDescription": "Jane nemůže tuto konverzaci uložit pod jejím aktuálním ID, takže se změny neukládají. Stále ji můžete číst, exportovat nebo smazat.",
+    "closeFailedTitle": "Jane nemohl vše uložit, a proto zůstal otevřený",
     "closeFailedDescription": "Vaše poslední změny jsou stále v paměti. Zavřete okno znovu a ukládání se zopakuje.",
     "closeForceDescription": "Ukládání stále selhává. Můžete zavřít bez uložení, ale přijdete tím o změny, které se nepodařilo zapsat.",
     "closeAnyway": "Zavřít bez uložení",
@@ -450,12 +450,12 @@
   },
   "messageWrites": {
     "failedTitle": "Některé zprávy nebylo možné uložit",
-    "failedDescription": "Jan to stále zkouší znovu. Dokud se to nepodaří, nejnovější zprávy existují jen v tomto okně.",
+    "failedDescription": "Jane to stále zkouší znovu. Dokud se to nepodaří, nejnovější zprávy existují jen v tomto okně.",
     "retry": "Zkusit znovu teď"
   },
   "threadRoute": {
     "notReadyTitle": "Tato konverzace ještě není připravená",
-    "notReadyDescription": "Jan nedokázal ověřit, zda je tato konverzace chat, nebo úloha Cowork. Zkuste to znovu. Pokud problém přetrvá, restartujte aplikaci.",
+    "notReadyDescription": "Jane nedokázal ověřit, zda je tato konverzace chat, nebo úloha Cowork. Zkuste to znovu. Pokud problém přetrvá, restartujte aplikaci.",
     "retry": "Zkusit znovu"
   },
   "agentSettings": "Agent",
@@ -524,7 +524,7 @@
     "monitorCount_few": "{{count}} monitory",
     "monitorCount_many": "{{count}} monitoru",
     "monitorCount_other": "{{count}} monitorů",
-    "noProgress": "Kroky se budou zobrazovat průběžně, jak bude Jan pracovat.",
+    "noProgress": "Kroky se budou zobrazovat průběžně, jak bude Jane pracovat.",
     "noFiles": "Soubory se zobrazí zde."
   },
   "artifactsLibraryDescription": "Soubory vytvořené ve všech vašich konverzacích, přehledně na jednom místě.",
@@ -537,7 +537,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "Tuto úlohu nebylo možné importovat",
-      "body": "Jan nedokázal tuto úlohu přenést z předchozí verze a přestal to zkoušet. Nic se neztratilo, originál zůstal zachován. Můžete to zkusit znovu, nebo úlohu exportovat do souboru."
+      "body": "Jane nedokázal tuto úlohu přenést z předchozí verze a přestal to zkoušet. Nic se neztratilo, originál zůstal zachován. Můžete to zkusit znovu, nebo úlohu exportovat do souboru."
     },
     "id-collision": {
       "title": "Tuto úlohu nebylo možné importovat",
@@ -549,7 +549,7 @@
     },
     "unreadable-sidecar": {
       "title": "Historii této úlohy nelze přečíst",
-      "body": "Uložená historie této úlohy je poškozená nebo pochází z novější verze aplikace Jan. Zobrazuje se proto jen pro čtení a nikdy se nepřepíše."
+      "body": "Uložená historie této úlohy je poškozená nebo pochází z novější verze aplikace Jane. Zobrazuje se proto jen pro čtení a nikdy se nepřepíše."
     },
     "missing-thread": {
       "title": "Tato úloha byla odstraněna z úložiště",
@@ -566,10 +566,10 @@
     "revealFailed": "Složku nebylo možné otevřít",
     "leftOut": {
       "title": "Některé soubory nebyly zkopírovány",
-      "body_one": "{{count}} položka ze staré složky této úlohy (odkaz nebo soubor, který Jan nesměl číst) nebyla zkopírována. Původní složka zůstala beze změny.",
-      "body_few": "{{count}} položky ze staré složky této úlohy (odkazy nebo soubory, které Jan nesměl číst) nebyly zkopírovány. Původní složka zůstala beze změny.",
-      "body_many": "{{count}} položky ze staré složky této úlohy (odkazy nebo soubory, které Jan nesměl číst) nebylo zkopírováno. Původní složka zůstala beze změny.",
-      "body_other": "{{count}} položek ze staré složky této úlohy (odkazy nebo soubory, které Jan nesměl číst) nebylo zkopírováno. Původní složka zůstala beze změny.",
+      "body_one": "{{count}} položka ze staré složky této úlohy (odkaz nebo soubor, který Jane nesměl číst) nebyla zkopírována. Původní složka zůstala beze změny.",
+      "body_few": "{{count}} položky ze staré složky této úlohy (odkazy nebo soubory, které Jane nesměl číst) nebyly zkopírovány. Původní složka zůstala beze změny.",
+      "body_many": "{{count}} položky ze staré složky této úlohy (odkazy nebo soubory, které Jane nesměl číst) nebylo zkopírováno. Původní složka zůstala beze změny.",
+      "body_other": "{{count}} položek ze staré složky této úlohy (odkazy nebo soubory, které Jane nesměl číst) nebylo zkopírováno. Původní složka zůstala beze změny.",
       "show": "Zobrazit původní složku"
     }
   },
@@ -577,8 +577,8 @@
   "continueAsTask": {
     "action": "Pokračovat jako úkol",
     "title": "Pokračovat v tomto chatu jako úkol?",
-    "description": "Jan tuto konverzaci zachová a bude v ní pokračovat jako v úkolu Cowork. Úkol může používat nástroje, zapisovat soubory a spouštět příkazy ve svém vlastním pracovním prostoru bez ptaní u každého kroku. Zpět na chat ho převést nelze.",
-    "descriptionFolder": "Jan tuto konverzaci zachová a bude v ní pokračovat jako v úkolu Cowork. Úkol může upravovat soubory a spouštět příkazy ve složce {{folder}} bez ptaní u každé změny. Zpět na chat ho převést nelze.",
+    "description": "Jane tuto konverzaci zachová a bude v ní pokračovat jako v úkolu Cowork. Úkol může používat nástroje, zapisovat soubory a spouštět příkazy ve svém vlastním pracovním prostoru bez ptaní u každého kroku. Zpět na chat ho převést nelze.",
+    "descriptionFolder": "Jane tuto konverzaci zachová a bude v ní pokračovat jako v úkolu Cowork. Úkol může upravovat soubory a spouštět příkazy ve složce {{folder}} bez ptaní u každé změny. Zpět na chat ho převést nelze.",
     "confirm": "Pokračovat jako úkol"
   }
 }

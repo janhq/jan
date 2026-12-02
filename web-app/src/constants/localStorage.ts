@@ -1,4 +1,7 @@
 export const localStorageKey = {
+  deviceProfile: 'jane-device-profile',
+  performanceLog: 'jane-performance-log',
+  localRuntimes: 'jane-local-runtimes',
   LeftPanel: 'left-panel',
   threads: 'threads',
   messages: 'messages',

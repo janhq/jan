@@ -37,5 +37,15 @@
   "defaultAssistantSection": "Default Assistant",
   "defaultAssistantDesc": "Used when starting a new chat",
   "allAssistants": "All Assistants",
-  "lastUsed": "Last used"
+  "lastUsed": "Last used",
+  "startFrom": "Start from",
+  "startBlank": "Blank",
+  "startFromHint": "Copies the instructions and parameters; you can edit them after.",
+  "model": "Model",
+  "modelAuto": "Whichever model is selected in chat",
+  "modelHint": "A new chat with this assistant switches to this model. Local models run on this computer.",
+  "modelMissing": "{{model}} is no longer available; chats keep the selected model.",
+  "localModels": "On this computer",
+  "cloudModels": "Cloud",
+  "noLocalModels": "No local models yet. Download one from the Hub."
 }

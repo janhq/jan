@@ -15,6 +15,8 @@ export interface DeviceList {
 export interface HardwareService {
   getHardwareInfo(): Promise<HardwareData | null>
   getSystemUsage(): Promise<SystemUsage | null>
+  /** Free/total bytes of the volume holding `path`; null when unknown. */
+  getDiskSpace(path: string): Promise<{ available: number; total: number } | null>
   getLlamacppDevices(): Promise<DeviceList[]>
   /**
    * Restarts the llama.cpp engine when the machine now offers different devices

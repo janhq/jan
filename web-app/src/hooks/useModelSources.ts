@@ -5,12 +5,19 @@ import { getServiceHub } from '@/hooks/useServiceHub'
 import type { CatalogModel } from '@/services/models/types'
 import { sanitizeModelId } from '@/lib/utils'
 
+/** The catalog changes a few times a day; refetching it on every Hub visit
+ *  re-parsed ~500 KB, rebuilt the search index and re-rendered every card. */
+const CATALOG_FRESH_MS = 15 * 60 * 1000
+let lastFetchedAt = 0
+
 // Zustand store for model sources
 type ModelSourcesState = {
   sources: CatalogModel[]
   error: Error | null
   loading: boolean
   fetchSources: () => Promise<void>
+  /** Fetches only when the cached catalog is empty or stale. */
+  ensureSources: () => Promise<void>
 }
 
 export const useModelSources = create<ModelSourcesState>()(
@@ -19,6 +26,10 @@ export const useModelSources = create<ModelSourcesState>()(
       sources: [],
       error: null,
       loading: false,
+      ensureSources: async () => {
+        if (get().sources.length && Date.now() - lastFetchedAt < CATALOG_FRESH_MS) return
+        await get().fetchSources()
+      },
       fetchSources: async () => {
         set({ loading: true, error: null })
         try {
@@ -36,6 +47,7 @@ export const useModelSources = create<ModelSourcesState>()(
               })).filter(e => IS_MACOS ? true : !e.is_mlx)
             )
 
+          lastFetchedAt = Date.now()
           set({
             sources: newSources.length ? newSources : get().sources,
             loading: false,

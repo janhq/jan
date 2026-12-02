@@ -80,7 +80,7 @@ export const paramsSettings: Record<string, ParamDef> = {
     key: 'max_context_tokens',
     title: 'Max Context Tokens',
     description:
-      'Total token budget (input + output). Older messages are trimmed/compacted to stay within this. 0 disables trimming.',
+      "Total token budget (input + output). Older messages are compacted to stay within this. 0 = automatic: the model's context window on this engine.",
     value: 0,
     controllerType: 'input',
     controllerProps: { min: 0, step: 1 },
@@ -100,8 +100,8 @@ export const paramsSettings: Record<string, ParamDef> = {
     key: 'auto_compact',
     title: 'Auto Compact',
     description:
-      'When context limit is reached, summarize older messages instead of dropping them. Requires Max Context Tokens to be set.',
-    value: false,
+      'When the chat outgrows the context window, summarize older messages instead of dropping them. On by default.',
+    value: true,
     controllerType: 'checkbox',
     capability: 'client_only',
   },

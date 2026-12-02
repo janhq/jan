@@ -12,7 +12,7 @@ import { AvatarEmoji } from '@/containers/AvatarEmoji'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { Button } from '@/components/ui/button'
 import SettingsMenu from '@/containers/SettingsMenu'
-import { cn } from '@/lib/utils'
+import { cn, getProviderLogo } from '@/lib/utils'
 import { Card, CardItem } from '@/containers/Card'
 import {
   DropdownMenu,
@@ -160,6 +160,19 @@ function AssistantContent() {
                       {defaultAssistantId === assistant.id && (
                         <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full text-muted-foreground bg-foreground/10 leading-none shrink-0">
                           {t('assistants:isDefault')}
+                        </span>
+                      )}
+                      {assistant.preferred_model && (
+                        <span
+                          className="inline-flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground"
+                          title={`${assistant.preferred_model.provider} / ${assistant.preferred_model.id}`}
+                        >
+                          <img
+                            src={getProviderLogo(assistant.preferred_model.provider)}
+                            alt=""
+                            className="size-3 shrink-0 rounded-sm"
+                          />
+                          <span className="truncate font-mono">{assistant.preferred_model.id}</span>
                         </span>
                       )}
                     </div>

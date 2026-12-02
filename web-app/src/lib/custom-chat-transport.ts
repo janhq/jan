@@ -1,4 +1,6 @@
 import { type UIMessage } from '@ai-sdk/react'
+import { ollamaServedContext } from '@/lib/localRuntimes'
+import { runtimeHost, useLocalRuntimes } from '@/hooks/useLocalRuntimes'
 import {
   convertToModelMessages,
   streamText,
@@ -19,7 +21,7 @@ import {
   stripToolImageSentinels,
   toContentToolOutputs,
 } from './tool-image-sentinel'
-import { useServiceStore } from '@/hooks/useServiceHub'
+import { getServiceHub, useServiceStore } from '@/hooks/useServiceHub'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { ModelFactory } from './model-factory'
 import { buildsOwnToolImageRequest } from './providerCaps'
@@ -80,6 +82,7 @@ import { PING_OPEN } from '@/lib/coworkPing'
 import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
+import { recordGeneration } from '@/lib/performanceRecorder'
 
 export type TokenUsageCallback = (
   usage: LanguageModelUsage,
@@ -265,6 +268,38 @@ async function resolveThinkingBudgetTokens(
           : undefined
   }
   return tokensForThinkingBudgetLevel(rawLevel, contextSize || 8192)
+}
+
+/**
+ * The context window to trim and compact against when the user has not set
+ * Max Context Tokens: what the engine actually serves the model with. Local
+ * engines cut or reject prompts past it, so staying under it is what keeps a
+ * long chat working. Returns 0 (no trimming) when the window is unknown, as
+ * for most cloud providers.
+ */
+export async function autoContextWindow(
+  providerId: string,
+  modelId: string,
+  model: Model | undefined
+): Promise<number> {
+  const configured = Number(model?.settings?.ctx_len?.controller_props?.value) || 0
+  try {
+    if (providerId === 'llamacpp') {
+      const live = (await getLlamacppExtension()?.getModelProps?.(modelId))?.nCtx
+      return live || configured
+    }
+    if (providerId === 'mlx') return configured
+    if (providerId === 'ollama') return await ollamaServedContext(modelId, runtimeHost('ollama'))
+    if (providerId === 'lmstudio') {
+      return (
+        useLocalRuntimes.getState().runtimes.lmstudio.models.find((m) => m.id === modelId)
+          ?.contextLength ?? 0
+      )
+    }
+  } catch {
+    return configured
+  }
+  return 0
 }
 
 export function effectiveContextWindow(
@@ -1630,12 +1665,17 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         // The router has not loaded the model yet. Preserve the configured limit.
       }
     }
-    const maxContextTokens = effectiveContextWindow(
-      configuredContextTokens,
-      liveContextTokens,
-      contextShiftEnabled
-    )
+    const maxContextTokens =
+      effectiveContextWindow(configuredContextTokens, liveContextTokens, contextShiftEnabled) ||
+      (await autoContextWindow(
+        providerId,
+        modelId,
+        provider?.models.find((m) => m.id === modelId)
+      ))
+    // On unless the user turned it off: summarizing what no longer fits keeps
+    // a long chat coherent, where dropping it silently loses the thread.
     const autoCompact =
+      inferenceParams.auto_compact === undefined ||
       inferenceParams.auto_compact === true ||
       inferenceParams.auto_compact === 'true'
 
@@ -1795,7 +1835,19 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
       // streaming surface shares (see `lib/stepMetadata`).
-      messageMetadata: ({ part }) => stepMetadata.onPart(part),
+      messageMetadata: ({ part }) => {
+        const meta = stepMetadata.onPart(part)
+        if (part.type === 'finish' && meta) {
+          recordGeneration(effectiveProviderName, modelId, meta, async (id) => {
+            const infos = await getServiceHub().models().fetchModels()
+            const match = infos.find(
+              (i) => i.id === id && i.providerId === 'llamacpp'
+            )
+            return match?.sizeBytes ?? null
+          })
+        }
+        return meta
+      },
       onError: (error) => {
         this.releaseStream(threadId, myGeneration)
         const unwrapped = unwrapRetryError(error)

@@ -119,7 +119,9 @@ export default defineConfig(({ mode }) => {
         'https://raw.githubusercontent.com/janhq/model-catalog/main/latest_jan_model.json'
       ),
       AUTO_UPDATER_DISABLED: JSON.stringify(
-        env.AUTO_UPDATER_DISABLED === 'true'
+        // Jane ships unsigned updater artifacts, so the in-app updater stays off
+        // unless a build opts back in with AUTO_UPDATER_DISABLED=false.
+        env.AUTO_UPDATER_DISABLED !== 'false'
       ),
       UPDATE_CHECK_INTERVAL_MS: JSON.stringify(
         Number(env.UPDATE_CHECK_INTERVAL_MS) || 60 * 60 * 1000

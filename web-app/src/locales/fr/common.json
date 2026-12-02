@@ -25,7 +25,7 @@
   "recents": "Récents",
   "hub": "Concentrateur Hub",
   "helpSupport": "Aide & Support",
-  "helpUsImproveJan": "Aidez-nous à améliorer Jan",
+  "helpUsImproveJan": "Aidez-nous à améliorer Jane",
   "unstarAll": "Enlever toutes les étoiles",
   "unstar": "Désélectionner",
   "deleteAll": "Tout supprimer",
@@ -99,7 +99,7 @@
   "noModels": "Aucun modèle trouvé",
   "customAvatar": "Avatar personnalisé",
   "editAssistant": "Modifier l'assistant",
-  "jan": "Jan",
+  "jan": "Jane",
   "metadata": "Métadonnées",
   "regenerate": "Régénérer",
   "threadImage": "Image de la discussion",
@@ -420,7 +420,7 @@
   },
   "artifactsEmpty": "Rien n'a encore été produit. Les fichiers créés dans vos conversations apparaissent ici.",
   "workspace": {
-    "chatFootnote": "Jan lit ce dossier librement et vous demande avant chaque modification ou commande exécutée dedans.",
+    "chatFootnote": "Jane lit ce dossier librement et vous demande avant chaque modification ou commande exécutée dedans.",
     "saveFailed": "Impossible d'enregistrer le dossier de ce chat"
   },
   "budget": {
@@ -428,12 +428,12 @@
   },
   "coworkSync": {
     "journalUnreadableTitle": "Certaines conversations Cowork importées sont masquées",
-    "journalUnreadableDescription": "Jan ne peut pas lire son registre de suppressions : les conversations importées d'une ancienne version restent donc masquées plutôt que de risquer de restaurer celles que vous avez déjà supprimées, et la suppression d'une conversation Cowork est temporairement bloquée. Vos données sont intactes. Pour rétablir la situation : quittez d'abord complètement Jan, car il réécrit settings.json depuis la mémoire pendant son exécution et annulerait votre modification. Corrigez ou supprimez ensuite l'entrée 'cowork_deleted_ids' dans settings.json. La supprimer restaure toutes les conversations importées, y compris celles que vous aviez supprimées.",
+    "journalUnreadableDescription": "Jane ne peut pas lire son registre de suppressions : les conversations importées d'une ancienne version restent donc masquées plutôt que de risquer de restaurer celles que vous avez déjà supprimées, et la suppression d'une conversation Cowork est temporairement bloquée. Vos données sont intactes. Pour rétablir la situation : quittez d'abord complètement Jane, car il réécrit settings.json depuis la mémoire pendant son exécution et annulerait votre modification. Corrigez ou supprimez ensuite l'entrée 'cowork_deleted_ids' dans settings.json. La supprimer restaure toutes les conversations importées, y compris celles que vous aviez supprimées.",
     "missingThreadTitle": "Une conversation Cowork n'a pas pu être enregistrée",
     "missingThreadDescription": "Son fil enregistré est introuvable, les modifications ne sont donc plus enregistrées. Vous pouvez toujours le lire, l'exporter ou le supprimer.",
     "writeRefusedTitle": "Une conversation Cowork ne peut pas être enregistrée",
-    "writeRefusedDescription": "Jan ne peut pas enregistrer cette conversation sous son identifiant actuel, les modifications ne sont donc pas enregistrées. Vous pouvez toujours la lire, l'exporter ou la supprimer.",
-    "closeFailedTitle": "Jan n'a pas pu tout enregistrer et est resté ouvert",
+    "writeRefusedDescription": "Jane ne peut pas enregistrer cette conversation sous son identifiant actuel, les modifications ne sont donc pas enregistrées. Vous pouvez toujours la lire, l'exporter ou la supprimer.",
+    "closeFailedTitle": "Jane n'a pas pu tout enregistrer et est resté ouvert",
     "closeFailedDescription": "Vos dernières modifications sont encore en mémoire. Fermez à nouveau la fenêtre pour réessayer l'enregistrement.",
     "closeForceDescription": "L'enregistrement échoue toujours. Vous pouvez fermer sans enregistrer, ce qui perd les modifications qui n'ont pas pu être écrites.",
     "closeAnyway": "Fermer sans enregistrer",
@@ -442,12 +442,12 @@
   },
   "messageWrites": {
     "failedTitle": "Certains messages n'ont pas pu être enregistrés",
-    "failedDescription": "Jan continue de réessayer. Tant que cela échoue, les messages récents n'existent que dans cette fenêtre.",
+    "failedDescription": "Jane continue de réessayer. Tant que cela échoue, les messages récents n'existent que dans cette fenêtre.",
     "retry": "Réessayer maintenant"
   },
   "threadRoute": {
     "notReadyTitle": "Cette conversation n'est pas encore prête",
-    "notReadyDescription": "Jan n'a pas pu confirmer si cette conversation est un chat ou une tâche Cowork. Réessayez ; si le problème persiste, redémarrez l'application.",
+    "notReadyDescription": "Jane n'a pas pu confirmer si cette conversation est un chat ou une tâche Cowork. Réessayez ; si le problème persiste, redémarrez l'application.",
     "retry": "Réessayer"
   },
   "agentSettings": "Agent",
@@ -525,7 +525,7 @@
     "backgroundTasks": "Tâches en arrière-plan",
     "monitorCount_one": "{{count}} moniteur",
     "monitorCount_other": "{{count}} moniteurs",
-    "noProgress": "Les étapes apparaîtront au fur et à mesure du travail de Jan.",
+    "noProgress": "Les étapes apparaîtront au fur et à mesure du travail de Jane.",
     "noFiles": "Les fichiers apparaîtront ici."
   },
   "artifactsLibraryDescription": "Les fichiers créés dans vos conversations, réunis au même endroit.",
@@ -536,7 +536,7 @@
   "coworkNotice": {
     "not-imported": {
       "title": "Cette tâche n'a pas pu être importée",
-      "body": "Jan n'a pas pu transférer cette tâche depuis la version précédente et a cessé d'essayer. Rien n'a été perdu : l'original est toujours conservé. Vous pouvez réessayer ou l'exporter dans un fichier."
+      "body": "Jane n'a pas pu transférer cette tâche depuis la version précédente et a cessé d'essayer. Rien n'a été perdu : l'original est toujours conservé. Vous pouvez réessayer ou l'exporter dans un fichier."
     },
     "id-collision": {
       "title": "Cette tâche n'a pas pu être importée",
@@ -548,7 +548,7 @@
     },
     "unreadable-sidecar": {
       "title": "L'historique de cette tâche est illisible",
-      "body": "L'historique enregistré de cette tâche est endommagé ou provient d'une version plus récente de Jan. Elle est donc affichée en lecture seule et ne sera jamais écrasée."
+      "body": "L'historique enregistré de cette tâche est endommagé ou provient d'une version plus récente de Jane. Elle est donc affichée en lecture seule et ne sera jamais écrasée."
     },
     "missing-thread": {
       "title": "Cette tâche a été supprimée du stockage",
@@ -565,8 +565,8 @@
     "revealFailed": "Impossible d'ouvrir le dossier",
     "leftOut": {
       "title": "Certains fichiers n'ont pas été copiés",
-      "body_one": "{{count}} élément de l'ancien dossier de cette tâche (un lien, ou un fichier que Jan n'était pas autorisé à lire) n'a pas été copié. Le dossier d'origine est conservé tel quel.",
-      "body_other": "{{count}} éléments de l'ancien dossier de cette tâche (des liens, ou des fichiers que Jan n'était pas autorisé à lire) n'ont pas été copiés. Le dossier d'origine est conservé tel quel.",
+      "body_one": "{{count}} élément de l'ancien dossier de cette tâche (un lien, ou un fichier que Jane n'était pas autorisé à lire) n'a pas été copié. Le dossier d'origine est conservé tel quel.",
+      "body_other": "{{count}} éléments de l'ancien dossier de cette tâche (des liens, ou des fichiers que Jane n'était pas autorisé à lire) n'ont pas été copiés. Le dossier d'origine est conservé tel quel.",
       "show": "Afficher le dossier d'origine"
     }
   },
@@ -574,8 +574,8 @@
   "continueAsTask": {
     "action": "Continuer en tâche",
     "title": "Continuer cette discussion en tâche ?",
-    "description": "Jan conserve cette conversation et la poursuit en tâche Cowork. Une tâche peut utiliser des outils, écrire des fichiers et exécuter des commandes dans son propre espace de travail sans demander à chaque étape. Elle ne peut pas redevenir une discussion.",
-    "descriptionFolder": "Jan conserve cette conversation et la poursuit en tâche Cowork. Une tâche peut modifier des fichiers et exécuter des commandes dans {{folder}} sans demander à chaque modification. Elle ne peut pas redevenir une discussion.",
+    "description": "Jane conserve cette conversation et la poursuit en tâche Cowork. Une tâche peut utiliser des outils, écrire des fichiers et exécuter des commandes dans son propre espace de travail sans demander à chaque étape. Elle ne peut pas redevenir une discussion.",
+    "descriptionFolder": "Jane conserve cette conversation et la poursuit en tâche Cowork. Une tâche peut modifier des fichiers et exécuter des commandes dans {{folder}} sans demander à chaque modification. Elle ne peut pas redevenir une discussion.",
     "confirm": "Continuer en tâche"
   }
 }
