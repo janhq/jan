@@ -560,6 +560,10 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
    logger.warn('Could not persist the first-run setup flag:', e)
   }
   await this.ensureProvisioned()
+  // Startup provisioning is single-flight and usually finished before the
+  // user got here, without consent, so it skipped the embedder. A no-op once
+  // the bootstrap has completed.
+  await this.bootstrapDefaultEmbedder()
  }
 
  /**
@@ -597,6 +601,13 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
  private async bootstrapDefaultEmbedder(): Promise<void> {
   try {
    if (await getBackendSetting(EMBEDDER_BOOTSTRAP_KEY)) return
+   // The fallback embedder is a download, so it waits for the setup screen's
+   // consent (startFirstRunSetup runs it again once given). Without consent it
+   // is still imported on demand by the first embedding request.
+   if (!(await this.hasSetupConsent())) {
+    logger.info('Deferring the fallback embedder until setup consent.')
+    return
+   }
    if (!(await this.hasEmbedderInstalled())) {
     // Set only around the actual fetch, and only when there is one to do:
     // an install that is already present must not flash a pending state.

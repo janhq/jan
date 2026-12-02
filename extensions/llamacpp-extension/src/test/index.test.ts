@@ -1085,6 +1085,14 @@ describe('refreshEnginePreset embedding slot reservation', () => {
   })
 })
 
+// The setup screen has been answered, the embedder bootstrap has not run.
+const withSetupConsent = () =>
+  vi
+    .mocked(getBackendSetting)
+    .mockImplementation(async (key: string) =>
+      key === 'llamacpp-first-run-setup-started' ? 'true' : null
+    )
+
 describe('bootstrapDefaultEmbedder', () => {
   let extension: llamacpp_extension
 
@@ -1094,7 +1102,7 @@ describe('bootstrapDefaultEmbedder', () => {
   })
 
   it('imports the fallback embedder when none is installed, then marks the bootstrap done', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     // The install is confirmed by re-listing, so the second call has to reflect
     // the import having landed.
     const list = vi
@@ -1122,7 +1130,7 @@ describe('bootstrapDefaultEmbedder', () => {
   })
 
   it('skips the download when an embedder is already installed but still marks done', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     vi.spyOn(extension, 'list').mockResolvedValue([
       { id: 'custom-embedder', embedding: true },
     ] as never)
@@ -1148,7 +1156,7 @@ describe('bootstrapDefaultEmbedder', () => {
   })
 
   it('does not mark done when the download fails, so it retries next launch', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     vi.spyOn(extension, 'list').mockResolvedValue([] as never)
     vi.spyOn(extension, 'import').mockRejectedValue(new Error('offline'))
 
@@ -1156,6 +1164,55 @@ describe('bootstrapDefaultEmbedder', () => {
       extension['bootstrapDefaultEmbedder']()
     ).resolves.toBeUndefined()
     expect(setBackendSetting).not.toHaveBeenCalled()
+  })
+
+  it('waits for setup consent before downloading the fallback embedder', async () => {
+    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    const list = vi.spyOn(extension, 'list').mockResolvedValue([] as never)
+    const importSpy = vi.spyOn(extension, 'import')
+
+    await extension['bootstrapDefaultEmbedder']()
+
+    expect(list).not.toHaveBeenCalled()
+    expect(importSpy).not.toHaveBeenCalled()
+    // Not marked done: it has to run once the user consents.
+    expect(setBackendSetting).not.toHaveBeenCalled()
+  })
+
+  it('downloads it once the setup screen consents, after startup skipped it', async () => {
+    const settings = new Map<string, string>()
+    vi.mocked(getBackendSetting).mockImplementation(
+      async (key: string) => settings.get(key) ?? null
+    )
+    vi.mocked(setBackendSetting).mockImplementation(
+      async (key: string, value: string) => {
+        settings.set(key, value)
+      }
+    )
+    vi.spyOn(extension as never, 'startEngine' as never).mockResolvedValue(
+      undefined as never
+    )
+    let installed = false
+    vi.spyOn(extension, 'list').mockImplementation(
+      async () =>
+        (installed
+          ? [{ id: 'sentence-transformer-mini', embedding: true }]
+          : []) as never
+    )
+    const importSpy = vi
+      .spyOn(extension, 'import')
+      .mockImplementation(async () => {
+        installed = true
+      })
+
+    // Startup provisioning, before the user has answered the setup screen.
+    await extension['ensureProvisioned']()
+    expect(importSpy).not.toHaveBeenCalled()
+
+    await extension.startFirstRunSetup()
+
+    expect(importSpy).toHaveBeenCalledTimes(1)
+    expect(settings.get('llamacpp-embedder-bootstrapped')).toBe('true')
   })
 })
 
@@ -1361,7 +1418,7 @@ describe('bootstrapDefaultEmbedder failure reporting', () => {
   })
 
   it('records why the bootstrap failed instead of only logging it', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     vi.spyOn(extension, 'list').mockResolvedValue([] as never)
     vi.spyOn(extension, 'import').mockRejectedValue(new Error('offline'))
 
@@ -1371,7 +1428,7 @@ describe('bootstrapDefaultEmbedder failure reporting', () => {
   })
 
   it('leaves no error recorded on success', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     vi.spyOn(extension, 'list').mockResolvedValue([
       { id: 'e', embedding: true },
     ] as never)
@@ -1382,7 +1439,7 @@ describe('bootstrapDefaultEmbedder failure reporting', () => {
   })
 
   it('clears a previous error once a later attempt succeeds', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     vi.spyOn(extension, 'list').mockResolvedValue([] as never)
     vi.spyOn(extension, 'import').mockRejectedValue(new Error('offline'))
     await extension['bootstrapDefaultEmbedder']()
@@ -1401,7 +1458,7 @@ describe('bootstrapDefaultEmbedder failure reporting', () => {
   // marked the one-shot bootstrap done for a model that was never installed, so
   // it never retried and the embedder stayed permanently missing.
   it('does not mark done when the import resolves without installing anything', async () => {
-    vi.mocked(getBackendSetting).mockResolvedValue(null)
+    withSetupConsent()
     vi.spyOn(extension, 'list').mockResolvedValue([] as never)
     const importSpy = vi
       .spyOn(extension, 'import')

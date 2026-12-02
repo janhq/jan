@@ -46,18 +46,25 @@ export function AnalyticProvider() {
           return properties
         },
       })
+      // Set by the cleanup when analytics is turned off (or the hub changes)
+      // while the id is still loading, so the late callback cannot opt back in.
+      let cancelled = false
       // Attempt to restore distinct Id from app global settings
       serviceHub
         .analytic()
         .getAppDistinctId()
         .then((id) => {
-          if (id) posthog.identify(id)
+          if (!cancelled && id) posthog.identify(id)
         })
         .finally(() => {
+          if (cancelled) return
           posthog.opt_in_capturing()
           posthog.register({ app_version: VERSION })
           serviceHub.analytic().updateDistinctId(posthog.get_distinct_id())
         })
+      return () => {
+        cancelled = true
+      }
     } else {
       posthog.opt_out_capturing()
     }
