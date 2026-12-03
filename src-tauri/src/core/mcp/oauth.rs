@@ -10,18 +10,29 @@
 //! successful registration before exposing a browser URL, and keeps the
 //! provider's rejection visible to the user.
 //!
-//! Absolute expiry is not redundant. `rmcp`'s `get_access_token` tests
-//! `expires_in()`, which is the *original* lifetime from the token response and
-//! never decreases, so its automatic refresh never fires. `StoredCredentials`
-//! stamps `expires_at` at exchange time and `authorized_client` refreshes
-//! against the clock instead.
+//! Absolute expiry is not redundant. `StoredCredentials` stamps `expires_at` at
+//! exchange time, so `authorized_client` can tell on connect whether the access
+//! token has expired, however long ago the app was last running.
+//!
+//! `rmcp` refreshes a token on its own while a connection is open, and servers
+//! that rotate refresh tokens (OAuth 2.1, and required of public clients by the
+//! MCP authorization spec) invalidate the old one when it does. Its default
+//! credential store is in memory, so the rotated token would never reach
+//! `mcp_oauth.json` and the next start would present a spent refresh token.
+//! `FileCredentialStore` hands `rmcp` the file as its store, so every
+//! credential change it makes is written back.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use rmcp::transport::auth::{AuthClient, OAuthClientConfig, OAuthState, OAuthTokenResponse};
+use async_trait::async_trait;
+use rmcp::transport::auth::{
+    AuthClient, AuthError, CredentialRefreshGuard, CredentialStore, OAuthClientConfig, OAuthState,
+    OAuthTokenResponse, StoredCredentials as RmcpCredentials,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -69,6 +80,10 @@ pub struct StoredCredentials {
     /// The MCP url these tokens were issued for. Editing a server's url points
     /// it at a different resource, so credentials for the old one are stale.
     pub resource: String,
+    /// The authorization server that issued `tokens`, stamped by `rmcp` on
+    /// every refresh. Older files have none, and `rmcp` then skips the check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issuer: Option<String>,
 }
 
 impl StoredCredentials {
@@ -80,6 +95,7 @@ impl StoredCredentials {
             tokens,
             expires_at,
             resource,
+            issuer: None,
         }
     }
 
@@ -257,25 +273,156 @@ fn write_store(
     std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
+/// Serialises read-modify-write of `mcp_oauth.json`. All servers share the one
+/// file, so two saving at once would otherwise lose an update, and a lost update
+/// here is a lost rotated refresh token.
+fn lock_store() -> std::sync::MutexGuard<'static, ()> {
+    static STORE_LOCK: Mutex<()> = Mutex::new(());
+    STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 pub fn load(data_folder: &Path, name: &str) -> Option<StoredCredentials> {
     read_store(data_folder).remove(name)
 }
 
 pub fn save(data_folder: &Path, name: &str, creds: &StoredCredentials) -> Result<(), String> {
+    let _guard = lock_store();
     let mut store = read_store(data_folder);
     store.insert(name.to_string(), creds.clone());
     write_store(data_folder, &store)
 }
 
+/// Rewrite one server's existing record in place. `Ok(false)` when there is no
+/// record, which means the user signed out in the meantime: a late refresh must
+/// not bring the sign-in back.
+fn update(
+    data_folder: &Path,
+    name: &str,
+    change: impl FnOnce(&mut StoredCredentials),
+) -> Result<bool, String> {
+    let _guard = lock_store();
+    let mut store = read_store(data_folder);
+    let Some(record) = store.get_mut(name) else {
+        return Ok(false);
+    };
+    change(record);
+    write_store(data_folder, &store)?;
+    Ok(true)
+}
+
 /// Forget one server's tokens. `Ok(false)` when there were none, so the caller
 /// can tell "cleared" from "nothing to clear" without a second read.
 pub fn clear(data_folder: &Path, name: &str) -> Result<bool, String> {
+    let _guard = lock_store();
     let mut store = read_store(data_folder);
     if store.remove(name).is_none() {
         return Ok(false);
     }
     write_store(data_folder, &store)?;
     Ok(true)
+}
+
+/// `rmcp`'s credential store, backed by the file above. `rmcp` refreshes a token
+/// by itself while a connection is open, and a server that rotates refresh
+/// tokens invalidates the old one when it does; with `rmcp`'s default in-memory
+/// store the rotated token was lost and the next start failed with
+/// `invalid_grant`. Here every change `rmcp` makes is written back.
+struct FileCredentialStore {
+    data_folder: PathBuf,
+    name: String,
+}
+
+impl FileCredentialStore {
+    fn new(data_folder: &Path, name: &str) -> Self {
+        Self {
+            data_folder: data_folder.to_path_buf(),
+            name: name.to_string(),
+        }
+    }
+
+    /// One lock per server, shared by every store for it in this process, so
+    /// that two refreshes cannot both spend the same rotating refresh token: the
+    /// second waits, then loads the token the first one stored.
+    fn refresh_lock(&self) -> Arc<tokio::sync::Mutex<()>> {
+        static LOCKS: OnceLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
+            OnceLock::new();
+        let key = format!("{}\0{}", store_path(&self.data_folder).display(), self.name);
+        let mut locks = LOCKS
+            .get_or_init(Default::default)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        locks.entry(key).or_default().clone()
+    }
+
+    /// Our record as `rmcp` wants it. `token_received_at` is when the token was
+    /// issued, recovered from `expires_at`, so `rmcp`'s clock-based refresh fires
+    /// at the real expiry and not a whole lifetime after this process connected.
+    fn to_rmcp(stored: &StoredCredentials) -> RmcpCredentials {
+        use oauth2::TokenResponse;
+        let received_at = stored
+            .expires_at
+            .zip(stored.tokens.expires_in())
+            .map(|(at, lifetime)| at.saturating_sub(lifetime.as_secs()));
+        let scopes = stored
+            .tokens
+            .scopes()
+            .map(|scopes| scopes.iter().map(|scope| scope.to_string()).collect())
+            .unwrap_or_default();
+        RmcpCredentials::new(
+            stored.client_id.clone(),
+            Some(stored.tokens.clone()),
+            scopes,
+            received_at,
+        )
+        .with_issuer(stored.issuer.clone())
+    }
+}
+
+#[async_trait]
+impl CredentialStore for FileCredentialStore {
+    async fn load(&self) -> Result<Option<RmcpCredentials>, AuthError> {
+        Ok(load(&self.data_folder, &self.name).map(|stored| Self::to_rmcp(&stored)))
+    }
+
+    async fn save(&self, credentials: RmcpCredentials) -> Result<(), AuthError> {
+        use oauth2::TokenResponse;
+        let Some(mut tokens) = credentials.token_response else {
+            return Ok(());
+        };
+        // A refresh response may leave `scope` out, meaning "unchanged". `rmcp`
+        // then carries the granted scopes alongside; keep them in the tokens, the
+        // only place the file has for them, so the next refresh can name them.
+        if tokens.scopes().is_none() && !credentials.granted_scopes.is_empty() {
+            tokens.set_scopes(Some(
+                credentials.granted_scopes.into_iter().map(oauth2::Scope::new).collect(),
+            ));
+        }
+        let received_at = credentials.token_received_at;
+        let issuer = credentials.issuer;
+        // `client_secret` and `resource` stay as they are: `rmcp` does not know them.
+        update(&self.data_folder, &self.name, |record| {
+            record.expires_at = received_at
+                .zip(tokens.expires_in())
+                .map(|(at, lifetime)| at + lifetime.as_secs())
+                .or_else(|| expires_at_from(&tokens));
+            record.tokens = tokens;
+            record.issuer = issuer;
+        })
+        .map(|_| ())
+        .map_err(AuthError::CredentialStoreError)
+    }
+
+    async fn clear(&self) -> Result<(), AuthError> {
+        clear(&self.data_folder, &self.name)
+            .map(|_| ())
+            .map_err(AuthError::CredentialStoreError)
+    }
+
+    async fn acquire_refresh_guard(&self) -> Result<Option<CredentialRefreshGuard>, AuthError> {
+        Ok(Some(CredentialRefreshGuard::new(
+            self.refresh_lock().lock_owned().await,
+        )))
+    }
 }
 
 /// Whether the server at `url` advertises OAuth, used to turn a failed connect
@@ -683,9 +830,13 @@ pub async fn authorized_client(
         }
     }
 
-    let manager = state
+    let mut manager = state
         .into_authorization_manager()
         .ok_or_else(|| format!("OAuth for '{name}' did not reach an authorized state"))?;
+    // From here on `rmcp` refreshes on its own whenever a request finds the token
+    // about to expire. Hand it the file, not its default in-memory store, so the
+    // rotated refresh token that comes back is kept for the next start.
+    manager.set_credential_store(FileCredentialStore::new(data_folder, name));
     Ok(Some(AuthClient::new(base, manager)))
 }
 
@@ -736,6 +887,10 @@ mod tests {
         let base = format!("http://{}", listener.local_addr().unwrap());
         let origin = base.clone();
         let task = tokio::spawn(async move {
+            // Like the servers this client talks to, accept each refresh token
+            // once and answer every refresh with a new one.
+            let mut live_refresh_token = "refresh-0".to_string();
+            let mut refreshes = 0u32;
             loop {
                 let (mut socket, _) = listener.accept().await.unwrap();
                 let mut bytes = Vec::new();
@@ -758,16 +913,34 @@ mod tests {
                 let (code, body) = if registration {
                     (status, registration_body.to_string())
                 } else if bytes.starts_with(b"POST /token ") {
-                    let request = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
-                    assert!(request.contains("authorization: basic "));
-                    let refreshed = request.contains("grant_type=refresh_token");
-                    if !refreshed {
-                        assert!(request.contains("code_verifier="));
+                    let request = String::from_utf8_lossy(&bytes).to_string();
+                    let lowered = request.to_ascii_lowercase();
+                    assert!(lowered.contains("authorization: basic "));
+                    if lowered.contains("grant_type=refresh_token") {
+                        let presented = request
+                            .rsplit("\r\n\r\n")
+                            .next()
+                            .unwrap_or_default()
+                            .split('&')
+                            .find_map(|pair| pair.strip_prefix("refresh_token="));
+                        if presented == Some(live_refresh_token.as_str()) {
+                            refreshes += 1;
+                            live_refresh_token = format!("refresh-{refreshes}");
+                            (200, json!({
+                                "access_token": format!("refreshed-{refreshes}"),
+                                "token_type": "Bearer", "expires_in": 3600,
+                                "refresh_token": live_refresh_token.clone(),
+                            }).to_string())
+                        } else {
+                            (400, json!({ "error": "invalid_grant" }).to_string())
+                        }
+                    } else {
+                        assert!(lowered.contains("code_verifier="));
+                        (200, json!({
+                            "access_token": "issued", "token_type": "Bearer",
+                            "expires_in": 3600, "refresh_token": live_refresh_token.clone(),
+                        }).to_string())
                     }
-                    (200, json!({
-                        "access_token": if refreshed { "refreshed" } else { "issued" },
-                        "token_type": "Bearer", "expires_in": 3600, "refresh_token": "refresh",
-                    }).to_string())
                 } else if bytes.starts_with(b"GET /mcp ") {
                     // A 200 here is read as the RFC 9728 protected-resource
                     // document, whose `resource` rmcp 3.2 requires to match.
@@ -834,12 +1007,168 @@ mod tests {
         let client = authorized_client(
             dir.path(), "server", &url, &json!({}), reqwest13::Client::new(),
         ).await.unwrap().unwrap();
-        assert_eq!(client.get_access_token().await.unwrap(), "refreshed");
+        assert_eq!(client.get_access_token().await.unwrap(), "refreshed-1");
         assert_eq!(
             load(dir.path(), "server").unwrap().client_secret.unwrap().secret(),
             "registration-secret",
         );
         task.abort();
+    }
+
+    /// Sign in against the mock provider and return the folder holding the tokens,
+    /// plus a connected client.
+    async fn connected_client(
+        url: &str,
+    ) -> (tempfile::TempDir, AuthClient<reqwest13::Client>) {
+        let pending = begin("server", url).await.unwrap();
+        let auth_url = reqwest::Url::parse(&pending.authorization_url).unwrap();
+        let params: BTreeMap<_, _> = auth_url.query_pairs().into_owned().collect();
+        let callback = format!("{}?code=issued-code&state={}", pending.redirect_uri, params["state"]);
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().to_path_buf();
+        let completion = tokio::spawn(async move { pending.complete(&folder).await });
+        reqwest::get(callback).await.unwrap().error_for_status().unwrap();
+        let stored = completion.await.unwrap().unwrap();
+        save(dir.path(), "server", &stored).unwrap();
+        let client = authorized_client(
+            dir.path(), "server", url, &json!({}), reqwest13::Client::new(),
+        ).await.unwrap().unwrap();
+        (dir, client)
+    }
+
+    /// What time passing does to a connection that stays open: the access token
+    /// is about to run out, in the file as in the client's view of it.
+    fn age_the_access_token(dir: &Path) {
+        update(dir, "server", |record| record.expires_at = Some(now_secs() + 5)).unwrap();
+    }
+
+    fn refresh_token_on_disk(dir: &Path) -> String {
+        use oauth2::TokenResponse;
+        load(dir, "server")
+            .unwrap()
+            .tokens
+            .refresh_token()
+            .unwrap()
+            .secret()
+            .clone()
+    }
+
+    #[tokio::test]
+    async fn a_refresh_during_a_session_is_written_back_for_the_next_start() {
+        let (base, task) = registration_server(
+            201, r#"{"client_id":"registered","client_secret":"registration-secret"}"#,
+        ).await;
+        let url = format!("{base}/mcp");
+        let (dir, client) = connected_client(&url).await;
+        assert_eq!(refresh_token_on_disk(dir.path()), "refresh-0");
+
+        // `rmcp` renews the token itself, and the provider retires the old
+        // refresh token when it does.
+        age_the_access_token(dir.path());
+        assert_eq!(client.get_access_token().await.unwrap(), "refreshed-1");
+
+        // The next start must find the new refresh token, not the retired one.
+        assert_eq!(refresh_token_on_disk(dir.path()), "refresh-1");
+        let restored = load(dir.path(), "server").unwrap();
+        assert!(!restored.is_expired());
+        assert_eq!(restored.client_secret.unwrap().secret(), "registration-secret");
+        assert_eq!(restored.resource, url);
+        let again = authorized_client(
+            dir.path(), "server", &url, &json!({}), reqwest13::Client::new(),
+        ).await.unwrap().unwrap();
+        assert_eq!(again.get_access_token().await.unwrap(), "refreshed-1");
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn two_clients_refreshing_at_once_do_not_spend_one_refresh_token_twice() {
+        let (base, task) = registration_server(
+            201, r#"{"client_id":"registered","client_secret":"registration-secret"}"#,
+        ).await;
+        let url = format!("{base}/mcp");
+        let (dir, first) = connected_client(&url).await;
+        let second = authorized_client(
+            dir.path(), "server", &url, &json!({}), reqwest13::Client::new(),
+        ).await.unwrap().unwrap();
+
+        age_the_access_token(dir.path());
+        let (a, b) = tokio::join!(first.get_access_token(), second.get_access_token());
+        // Without coordination both present `refresh-0`; the provider retires it
+        // for the first and answers `invalid_grant` to the second.
+        a.expect("first refresh");
+        b.expect("second refresh");
+        assert_eq!(refresh_token_on_disk(dir.path()), "refresh-2");
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn signing_out_is_not_undone_by_a_client_that_is_still_connected() {
+        let (base, task) = registration_server(
+            201, r#"{"client_id":"registered","client_secret":"registration-secret"}"#,
+        ).await;
+        let (dir, client) = connected_client(&format!("{base}/mcp")).await;
+
+        age_the_access_token(dir.path());
+        clear(dir.path(), "server").unwrap();
+        // The record is gone, so `rmcp` has nothing to refresh and asks for a new sign-in.
+        assert!(client.get_access_token().await.is_err());
+        assert!(load(dir.path(), "server").is_none());
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn granted_scopes_survive_a_refresh_response_that_names_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut stored = creds(Some(3600), true, "https://x/mcp");
+        stored.client_secret = None;
+        save(dir.path(), "srv", &stored).unwrap();
+        let store = FileCredentialStore::new(dir.path(), "srv");
+
+        // What `rmcp` hands over after a refresh whose response had no `scope`.
+        let credentials = RmcpCredentials::new(
+            "client-1".to_string(),
+            Some(tokens(Some(3600), true)),
+            vec!["read".to_string(), "write".to_string()],
+            Some(now_secs()),
+        );
+        CredentialStore::save(&store, credentials).await.unwrap();
+
+        let loaded = CredentialStore::load(&store).await.unwrap().unwrap();
+        assert_eq!(loaded.granted_scopes, ["read", "write"]);
+    }
+
+    #[test]
+    fn updating_a_record_that_is_gone_does_not_recreate_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let changed = update(dir.path(), "srv", |record| record.expires_at = Some(1)).unwrap();
+        assert!(!changed);
+        assert!(load(dir.path(), "srv").is_none());
+    }
+
+    #[test]
+    fn a_file_from_before_the_issuer_field_still_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = now_secs();
+        std::fs::write(
+            store_path(dir.path()),
+            json!({ "server": {
+                "client_id": "client-1",
+                "tokens": {
+                    "access_token": "at-old", "token_type": "bearer",
+                    "expires_in": 3600, "refresh_token": "rt-old",
+                },
+                "expires_at": now + 1000,
+                "resource": "https://x/mcp",
+            }}).to_string(),
+        ).unwrap();
+
+        let stored = load(dir.path(), "server").expect("old files stay readable");
+        assert_eq!(stored.issuer, None);
+        let seen_by_rmcp = FileCredentialStore::to_rmcp(&stored);
+        assert_eq!(seen_by_rmcp.client_id, "client-1");
+        // Issued `expires_in` before its deadline, not at the moment of loading.
+        assert_eq!(seen_by_rmcp.token_received_at, Some(now + 1000 - 3600));
+        assert_eq!(seen_by_rmcp.issuer, None);
     }
 
     #[tokio::test]
