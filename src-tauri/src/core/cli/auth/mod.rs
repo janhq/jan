@@ -110,6 +110,17 @@ pub fn provider_catalog() -> Vec<ProviderDefinition> {
                 open_in_browser: false,
             },
         },
+        ProviderDefinition {
+            id: "brocoding",
+            name: "Brocoding",
+            default_base_url: "https://brocod.ing/v1".to_string(),
+            transport: Transport::OpenAi,
+            api_key: ApiKeyMetadata {
+                keys_url: "https://brocod.ing/keys".to_string(),
+                hint: "get a key at brocod.ing/keys",
+                open_in_browser: false,
+            },
+        },
     ];
     catalog
 }
@@ -156,11 +167,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_lists_the_five_providers_in_picker_order() {
+    fn catalog_lists_the_six_providers_in_picker_order() {
         let ids: Vec<&str> = provider_catalog().iter().map(|p| p.id).collect();
         assert_eq!(
             ids,
-            vec!["openai", "anthropic", "opencode", "deepseek", "tokamak"]
+            vec!["openai", "anthropic", "opencode", "deepseek", "tokamak", "brocoding"]
         );
         assert_eq!(provider_by_id("deepseek").unwrap().name, "DeepSeek");
         assert!(provider_by_id("nope").is_none());
