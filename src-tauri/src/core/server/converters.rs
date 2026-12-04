@@ -403,7 +403,13 @@ impl UpstreamConverter for OpenAIResponsesConverter {
             out["tools"] = json!(flattened);
         }
         if let Some(tc) = body.get("tool_choice") {
-            out["tool_choice"] = tc.clone();
+            // Chat names a forced function as {"type":"function","function":{"name":..}};
+            // Responses takes the name at the top level and rejects the nested
+            // object. The string modes are the same in both APIs.
+            out["tool_choice"] = match tc.get("function").and_then(|f| f.get("name")) {
+                Some(name) => json!({"type": "function", "name": name}),
+                None => tc.clone(),
+            };
         }
 
         if self.oauth {
@@ -828,13 +834,15 @@ impl UpstreamConverter for GoogleGenerateContentConverter {
                 out["tools"] = json!([{"functionDeclarations": decls}]);
             }
         }
-        if let Some(mode) = body.get("tool_choice").and_then(|c| c.as_str()) {
-            let g_mode = match mode {
-                "none" => "NONE",
-                "required" => "ANY",
-                _ => "AUTO",
+        if let Some(tc) = body.get("tool_choice") {
+            let config = match (tc.as_str(), tc.get("function").and_then(|f| f.get("name"))) {
+                (Some("none"), _) => json!({"mode": "NONE"}),
+                (Some("required"), _) => json!({"mode": "ANY"}),
+                // A forced function is mode ANY limited to that declaration.
+                (None, Some(name)) => json!({"mode": "ANY", "allowedFunctionNames": [name]}),
+                _ => json!({"mode": "AUTO"}),
             };
-            out["toolConfig"] = json!({"functionCallingConfig": {"mode": g_mode}});
+            out["toolConfig"] = json!({"functionCallingConfig": config});
         }
 
         out
@@ -1732,6 +1740,31 @@ mod openai_responses_tests {
         OpenAIResponsesConverter::new()
     }
 
+    /// The agent forces `todo` on a `/goal` turn with the chat form of
+    /// `tool_choice`. Responses names a forced function at the top level of
+    /// the choice and rejects the nested `function` object, so the request
+    /// must carry `{"type": "function", "name": ...}`.
+    #[test]
+    fn request_maps_named_tool_choice_to_responses_shape() {
+        let body = json!({
+            "model": "gpt-5",
+            "messages": [{"role": "user", "content": "plan it"}],
+            "tools": [{"type": "function", "function": {"name": "todo", "parameters": {"type": "object"}}}],
+            "tool_choice": {"type": "function", "function": {"name": "todo"}}
+        });
+        let out = conv().convert_request(&body);
+        assert_eq!(
+            out["tool_choice"],
+            json!({"type": "function", "name": "todo"})
+        );
+
+        for mode in ["auto", "none", "required"] {
+            let mut body = body.clone();
+            body["tool_choice"] = json!(mode);
+            assert_eq!(conv().convert_request(&body)["tool_choice"], json!(mode));
+        }
+    }
+
     #[test]
     fn request_splits_system_into_instructions_and_maps_input() {
         let body = json!({
@@ -2018,6 +2051,23 @@ mod google_generate_content_tests {
 
     fn conv() -> GoogleGenerateContentConverter {
         GoogleGenerateContentConverter::new()
+    }
+
+    /// A choice naming one function forces that function: Gemini spells it as
+    /// mode `ANY` restricted to the named declaration.
+    #[test]
+    fn request_maps_named_tool_choice_to_allowed_function_names() {
+        let body = json!({
+            "model": "gemini-2.5-pro",
+            "messages": [{"role": "user", "content": "plan it"}],
+            "tools": [{"type": "function", "function": {"name": "todo", "parameters": {"type": "object"}}}],
+            "tool_choice": {"type": "function", "function": {"name": "todo"}}
+        });
+        let out = conv().convert_request(&body);
+        assert_eq!(
+            out["toolConfig"],
+            json!({"functionCallingConfig": {"mode": "ANY", "allowedFunctionNames": ["todo"]}})
+        );
     }
 
     #[test]
