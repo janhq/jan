@@ -70,6 +70,33 @@ never attempted and never reported as missing, because wrapping it would put two
 request.
 </Callout>
 
+### Choose an authentication method
+
+| Connection | Configure | Authentication |
+| --- | --- | --- |
+| Local process (`STDIO`) | Command, arguments, and any required environment variables | Follow the local server's credential instructions. The remote **Sign in** flow does not apply. |
+| Remote (`HTTP` / `SSE`) with OAuth | The provider's endpoint URL | Use **Sign in** to authorize in your browser. Jan handles registration, PKCE, and token refresh when supported by the provider. |
+| Remote (`HTTP` / `SSE`) with an `Authorization` header | The endpoint URL and the provider's documented header | Jan uses that header as-is and does not start OAuth for this connection. |
+
+Choose the method documented by the provider. A custom `Authorization` header is not an additional
+step in Jan's browser sign-in flow.
+
+### Example: a remote service with browser sign-in
+
+For an existing ClosedLoop AI workspace, configure an HTTP connection for its region:
+
+1. In **Settings** → **MCP Servers**, click **+ Add MCP Server**.
+2. Choose **HTTP** and enter `https://eu.mcp.closedloop.sh` for an EU workspace, or
+   `https://mcp.closedloop.sh` for a US workspace. This example uses browser sign-in, so it does not
+   need a custom `Authorization` header.
+3. Enable the connection and use **Sign in** on its **Auth** line. In the browser, sign in to
+   ClosedLoop AI, select your workspace, and click **Connect**.
+
+If the browser does not open, use **Open the sign-in page** before Jan's five-minute wait expires.
+Keep **Allow All MCP Tool Permissions** off to review requested tool calls. The
+[ClosedLoop AI core tools reference](https://closedloop.sh/docs/mcp-server/tools) describes the
+available tools and their parameters once connected.
+
 <Callout type="info">
 Find more MCP servers at [mcp.so](https://mcp.so).
 </Callout>
