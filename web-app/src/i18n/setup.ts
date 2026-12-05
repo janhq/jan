@@ -88,9 +88,30 @@ const translate = (key: string, options: Record<string, unknown> = {}): string =
   // i18next resolves plural forms via `_one`/`_other` key suffixes when a
   // numeric `count` is passed; several resource keys only exist in that form
   // (e.g. htmlArtifact.unresolvedAssets_one), so try the suffixed key first.
+  // Languages with more than two plural categories (Arabic has six) carry the
+  // extra `_zero`/`_two`/`_few`/`_many` forms, picked by the CLDR plural rule.
+  // `_one`/`_other` stay as the fallbacks.
+  // `one` and `other` are left to the legacy rule below (count === 1), which
+  // keeps results identical for every existing language.
+  const pluralCategory = (count: number): string | undefined => {
+    try {
+      const category = new Intl.PluralRules(language).select(count)
+      return category === 'one' || category === 'other' ? undefined : category
+    } catch {
+      return undefined
+    }
+  }
   const keysToTry =
     typeof options.count === 'number'
-      ? [`${translationKey}_${options.count === 1 ? 'one' : 'other'}`, translationKey]
+      ? [
+          ...new Set([
+            ...(pluralCategory(options.count)
+              ? [`${translationKey}_${pluralCategory(options.count)}`]
+              : []),
+            `${translationKey}_${options.count === 1 ? 'one' : 'other'}`,
+            translationKey,
+          ]),
+        ]
       : [translationKey]
 
   let translation: string | undefined
