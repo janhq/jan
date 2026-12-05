@@ -144,6 +144,11 @@ pub struct AppState {
     /// Cleared only on explicit user deactivation, never on a transient
     /// list-tools failure.
     pub mcp_last_known_tools: Arc<Mutex<HashMap<String, Vec<ToolWithServer>>>>,
+    /// Last negotiated non-empty `InitializeResult.instructions` per enabled
+    /// server, preserved across transient disconnects for prompt-prefix
+    /// stability and cleared on explicit deactivation or a fresh handshake
+    /// without instructions.
+    pub mcp_last_known_instructions: Arc<Mutex<HashMap<String, String>>>,
 }
 
 #[cfg(not(feature = "cli"))]
@@ -166,6 +171,7 @@ impl Default for AppState {
             model_param_defaults: Default::default(),
             mcp_reconnect_notify: Arc::new(Notify::new()),
             mcp_last_known_tools: Default::default(),
+            mcp_last_known_instructions: Default::default(),
         }
     }
 }

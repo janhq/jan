@@ -19,8 +19,10 @@ use tokio::{
 
 use crate::core::{
     app::commands::get_jan_data_folder_path,
-    mcp::models::{extract_active_status, extract_command_args, McpSettings},
     mcp::identity,
+    mcp::models::{
+        extract_active_status, extract_command_args, normalize_server_instructions, McpSettings,
+    },
     mcp::oauth,
     mcp::progress::JanClientHandler,
     state::{AppState, RunningMcpService, SharedMcpServers},
@@ -455,6 +457,7 @@ async fn schedule_mcp_start_task<R: Runtime>(
         match client {
             Ok(client) => {
                 log::info!("Connected to server: {:?}", client.peer_info());
+                record_peer_instructions(&app.state::<AppState>(), &name, client.peer_info()).await;
                 identity::insert_server(&mut *servers.lock().await, &name, client);
 
                 emit_mcp_update_event(&app, &name);
@@ -638,6 +641,7 @@ async fn schedule_mcp_start_task<R: Runtime>(
             });
         }
         log::trace!("Connected to server: {:#?}", server.peer_info());
+        record_peer_instructions(&app.state::<AppState>(), &name, server.peer_info()).await;
         identity::insert_server(&mut *servers.lock().await, &name, server);
         log::info!("Server {name} started successfully.");
 
@@ -1051,10 +1055,14 @@ pub async fn background_cleanup_mcp_servers<R: Runtime>(
 ) {
     let _ = stop_mcp_servers_with_context(app, state, ShutdownContext::AppExit).await;
 
-    // Clear active servers and restart counts
+    // Clear active servers and cached metadata
     {
         let mut active_servers = state.mcp_active_servers.lock().await;
         active_servers.clear();
+    }
+    {
+        let mut last_known_instructions = state.mcp_last_known_instructions.lock().await;
+        last_known_instructions.clear();
     }
 
     // Clean up all lock files created by this process
@@ -1218,6 +1226,27 @@ pub async fn stop_mcp_servers_with_context<R: Runtime>(
     tokio::time::sleep(Duration::from_millis(200)).await;
 
     Ok(())
+}
+
+/// Cache or clear negotiated `InitializeResult.instructions` for `name` after a
+/// successful MCP handshake so `get_server_summaries` can keep serving stable
+/// instructions across transient disconnects.
+pub(crate) async fn record_peer_instructions(
+    state: &AppState,
+    name: &str,
+    peer_info: Option<&rmcp::model::ServerPeerInfo>,
+) {
+    let normalized =
+        peer_info.and_then(|info| normalize_server_instructions(info.instructions.as_deref()));
+    let mut last_known = state.mcp_last_known_instructions.lock().await;
+    match normalized {
+        Some(instructions) => {
+            last_known.insert(name.to_string(), instructions);
+        }
+        None => {
+            last_known.remove(name);
+        }
+    }
 }
 
 /// Store active server configuration for restart purposes

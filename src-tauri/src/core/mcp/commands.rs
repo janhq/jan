@@ -12,7 +12,7 @@ use super::{
 };
 use crate::core::{
     app::commands::get_jan_data_folder_path,
-    mcp::models::{McpSettings, ServerSummary},
+    mcp::models::{normalize_server_instructions, McpSettings, ServerSummary},
     mcp::oauth,
     state::AppState,
 };
@@ -219,11 +219,16 @@ pub async fn deactivate_mcp_server<R: Runtime>(
     }
 
     // Explicit deactivation is the only thing that should drop the last-known
-    // tool schema — a transient disconnect must not (collect_mcp_tools keeps
-    // serving it until the server is actually turned off).
+    // tool schema and server instructions — a transient disconnect must not
+    // (collect_mcp_tools and get_server_summaries keep serving them until the
+    // server is actually turned off).
     {
         let mut last_known = state.mcp_last_known_tools.lock().await;
         last_known.remove(&name);
+    }
+    {
+        let mut last_known_instructions = state.mcp_last_known_instructions.lock().await;
+        last_known_instructions.remove(&name);
     }
 
     // Now remove and stop the server
@@ -359,20 +364,42 @@ pub async fn get_tools_for_servers<R: Runtime>(
     collect_mcp_tools(&app, &state, Some(filter)).await
 }
 
-/// Returns name, capability tags, and description for all enabled MCP servers
-/// (regardless of live connection state — see `collect_mcp_tools`).
+/// Returns name, capability tags, description, and negotiated `initialize`
+/// instructions for all enabled MCP servers (regardless of live connection
+/// state — see `collect_mcp_tools`).
 #[tauri::command]
 pub async fn get_server_summaries(
     state: State<'_, AppState>,
 ) -> Result<Vec<ServerSummary>, String> {
-    let active_servers = state.mcp_active_servers.lock().await;
-    let mut summaries = Vec::new();
+    let mut active_entries: Vec<(String, Value)> = {
+        let active_servers = state.mcp_active_servers.lock().await;
+        active_servers
+            .iter()
+            .map(|(name, cfg)| (name.clone(), cfg.clone()))
+            .collect()
+    };
+    active_entries.sort_by(|a, b| a.0.cmp(&b.0));
 
-    for name in active_servers.keys() {
-        let config = active_servers.get(name);
+    let live_instructions: std::collections::HashMap<String, Option<String>> = {
+        let servers = state.mcp_servers.lock().await;
+        active_entries
+            .iter()
+            .filter_map(|(name, _)| {
+                let service = servers.get(name)?;
+                let instructions = service.peer_info().and_then(|info| {
+                    normalize_server_instructions(info.instructions.as_deref())
+                });
+                Some((name.clone(), instructions))
+            })
+            .collect()
+    };
 
+    let mut last_known_instructions = state.mcp_last_known_instructions.lock().await;
+    let mut summaries = Vec::with_capacity(active_entries.len());
+
+    for (name, config) in active_entries {
         let capabilities: Vec<String> = config
-            .and_then(|c| c.get("capabilities"))
+            .get("capabilities")
             .and_then(|v| v.as_array())
             .map(|arr| {
                 arr.iter()
@@ -382,15 +409,28 @@ pub async fn get_server_summaries(
             .unwrap_or_default();
 
         let description: String = config
-            .and_then(|c| c.get("description"))
+            .get("description")
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
 
+        let instructions = match live_instructions.get(&name) {
+            Some(Some(live)) => {
+                last_known_instructions.insert(name.clone(), live.clone());
+                Some(live.clone())
+            }
+            Some(None) => {
+                last_known_instructions.remove(&name);
+                None
+            }
+            None => last_known_instructions.get(&name).cloned(),
+        };
+
         summaries.push(ServerSummary {
-            name: name.clone(),
+            name,
             capabilities,
             description,
+            instructions,
         });
     }
 

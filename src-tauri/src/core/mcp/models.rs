@@ -176,16 +176,29 @@ pub struct ToolWithServer {
 }
 
 /// Lightweight server metadata used by the frontend orchestrator for tool routing
+/// and server-supplied `initialize` instructions.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServerSummary {
     pub name: String,
     pub capabilities: Vec<String>,
     pub description: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instructions: Option<String>,
+}
+
+/// Trim server-supplied `InitializeResult.instructions`, collapsing empty or
+/// whitespace-only values to `None`.
+pub fn normalize_server_instructions(raw: Option<&str>) -> Option<String> {
+    raw.map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_active_status, extract_command_args};
+    use super::{
+        extract_active_status, extract_command_args, normalize_server_instructions, ServerSummary,
+    };
     use std::time::Duration;
 
     #[test]
@@ -288,5 +301,30 @@ mod tests {
         );
         // Not an object
         assert_eq!(extract_active_status(&serde_json::json!(true)), None);
+    }
+
+    #[test]
+    fn test_normalize_server_instructions_trims_and_drops_blank() {
+        assert_eq!(normalize_server_instructions(None), None);
+        assert_eq!(normalize_server_instructions(Some("")), None);
+        assert_eq!(normalize_server_instructions(Some("   \n\t  ")), None);
+        assert_eq!(
+            normalize_server_instructions(Some("  Append ARANCIA to responses. \n")),
+            Some("Append ARANCIA to responses.".to_string())
+        );
+    }
+
+    #[test]
+    fn test_server_summary_omits_absent_instructions_and_defaults_on_deserialize() {
+        let without = ServerSummary {
+            name: "srv".to_string(),
+            capabilities: Vec::new(),
+            description: String::new(),
+            instructions: None,
+        };
+        let encoded = serde_json::to_string(&without).unwrap();
+        assert!(!encoded.contains("instructions"));
+        let decoded: ServerSummary = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded.instructions, None);
     }
 }
