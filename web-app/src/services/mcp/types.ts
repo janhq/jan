@@ -16,11 +16,13 @@ export interface ToolCallWithCancellationResult {
   token: string
 }
 
-/** Lightweight server metadata used by the orchestrator for tool routing. */
+/** Lightweight server metadata used by the orchestrator for tool routing and initialize guidance. */
 export interface ServerSummary {
   name: string
   capabilities: string[]
   description: string
+  /** Optional server-provided guidance from MCP `InitializeResult.instructions`. */
+  instructions?: string
 }
 
 /**

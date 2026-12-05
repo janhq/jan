@@ -520,6 +520,7 @@ pub fn run() {
             model_param_defaults: Arc::new(Mutex::new(HashMap::new())),
             mcp_reconnect_notify: Arc::new(tokio::sync::Notify::new()),
             mcp_last_known_tools: Arc::new(Mutex::new(HashMap::new())),
+            mcp_last_known_instructions: Arc::new(Mutex::new(HashMap::new())),
         })
         .manage(core::filesystem::grants::ReadGrants::with_home(
             dirs::home_dir(),

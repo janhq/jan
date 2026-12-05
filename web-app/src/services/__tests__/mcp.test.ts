@@ -380,9 +380,14 @@ describe('TauriMCPService', () => {
   // ─── getServerSummaries ──────────────────────────────────────────────────
 
   describe('getServerSummaries', () => {
-    it('invokes get_server_summaries and returns the result', async () => {
+    it('invokes get_server_summaries and returns the result including instructions', async () => {
       const mockSummaries = [
-        { name: 'filesystem', capabilities: ['files', 'disk'], description: 'Read/write local files' },
+        {
+          name: 'filesystem',
+          capabilities: ['files', 'disk'],
+          description: 'Read/write local files',
+          instructions: 'Call list_directory before reading unknown paths.',
+        },
         { name: 'browser', capabilities: ['web', 'search'], description: 'Browse the web' },
       ]
       mockInvoke.mockResolvedValue(mockSummaries)

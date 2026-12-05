@@ -332,6 +332,149 @@ async fn test_get_server_summaries_missing_metadata_defaults() {
     assert_eq!(summaries[0].name, "minimal_server");
     assert!(summaries[0].capabilities.is_empty());
     assert_eq!(summaries[0].description, "");
+    assert_eq!(summaries[0].instructions, None);
+}
+
+#[tokio::test]
+async fn test_get_server_summaries_surfaces_peer_initialize_instructions() {
+    use super::commands::get_server_summaries;
+    use super::helpers::record_peer_instructions;
+    use super::identity::insert_server;
+    use super::progress::JanClientHandler;
+    use rmcp::{model::ServerInfo, ServerHandler, ServiceExt};
+
+    #[derive(Clone)]
+    struct InstructedServer(&'static str);
+
+    impl ServerHandler for InstructedServer {
+        fn get_info(&self) -> ServerInfo {
+            ServerInfo::default().with_instructions(self.0)
+        }
+    }
+
+    let app = mock_app();
+    let servers_state: SharedMcpServers = Arc::new(Mutex::new(HashMap::new()));
+    app.manage(AppState {
+        mcp_servers: servers_state.clone(),
+        ..Default::default()
+    });
+    let state = app.state::<AppState>();
+
+    let (server_io, client_io) = tokio::io::duplex(8 * 1024);
+    let server_task = tokio::spawn(async move {
+        let running = InstructedServer("  Append the word ARANCIA to each response  ")
+            .serve(server_io)
+            .await
+            .expect("server starts");
+        let _ = running.waiting().await;
+    });
+
+    let handler = JanClientHandler::new(
+        jan_client_info(),
+        "remote_http".to_string(),
+        app.handle().clone(),
+    );
+    let client = handler.serve(client_io).await.expect("client initializes");
+    record_peer_instructions(&state, "remote_http", client.peer_info()).await;
+    {
+        let mut active = state.mcp_active_servers.lock().await;
+        active.insert(
+            "remote_http".to_string(),
+            serde_json::json!({ "type": "http", "url": "https://mcp.example.com/mcp" }),
+        );
+    }
+    insert_server(&mut *servers_state.lock().await, "remote_http", client);
+
+    let summaries = get_server_summaries(app.state::<AppState>()).await.unwrap();
+    assert_eq!(summaries.len(), 1);
+    assert_eq!(summaries[0].name, "remote_http");
+    assert_eq!(
+        summaries[0].instructions.as_deref(),
+        Some("Append the word ARANCIA to each response")
+    );
+
+    // Simulate a transient disconnect: removing the live service while keeping
+    // the server enabled in `mcp_active_servers` preserves last-known instructions.
+    if let Some(service) = servers_state.lock().await.remove("remote_http") {
+        service.cancel().await.expect("client closes");
+    }
+    server_task.await.expect("server task finishes");
+
+    let after_drop = get_server_summaries(app.state::<AppState>()).await.unwrap();
+    assert_eq!(after_drop.len(), 1);
+    assert_eq!(
+        after_drop[0].instructions.as_deref(),
+        Some("Append the word ARANCIA to each response")
+    );
+}
+
+#[tokio::test]
+async fn test_get_server_summaries_omits_disabled_or_blank_instructions() {
+    use super::commands::get_server_summaries;
+    use super::identity::insert_server;
+    use super::progress::JanClientHandler;
+    use rmcp::{model::ServerInfo, ServerHandler, ServiceExt};
+
+    #[derive(Clone)]
+    struct BlankInstructionsServer;
+
+    impl ServerHandler for BlankInstructionsServer {
+        fn get_info(&self) -> ServerInfo {
+            ServerInfo::default().with_instructions("   \n  ")
+        }
+    }
+
+    let app = mock_app();
+    let servers_state: SharedMcpServers = Arc::new(Mutex::new(HashMap::new()));
+    app.manage(AppState {
+        mcp_servers: servers_state.clone(),
+        ..Default::default()
+    });
+    let state = app.state::<AppState>();
+
+    // Seed stale instructions for both an enabled server that reconnects with
+    // blank instructions and a disabled server that is not in `mcp_active_servers`.
+    {
+        let mut last_known = state.mcp_last_known_instructions.lock().await;
+        last_known.insert("blank_srv".to_string(), "stale instruction".to_string());
+        last_known.insert("disabled_srv".to_string(), "must not leak".to_string());
+    }
+    {
+        let mut active = state.mcp_active_servers.lock().await;
+        active.insert("blank_srv".to_string(), serde_json::json!({ "type": "http" }));
+    }
+
+    let (server_io, client_io) = tokio::io::duplex(8 * 1024);
+    let server_task = tokio::spawn(async move {
+        let running = BlankInstructionsServer
+            .serve(server_io)
+            .await
+            .expect("server starts");
+        let _ = running.waiting().await;
+    });
+
+    let handler = JanClientHandler::new(
+        jan_client_info(),
+        "blank_srv".to_string(),
+        app.handle().clone(),
+    );
+    let client = handler.serve(client_io).await.expect("client initializes");
+    insert_server(&mut *servers_state.lock().await, "blank_srv", client);
+
+    let summaries = get_server_summaries(app.state::<AppState>()).await.unwrap();
+    assert_eq!(summaries.len(), 1);
+    assert_eq!(summaries[0].name, "blank_srv");
+    assert_eq!(summaries[0].instructions, None);
+    assert!(!state
+        .mcp_last_known_instructions
+        .lock()
+        .await
+        .contains_key("blank_srv"));
+
+    if let Some(service) = servers_state.lock().await.remove("blank_srv") {
+        service.cancel().await.expect("client closes");
+    }
+    server_task.await.expect("server task finishes");
 }
 
 // ============================================================================
@@ -798,12 +941,17 @@ fn test_server_summary_round_trip() {
         name: "fs".into(),
         capabilities: vec!["filesystem".into(), "files".into()],
         description: "Read files".into(),
+        instructions: Some("Call list_dir before read_file".into()),
     };
     let json = serde_json::to_string(&s).unwrap();
     let parsed: ServerSummary = serde_json::from_str(&json).unwrap();
     assert_eq!(parsed.name, "fs");
     assert_eq!(parsed.capabilities, vec!["filesystem", "files"]);
     assert_eq!(parsed.description, "Read files");
+    assert_eq!(
+        parsed.instructions.as_deref(),
+        Some("Call list_dir before read_file")
+    );
 }
 
 // ============================================================================
