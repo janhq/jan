@@ -298,6 +298,13 @@ export const predefinedProviders = [
     ],
     models: [
       {
+        id: 'MiniMax-M4',
+        name: 'MiniMax-M4',
+        version: '1.0',
+        description: 'Latest flagship model with a 1,000,000-token context window.',
+        capabilities: ['completion', 'tools'],
+      },
+      {
         id: 'MiniMax-M2.7',
         name: 'MiniMax-M2.7',
         version: '1.0',
