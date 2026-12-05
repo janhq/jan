@@ -27,3 +27,24 @@ describe('i18n plural resolution', () => {
     ).toContain('2 asset references')
   })
 })
+
+describe('i18n plural resolution for languages with more than two forms', () => {
+  const arabic = (count: number) => {
+    const previous = i18n.language
+    i18n.changeLanguage('ar')
+    try {
+      return i18n.t('common:artifactsLibraryCount', { count })
+    } finally {
+      i18n.changeLanguage(previous)
+    }
+  }
+
+  it('picks the Arabic plural category for the count', () => {
+    expect(arabic(0)).toBe('لا توجد ملفات')
+    expect(arabic(1)).toBe('ملف واحد')
+    expect(arabic(2)).toBe('ملفان')
+    expect(arabic(5)).toBe('5 ملفات')
+    expect(arabic(11)).toBe('11 ملفًا')
+    expect(arabic(100)).toBe('100 ملف')
+  })
+})
