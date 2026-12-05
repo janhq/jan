@@ -1,0 +1,10 @@
+{
+  "newVersion": "إصدار جديد {{version}}",
+  "updateAvailable": "يتوفّر تحديث",
+  "nightlyBuild": "البناء الليلي",
+  "showReleaseNotes": "عرض ملاحظات الإصدار",
+  "hideReleaseNotes": "إخفاء ملاحظات الإصدار",
+  "remindMeLater": "تذكير لاحقًا",
+  "downloading": "جارٍ التنزيل...",
+  "updateNow": "تحديث الآن"
+}

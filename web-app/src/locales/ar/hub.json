@@ -1,0 +1,19 @@
+{
+  "sortNewest": "الأحدث",
+  "sortMostDownloaded": "الأكثر تنزيلًا",
+  "newChat": "محادثة جديدة",
+  "download": "تنزيل",
+  "downloadFailed": "تعذّر بدء التنزيل",
+  "downloaded": "تم التنزيل",
+  "loadingModels": "جارٍ تحميل النماذج...",
+  "noModels": "لم يُعثر على أي نماذج",
+  "by": "بواسطة",
+  "downloads": "التنزيلات",
+  "variants": "المتغيرات",
+  "showVariants": "عرض المتغيرات",
+  "useModel": "استخدام هذا النموذج",
+  "downloadModel": "تنزيل النموذج",
+  "tools": "الأدوات",
+  "searchPlaceholder": "بحث عن النماذج في Hugging Face...",
+  "resumeUnavailable": "تعذّر استئناف هذا التنزيل. يرجى بدؤه من جديد."
+}

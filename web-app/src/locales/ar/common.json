@@ -1,0 +1,1023 @@
+{
+  "htmlArtifact": {
+    "code": "الكود",
+    "preview": "معاينة",
+    "previewStreaming": "تتوفر عند انتهاء التوليد",
+    "unresolvedAssets_zero": "لا توجد مراجع للموارد تعذّر تحميلها في المعاينة.",
+    "unresolvedAssets_one": "تعذّر تحميل مرجع واحد للموارد في المعاينة. ليس للمسارات النسبية عنوان أساسي (base URL) تُحلّ بالنسبة إليه.",
+    "unresolvedAssets_two": "تعذّر تحميل مرجعين للموارد في المعاينة. ليس للمسارات النسبية عنوان أساسي (base URL) تُحلّ بالنسبة إليه.",
+    "unresolvedAssets_few": "تعذّر تحميل {{count}} مراجع للموارد في المعاينة. ليس للمسارات النسبية عنوان أساسي (base URL) تُحلّ بالنسبة إليه.",
+    "unresolvedAssets_many": "تعذّر تحميل {{count}} مرجعًا للموارد في المعاينة. ليس للمسارات النسبية عنوان أساسي (base URL) تُحلّ بالنسبة إليه.",
+    "unresolvedAssets_other": "تعذّر تحميل {{count}} مرجع للموارد في المعاينة. ليس للمسارات النسبية عنوان أساسي (base URL) تُحلّ بالنسبة إليه."
+  },
+  "assistants": "المساعدون",
+  "hardware": "الأجهزة",
+  "mcp-servers": "خوادم MCP",
+  "local_api_server": "خادم API المحلي",
+  "remote_access": "الوصول عن بُعد",
+  "integrations": "التكاملات",
+  "experimental": "تجريبي",
+  "claude_code": "Claude Code",
+  "https_proxy": "البروكسي HTTPS",
+  "web_search": "بحث الويب",
+  "shell": "الصدفة (Shell)",
+  "browse": "استعراض",
+  "moreControls": "عناصر تحكم إضافية",
+  "starting": "جارٍ البدء...",
+  "activeSuffix": " (نشط)",
+  "extensions": "الإضافات",
+  "attachments": "المرفقات",
+  "general": "عام",
+  "settings": "الإعدادات",
+  "modelProviders": "مزوّدو النماذج",
+  "localProviders": "محلي",
+  "remoteProviders": "عن بُعد",
+  "manageProviders": "إدارة المزوّدين",
+  "hiddenProviders": "المعطّلة: {{count}}",
+  "hideProvider": "إخفاء المزوّد",
+  "showProvider": "إظهار المزوّد",
+  "interface": "الواجهة",
+  "appearance": "المظهر",
+  "privacy": "الخصوصية",
+  "keyboardShortcuts": "الاختصارات",
+  "home": "الرئيسية",
+  "cowork": "Cowork",
+  "newSession": "جلسة جديدة",
+  "artifacts": "المخرجات",
+  "customize": "تخصيص",
+  "local": "محلي",
+  "selectFolder": "تحديد مجلد",
+  "selectModel": "يرجى تحديد نموذج أولًا",
+  "commands": "الأوامر",
+  "cmdHelp": "عرض الأوامر المتاحة",
+  "cmdClear": "مسح هذه الجلسة",
+  "cmdModels": "تبديل النموذج النشط",
+  "cmdModelsHint": "اكتب /models ثم اختر نموذجًا من القائمة",
+  "cmdModelSwitched": "تم التبديل إلى {{name}}",
+  "cmdUnknown": "أمر غير معروف: {{name}}. جرّب /help",
+  "cmdBusy": "لا يمكن تنفيذ ذلك أثناء تشغيل الوكيل",
+  "cmdCompact": "ضغط سياق الجلسة في ملخص",
+  "cmdCompacted": "تم ضغط الرسائل: {{before}} -> {{after}}",
+  "cmdNothingToCompact": "لا يوجد ما يمكن ضغطه بعد",
+  "cmdCompactFailed": "تعذّر الضغط: {{error}}",
+  "cmdPlan": "تفعيل وضع التخطيط أو تعطيله (للقراءة فقط: يقترح الوكيل الحلول دون كتابة)",
+  "cmdPlanOn": "تم تفعيل وضع التخطيط: يقرأ الوكيل ويقترح دون كتابة",
+  "cmdPlanOff": "تم إيقاف وضع التخطيط: التنفيذ العادي",
+  "cmdTodo": "فتح لوحة التقدم",
+  "cmdTasks": "فتح لوحة المهام في الخلفية",
+  "cmdInit": "دراسة المشروع وكتابة المهارات والذاكرة",
+  "cmdInitRunning": "جارٍ تهيئة هذا المشروع",
+  "skills": "المهارات",
+  "skillsInContext": "المهارات المتاحة للوكيل في هذا التشغيل",
+  "skillsTitle": "إدارة المهارات",
+  "skillsScopeProject": "مهارات {{folder}}",
+  "skillsScopeGlobal": "المهارات العامة، المتاحة لكل الجلسات",
+  "skillsScopeMerged": "مهارات {{folder}}، بالإضافة إلى المهارات العامة التي تشترك فيها كل الجلسات",
+  "skillOriginFolder": "مجلد",
+  "skillOriginGlobal": "عام",
+  "skillsEmpty": "لا توجد مهارات بعد",
+  "skillsPickOrNew": "حدّد مهارة للتعديل، أو أنشئ مهارة جديدة.",
+  "skillNew": "مهارة جديدة",
+  "skillDelete": "حذف المهارة",
+  "skillSave": "حفظ",
+  "skillSaved": "تم حفظ المهارة",
+  "skillNameRequired": "اسم المهارة مطلوب",
+  "skillNamePlaceholder": "skill-name",
+  "skillContentPlaceholder": "صف الإجراء القابل لإعادة الاستخدام بتنسيق Markdown…",
+  "skillHubImport": "استيراد من Hub",
+  "skillHubTitle": "Hub مهارات Anthropic",
+  "skillHubEmpty": "لم يُعثر على مهارات في Hub",
+  "skillImport": "استيراد",
+  "skillReimport": "إعادة الاستيراد",
+  "skillImported": "تم استيراد {{name}}",
+  "sessions": "الجلسات",
+  "coworkSessionUnavailable": "لا يوجد ما يُعرض في هذه المحادثة بعد.",
+  "deleteSessionTitle": "هل تريد حذف الجلسة؟",
+  "deleteSessionBody": "سيتم حذف «{{title}}» وسجلّه نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+  "newChat": "محادثة جديدة",
+  "newAgentChat": "محادثة جديدة مع الوكيل",
+  "chats": "المحادثات",
+  "favorites": "المفضلة",
+  "recents": "الأخيرة",
+  "hub": "Hub",
+  "helpSupport": "المساعدة والدعم",
+  "helpUsImproveJan": "ساعدنا في تحسين Jan",
+  "analyticsConsentDetail": "نجمع بيانات مجهولة الهوية لفهم استخدام الميزات. لا تُتتبَّع محادثاتك ومعلوماتك الشخصية أبدًا. يمكنك تغيير ذلك في أي وقت من الإعدادات > الخصوصية.",
+  "analyticsConsentQuestion": "هل تريد مساعدتنا في تحسين Jan؟",
+  "unstarAll": "إزالة النجمة من الكل",
+  "unstar": "إزالة النجمة",
+  "deleteAll": "حذف الكل",
+  "star": "تمييز بنجمة",
+  "rename": "إعادة تسمية",
+  "delete": "حذف",
+  "copied": "تم النسخ!",
+  "dataFolder": "مجلد البيانات",
+  "others": "أخرى",
+  "language": "اللغة",
+  "login": "تسجيل الدخول",
+  "loginWith": "تسجيل الدخول باستخدام {{provider}}",
+  "loginFailed": "تعذّر تسجيل الدخول",
+  "logout": "تسجيل الخروج",
+  "loggingOut": "جارٍ تسجيل الخروج...",
+  "loggedOut": "تم تسجيل الخروج بنجاح",
+  "logoutFailed": "تعذّر تسجيل الخروج",
+  "profile": "الملف الشخصي",
+  "reset": "إعادة التعيين",
+  "search": "بحث",
+  "searchThreads": "بحث في المحادثات...",
+  "toNavigate": "للتنقل",
+  "toSelect": "للتحديد",
+  "toClose": "للإغلاق",
+  "clearRecent": "مسح",
+  "name": "الاسم",
+  "cancel": "إلغاء",
+  "dismiss": "إغلاق",
+  "create": "إنشاء",
+  "save": "حفظ",
+  "edit": "تعديل",
+  "copy": "نسخ",
+  "back": "رجوع",
+  "close": "إغلاق",
+  "done": "تم",
+  "next": "التالي",
+  "finish": "إنهاء",
+  "skip": "تخطٍّ",
+  "allow": "سماح",
+  "deny": "رفض",
+  "start": "بدء",
+  "stop": "إيقاف",
+  "preview": {
+    "loading": "جارٍ الفتح…",
+    "unsupported": "لا يمكن لـ Jan عرض هذا النوع من الملفات. افتحه لعرضه في تطبيق آخر.",
+    "outside": "لم يعد هذا الملف في مساحة عمل الجلسة.",
+    "tooLarge": "حجمه كبير جدًا للمعاينة. افتحه لعرضه في تطبيق آخر.",
+    "reload": "إعادة التحميل",
+    "allowNetwork": "السماح بالشبكة",
+    "unsandboxed": "التشغيل خارج البيئة المعزولة: تعمل البيانات المحفوظة والملفات المحلية",
+    "unresolvedRefs_zero": "لا توجد ملفات مرتبطة بهذه الصفحة يتعذّر تحميلها في المعاينة.",
+    "unresolvedRefs_one": "تعذّر تحميل ملف واحد تشير إليه هذه الصفحة في المعاينة. افتحه لعرضه في المتصفح.",
+    "unresolvedRefs_two": "تعذّر تحميل ملفين تشير إليهما هذه الصفحة في المعاينة. افتحهما لعرضهما في المتصفح.",
+    "unresolvedRefs_few": "تعذّر تحميل {{count}} ملفات تشير إليها هذه الصفحة في المعاينة. افتحها لعرضها في المتصفح.",
+    "unresolvedRefs_many": "تعذّر تحميل {{count}} ملفًا تشير إليها هذه الصفحة في المعاينة. افتحها لعرضها في المتصفح.",
+    "unresolvedRefs_other": "تعذّر تحميل {{count}} ملف تشير إليها هذه الصفحة في المعاينة. افتحها لعرضها في المتصفح.",
+    "externalRefs_zero": "لا توجد موارد محظورة تحمّلها هذه الصفحة من الويب.",
+    "externalRefs_one": "تم حظر مورد واحد تحمّله هذه الصفحة من الويب. فعّل «السماح بالشبكة» لتحميله.",
+    "externalRefs_two": "تم حظر موردين تحمّلهما هذه الصفحة من الويب. فعّل «السماح بالشبكة» لتحميلهما.",
+    "externalRefs_few": "تم حظر {{count}} موارد تحمّلها هذه الصفحة من الويب. فعّل «السماح بالشبكة» لتحميلها.",
+    "externalRefs_many": "تم حظر {{count}} موردًا تحمّلها هذه الصفحة من الويب. فعّل «السماح بالشبكة» لتحميلها.",
+    "externalRefs_other": "تم حظر {{count}} مورد تحمّلها هذه الصفحة من الويب. فعّل «السماح بالشبكة» لتحميلها.",
+    "scriptErrors_zero": "لم تُبلغ الصفحة عن أي أخطاء.",
+    "scriptErrors_one": "أبلغت الصفحة عن خطأ: {{message}}",
+    "scriptErrors_two": "أبلغت الصفحة عن خطأين. الأول: {{message}}",
+    "scriptErrors_few": "أبلغت الصفحة عن {{count}} أخطاء. الأول: {{message}}",
+    "scriptErrors_many": "أبلغت الصفحة عن {{count}} خطأً. الأول: {{message}}",
+    "scriptErrors_other": "أبلغت الصفحة عن {{count}} خطأ. الأول: {{message}}"
+  },
+  "changes": {
+    "title": "تغييرات الوكيل",
+    "empty": "ستظهر هنا الملفات التي يكتبها الوكيل أو يعدّلها.",
+    "a11y": "تغييرات الوكيل. الملفات: {{files}}، المضاف: {{additions}}، المحذوف: {{deletions}}"
+  },
+  "modelPanel": {
+    "title": "إعدادات النموذج",
+    "a11y": "فتح إعدادات النموذج"
+  },
+  "coworkSlash": {
+    "skillUnavailable": "المهارة «{{name}}» غير متاحة",
+    "kind": {
+      "skill": "مهارة",
+      "command": "أمر",
+      "model": "نموذج"
+    }
+  },
+  "compactWidth": "عرض مضغوط",
+  "fullWidth": "عرض كامل",
+  "dark": "داكن",
+  "light": "فاتح",
+  "system": "النظام",
+  "auto": "تلقائي",
+  "english": "English",
+  "medium": "متوسط",
+  "newThread": "محادثة جديدة",
+  "noResultsFound": "لم يُعثر على نتائج",
+  "noThreadsYet": "لا توجد محادثات بعد",
+  "noThreadsYetDesc": "ابدأ محادثة جديدة لرؤية سجل محادثاتك هنا.",
+  "downloads": "التنزيلات",
+  "downloading": "جارٍ التنزيل",
+  "uploadingAttachments": "جارٍ رفع المرفقات…",
+  "cancelDownload": "إلغاء التنزيل",
+  "downloadCancelled": "تم إلغاء التنزيل",
+  "downloadComplete": "اكتمل التنزيل",
+  "thinking": "جارٍ التفكير...",
+  "thought": "التفكير",
+  "callingTool": "جارٍ استدعاء الأداة",
+  "completed": "مكتمل",
+  "image": "صورة",
+  "vision": "الرؤية",
+  "multimodal": "متعدد الوسائط",
+  "embeddings": "التضمينات",
+  "tools": "الأدوات",
+  "webSearch": "بحث الويب",
+  "reasoning": "التفكير",
+  "proactive": "استباقي",
+  "selectAModel": "تحديد نموذج",
+  "noToolsAvailable": "لا توجد أدوات متاحة",
+  "noModelsFoundFor": "لم يُعثر على نماذج لـ «{{searchValue}}»",
+  "failedToLoadModels": "تعذّر تحميل النماذج",
+  "noModels": "لم يُعثر على نماذج",
+  "noAssistant": "لا يوجد مساعد",
+  "customAvatar": "صورة رمزية مخصصة",
+  "editAssistant": "تعديل المساعد",
+  "jan": "Jan",
+  "metadata": "البيانات الوصفية",
+  "regenerate": "إعادة التوليد",
+  "threadImage": "صورة المحادثة",
+  "editMessage": "تعديل الرسالة",
+  "deleteMessage": "حذف الرسالة",
+  "deleteThread": "حذف المحادثة",
+  "renameThread": "إعادة تسمية المحادثة",
+  "threadTitle": "عنوان المحادثة",
+  "deleteAllThreads": "حذف جميع المحادثات",
+  "allThreadsUnfavorited": "تمت إزالة جميع المحادثات من المفضلة",
+  "deleteAllThreadsConfirm": "هل تريد حذف جميع المحادثات؟ لا يمكن التراجع عن هذا الإجراء.",
+  "addProvider": "إضافة مزوّد",
+  "addOpenAIProvider": "إضافة مزوّد OpenAI",
+  "enterNameForProvider": "أدخل اسمًا للمزوّد",
+  "providerAlreadyExists": "يوجد مزوّد باسم «{{name}}» بالفعل. يرجى اختيار اسم مختلف.",
+  "adjustFontSize": "ضبط حجم الخط",
+  "changeLanguage": "تغيير اللغة",
+  "editTheme": "تعديل السمة",
+  "editCodeBlockStyle": "تعديل نمط كتلة الكود",
+  "editServerHost": "تعديل مضيف الخادم",
+  "pickColorWindowBackground": "اختيار لون خلفية النافذة",
+  "pickColorAppMainView": "اختيار لون العرض الرئيسي للتطبيق",
+  "pickColorAppPrimary": "اختيار اللون الأساسي للتطبيق",
+  "pickColorAppAccent": "اختيار لون التمييز للتطبيق",
+  "pickColorAppDestructive": "اختيار لون الإجراءات الإتلافية للتطبيق",
+  "apiKeyRequired": "مفتاح API مطلوب",
+  "enterTrustedHosts": "أدخل المضيفين الموثوقين",
+  "placeholder": {
+    "chatInput": "اسألني أي شيء..."
+  },
+  "confirm": "تأكيد",
+  "continue": "متابعة",
+  "loading": "جارٍ التحميل...",
+  "settingUpJan": "جارٍ تشغيل Jan…",
+  "registeringExtensions": "جارٍ تسجيل الإضافات…",
+  "error": "خطأ",
+  "success": "تم بنجاح",
+  "warning": "تحذير",
+  "conversationNotAvailable": "المحادثة غير متاحة",
+  "conversationNotAvailableDescription": "المحادثة التي تحاول الوصول إليها غير متاحة أو تم حذفها.",
+  "temporaryChat": "محادثة مؤقتة",
+  "temporaryChatTooltip": "لن تظهر المحادثة المؤقتة في السجل",
+  "noResultsFoundDesc": "لم نعثر على أي محادثات تطابق بحثك. جرّب كلمة بحث مختلفة.",
+  "searchModels": "بحث في النماذج...",
+  "searchStyles": "بحث في الأنماط...",
+  "createAssistant": "إنشاء مساعد",
+  "enterApiKey": "أدخل مفتاح API",
+  "scrollToBottom": "الانتقال إلى الأسفل",
+  "generateAiResponse": "إنشاء رد الذكاء الاصطناعي",
+  "continueAiResponse": "متابعة رد الذكاء الاصطناعي",
+  "addModel": {
+    "title": "إضافة نموذج",
+    "modelId": "معرّف النموذج",
+    "enterModelId": "أدخل معرّف النموذج",
+    "addModel": "إضافة نموذج",
+    "description": "إضافة نموذج جديد إلى المزوّد",
+    "exploreModels": "عرض قائمة النماذج من المزوّد"
+  },
+  "mcpServers": {
+    "editServer": "تعديل الخادم",
+    "addServer": "إضافة خادم",
+    "serverName": "اسم الخادم",
+    "enterServerName": "أدخل اسم الخادم",
+    "command": "الأمر",
+    "enterCommand": "أدخل الأمر",
+    "arguments": "المعاملات",
+    "argument": "المعامل {{index}}",
+    "envVars": "متغيرات البيئة",
+    "key": "المفتاح",
+    "value": "القيمة",
+    "save": "حفظ"
+  },
+  "deleteServer": {
+    "title": "حذف الخادم",
+    "delete": "حذف"
+  },
+  "editJson": {
+    "errorParse": "تعذّر تحليل JSON",
+    "errorPaste": "تعذّر لصق JSON",
+    "errorFormat": "تنسيق JSON غير صالح",
+    "titleAll": "تعديل إعدادات جميع الخوادم",
+    "placeholder": "أدخل إعدادات JSON...",
+    "save": "حفظ"
+  },
+  "editModel": {
+    "title": "تعديل النموذج: {{modelId}}",
+    "description": "اضبط إمكانات النموذج بتفعيل الخيارات أدناه أو تعطيلها.",
+    "capabilities": "الإمكانات",
+    "tools": "الأدوات",
+    "vision": "الرؤية",
+    "embeddings": "التضمينات",
+    "notAvailable": "غير متاح بعد"
+  },
+  "outOfContextError": {
+    "truncateInput": "اقتطاع الإدخال",
+    "title": "خطأ تجاوز السياق",
+    "description": "توشك هذه المحادثة على بلوغ حد ذاكرة الذكاء الاصطناعي، مثل لوحة بيضاء تمتلئ. يمكننا توسيع نافذة الذاكرة (المسماة حجم السياق) ليتذكّر المزيد، لكن قد يستهلك ذلك جزءًا أكبر من ذاكرة حاسوبك. ويمكننا أيضًا اقتطاع الإدخال، أي أنه سينسى بعض سجل المحادثة لإفساح المجال للرسائل الجديدة.",
+    "increaseContextSizeDescription": "هل تريد زيادة حجم السياق؟",
+    "increaseContextSize": "زيادة حجم السياق"
+  },
+  "toolApproval": {
+    "title": "طلب صلاحية الأداة",
+    "description": "يريد المساعد استخدام <strong>{{toolName}}</strong>",
+    "securityNotice": "اسمح فقط بالأدوات التي تثق بها. قد تصل الأدوات إلى نظامك وبياناتك.",
+    "deny": "رفض",
+    "allowOnce": "السماح مرة واحدة",
+    "alwaysAllow": "السماح دائمًا"
+  },
+  "deleteModel": {
+    "title": "حذف النموذج: {{modelId}}",
+    "description": "هل تريد حذف هذا النموذج؟ لا يمكن التراجع عن هذا الإجراء.",
+    "success": "تم حذف النموذج {{modelId}} نهائيًا.",
+    "cancel": "إلغاء",
+    "delete": "حذف"
+  },
+  "deleteProvider": {
+    "title": "حذف المزوّد",
+    "description": "احذف هذا المزوّد وجميع نماذجه. لا يمكن التراجع عن هذا الإجراء.",
+    "success": "تم حذف المزوّد {{provider}} نهائيًا.",
+    "confirmTitle": "حذف المزوّد: {{provider}}",
+    "confirmDescription": "هل تريد حذف هذا المزوّد؟ لا يمكن التراجع عن هذا الإجراء.",
+    "cancel": "إلغاء",
+    "delete": "حذف"
+  },
+  "modelSettings": {
+    "title": "إعدادات النموذج - {{modelId}}",
+    "description": "اضبط إعدادات النموذج لتحسين الأداء والسلوك.",
+    "nglDisabledByFit": "الملاءمة التلقائية تختار طبقات GPU. أوقف الملاءمة التلقائية لتعيين هذا الإعداد يدويًا.",
+    "samplingDefaults": {
+      "title": "معاملات أخذ العينات الافتراضية",
+      "description": "إعدادات أخذ العينات الافتراضية لهذا النموذج. تُستخدم ما لم تُستبدل بقيم خاصة بكل مساعد أو بكل طلب."
+    },
+    "specDraft": {
+      "section": "فك الترميز التخميني",
+      "enable": "تفعيل فك الترميز التخميني",
+      "enableDescription": "اقتراح عدة رموز في كل خطوة والتحقق منها دفعة واحدة، مما يسرّع التوليد. يستخدم رؤوس MTP المدمجة في النموذج، أو نموذج الاقتراح المنزَّل معه (MTP أو Eagle3 أو DFlash أو DSpark).",
+      "nMax": "الحد الأقصى لرموز الاقتراح",
+      "nMaxDescription": "الحد الأقصى لعدد الرموز المقترحة في كل خطوة. الافتراضي 16.",
+      "nMin": "الحد الأدنى لرموز الاقتراح",
+      "nMinDescription": "الحد الأدنى لعدد الرموز المقترحة في كل خطوة. الافتراضي 0.",
+      "pMin": "الحد الأدنى لاحتمال الاقتراح",
+      "pMinDescription": "الحد الأدنى للاحتمال في الاقتراح الجشع (بين 0–1). الافتراضي 0.75.",
+      "probabilistic": "أخذ عينات احتمالي للاقتراح",
+      "probabilisticDescription": "أخذ عينة من الاقتراح بدلًا من اختيار الرمز الأكثر احتمالًا، ثم يتحقق النموذج منها بأخذ العينات بالرفض. عند إيقافه يُستخدم الاقتراح الجشع (الافتراضي).",
+      "nUbatch": "حجم دفعة الاقتراح",
+      "nUbatchDescription": "حجم الدفعة الفعلي لسياق الاقتراح. خفّضه لتوفير VRAM. القيمة 0 تستخدم حجم دفعة النموذج (الافتراضي)."
+    },
+    "templateKwargs": {
+      "section": "خيارات قالب المحادثة",
+      "description": "خيارات إضافية يقبلها قالب المحادثة لهذا النموذج. تُرسل كـ chat_template_kwargs مع كل طلب؛ اترك القيمة عند افتراضيها ليقرر القالب.",
+      "addCustom": "إضافة خيار مخصص",
+      "keyPlaceholder": "الاسم",
+      "valuePlaceholder": "القيمة",
+      "add": "إضافة",
+      "cancel": "إلغاء",
+      "remove": "إزالة"
+    }
+  },
+  "modelControls": {
+    "updateFailed": "تعذّر تحديث إعدادات النموذج"
+  },
+  "dialogs": {
+    "changeDataFolder": {
+      "title": "تغيير موقع مجلد البيانات",
+      "description": "هل تريد تغيير موقع مجلد البيانات؟ سينقل جميع بياناتك إلى الموقع الجديد، وسيُعاد تشغيل التطبيق.",
+      "currentLocation": "الموقع الحالي:",
+      "newLocation": "الموقع الجديد:",
+      "cancel": "إلغاء",
+      "changeLocation": "تغيير الموقع"
+    },
+    "deleteAllThreadsInProject": {
+      "title": "حذف جميع المحادثات",
+      "description_zero": "لا توجد محادثات في «{{projectName}}» لحذفها.",
+      "description_one": "ستُحذف محادثة واحدة في «{{projectName}}». لا يمكن التراجع عن هذا الإجراء.",
+      "description_two": "ستُحذف محادثتان في «{{projectName}}». لا يمكن التراجع عن هذا الإجراء.",
+      "description_few": "ستُحذف {{count}} محادثات في «{{projectName}}». لا يمكن التراجع عن هذا الإجراء.",
+      "description_many": "ستُحذف {{count}} محادثةً في «{{projectName}}». لا يمكن التراجع عن هذا الإجراء.",
+      "description_other": "ستُحذف {{count}} محادثة في «{{projectName}}». لا يمكن التراجع عن هذا الإجراء.",
+      "description": "سيتم حذف {{count}} من المحادثات في «{{projectName}}». لا يمكن التراجع عن هذا الإجراء."
+    },
+    "deleteThread": {
+      "description": "هل تريد حذف هذه المحادثة؟ لا يمكن التراجع عن هذا الإجراء."
+    },
+    "editMessage": {
+      "title": "تعديل الرسالة"
+    },
+    "messageMetadata": {
+      "title": "البيانات الوصفية للرسالة"
+    },
+    "deleteAllChats": {
+      "title": "حذف المحادثات خارج المشاريع",
+      "description": "سيؤدي هذا إلى حذف المحادثات غير الموجودة في مشروع. تبقى محادثات المشاريع والمحادثات المميّزة بنجمة والمهام محفوظة. لا يمكن التراجع عن هذا الإجراء."
+    }
+  },
+  "errorDialog": {
+    "titleFallback": "حدث خطأ ما",
+    "details": "التفاصيل"
+  },
+  "missingDependenciesDialog": {
+    "title": "مكتبات النظام المفقودة",
+    "description": "تم تثبيت {{backend}} ولكن تعذّر العثور على بعض مكتبات النظام المطلوبة. قد يتحول إلى المعالجة بواسطة CPU أو لا يعمل بشكل صحيح.",
+    "installLabel": "لإصلاح ذلك، ثبّت ما يلي:",
+    "download": "تنزيل",
+    "additionalLibraries": "مكتبات مفقودة إضافية:",
+    "missingLibraries": "المكتبات المفقودة:",
+    "showRawLibraries": "عرض أسماء المكتبات المفقودة ({{count}})"
+  },
+  "projects": {
+    "title": "المشاريع",
+    "new": "مشروع جديد",
+    "addProject": "إضافة مشروع",
+    "addToProject": "إضافة إلى المشروع",
+    "removeFromProject": "إزالة من المشروع",
+    "createNewProject": "إنشاء مشروع جديد",
+    "editProject": "تعديل المشروع",
+    "deleteProject": "حذف المشروع",
+    "projectName": "اسم المشروع",
+    "enterProjectName": "أدخل اسم المشروع...",
+    "noProjectsAvailable": "لا توجد مشاريع متاحة",
+    "noProjectsYet": "لا توجد مشاريع بعد",
+    "noProjectsYetDesc": "ابدأ مشروعًا جديدًا بالنقر على زر «إضافة مشروع».",
+    "projectNotFound": "المشروع غير موجود",
+    "projectNotFoundDesc": "المشروع الذي تبحث عنه غير موجود أو تم حذفه.",
+    "selectAssistant": "تحديد مساعد",
+    "noAssistantAssigned": "لم يُعيَّن مساعد لهذا المشروع",
+    "files": "الملفات",
+    "filesDescription": "أضف ملفات PDF أو مستندات أو أي نص آخر للرجوع إليه في هذا المشروع.",
+    "uploadingFiles": "جارٍ معالجة الملفات…",
+    "processButton": "إضافة",
+    "deleteProjectDialog": {
+      "title": "حذف المشروع",
+      "permanentDelete": "سيؤدي هذا إلى حذف «{{projectName}}» وجميع محادثاته نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "permanentDeleteWarning": "سيؤدي هذا الإجراء إلى حذف جميع المحادثات داخل المشروع نهائيًا!",
+      "saveThreadsAdvice": "لحفظ المحادثات، انقلها إلى قائمة محادثاتك أو إلى مشروع آخر قبل الحذف.",
+      "starredWarning": "ما زالت لديك محادثات مميّزة بنجمة داخل المشروع.",
+      "deleteButton": "حذف",
+      "successWithName": "تم حذف المشروع «{{projectName}}» بنجاح",
+      "successWithoutName": "تم حذف المشروع بنجاح",
+      "error": "تعذّر حذف المشروع. يرجى المحاولة مرة أخرى.",
+      "ariaLabel": "حذف {{projectName}}"
+    },
+    "addProjectDialog": {
+      "createTitle": "إنشاء مشروع جديد",
+      "editTitle": "تعديل المشروع",
+      "nameLabel": "اسم المشروع",
+      "namePlaceholder": "أدخل اسم المشروع...",
+      "assistant": "المساعد",
+      "selectAssistant": "تحديد مساعد (اختياري)",
+      "noAssistant": "لا يوجد مساعد",
+      "addAssistant": "إضافة مساعد",
+      "createButton": "إنشاء",
+      "updateButton": "تحديث",
+      "alreadyExists": "المشروع «{{projectName}}» موجود بالفعل",
+      "createSuccess": "تم إنشاء المشروع «{{projectName}}» بنجاح",
+      "updateSuccess": "تم تحديث المشروع «{{projectName}}» بنجاح"
+    },
+    "noConversationsIn": "لا توجد محادثات في {{projectName}}",
+    "conversationsIn": "المحادثات في {{projectName}}",
+    "conversationsDescription": "انقر على أي محادثة لمتابعتها، أو ابدأ محادثة جديدة أدناه.",
+    "conversation": "محادثة",
+    "instructions": "التعليمات",
+    "setup": "الإعداد",
+    "instructionsDescription": "تخصيص نبرة الردود وأسلوبها",
+    "manageInstructions": "إدارة التعليمات",
+    "thread": "محادثة",
+    "threads": "محادثات",
+    "updated": "آخر تحديث:",
+    "collapseProject": "طي المشروع",
+    "expandProject": "توسيع المشروع",
+    "update": "تحديث",
+    "searchProjects": "بحث في المشاريع...",
+    "noProjectsFound": "لم يُعثر على مشاريع",
+    "tryDifferentSearch": "جرّب عبارة بحث مختلفة",
+    "viewProject": "عرض المشروع",
+    "sendMessageToStart": "أرسل رسالة أعلاه لبدء محادثة."
+  },
+  "attachmentsIngestion": {
+    "title": "اختر طريقة معالجة المرفقات",
+    "description": "اختر ما إذا كنت تريد تضمين هذه الملفات مباشرة في المحادثة أو فهرستها كتضمينات بدلًا من ذلك.",
+    "inline": "إدراج في المحادثة",
+    "embeddings": "استخدام التضمين"
+  },
+  "attachmentInjectedIndicator": "مُدرَج في المحادثة",
+  "attachmentEmbeddedIndicator": "مُضمَّن لأغراض RAG",
+  "viewInjectedContent": "عرض المحتوى المُدرَج",
+  "injectedContentTitle": "محتوى الملف المُدرَج",
+  "toast": {
+    "allThreadsUnfavorited": {
+      "title": "تم إزالة كل المحادثات من المفضلة",
+      "description": "تم إزالة كل المحادثات من مفضلتك."
+    },
+    "deleteAllThreads": {
+      "title": "حذف كل المحادثات",
+      "description": "تم حذف كل المحادثات نهائيًا."
+    },
+    "renameThread": {
+      "title": "إعادة تسمية المحادثة",
+      "description": "تمت إعادة تسمية المحادثة إلى «{{title}}»"
+    },
+    "deleteThread": {
+      "title": "حذف المحادثة",
+      "description": "تم حذف هذه المحادثة نهائيًا."
+    },
+    "errorCopied": {
+      "title": "تم النسخ",
+      "description": "تم نسخ معلومات الخطأ إلى الحافظة."
+    },
+    "errorCopyFailed": {
+      "title": "تعذّر النسخ",
+      "description": "تعذّر نسخ معلومات الخطأ إلى الحافظة."
+    },
+    "editMessage": {
+      "title": "تعديل الرسالة",
+      "description": "تم تعديل الرسالة بنجاح. يرجى انتظار رد النموذج."
+    },
+    "appUpdateDownloaded": {
+      "title": "تم تنزيل تحديث التطبيق",
+      "description": "تم تنزيل تحديث التطبيق بنجاح."
+    },
+    "appUpdateDownloadFailed": {
+      "title": "تعذّر تنزيل تحديث التطبيق",
+      "description": "تعذّر تنزيل تحديث التطبيق. يرجى المحاولة مرة أخرى."
+    },
+    "downloadComplete": {
+      "title": "اكتمل التنزيل",
+      "description": "تم تنزيل {{item}}"
+    },
+    "downloadCancelled": {
+      "title": "تم إلغاء التنزيل",
+      "description": "أُلغيت عملية التنزيل."
+    },
+    "downloadFailed": {
+      "title": "تعذّر التنزيل",
+      "description": "تعذّر تنزيل {{item}}",
+      "descriptionWithReason": "تعذّر تنزيل {{item}}: {{reason}}",
+      "reason": {
+        "dns": "تعذّر تحليل اسم الخادم",
+        "refused": "رُفض الاتصال",
+        "timeout": "انتهت مهلة الاتصال",
+        "tls": "تعذّر إنشاء اتصال آمن",
+        "proxy": "تعذّر الوصول إلى البروكسي",
+        "unreachable": "تعذّر الوصول إلى الخادم"
+      }
+    },
+    "openSettings": "فتح الإعدادات",
+    "openLogs": "فتح السجلات",
+    "downloadTokenRequired": {
+      "title": "مطلوب رمز وصول Hugging Face",
+      "description": "يتطلب هذا النموذج رمز وصول من Hugging Face. أضف الرمز في الإعدادات ثم أعد المحاولة."
+    },
+    "downloadLicenseRequired": {
+      "title": "قبول ترخيص النموذج على Hugging Face",
+      "description": "يجب قبول ترخيص النموذج في صفحته على Hugging Face قبل التنزيل."
+    },
+    "downloadRateLimited": {
+      "title": "تم تجاوز حد الطلبات في Hugging Face",
+      "description": "تم تجاوز حد الطلبات. قد تؤدي إضافة رمز الوصول إلى زيادة الحد. يرجى المحاولة لاحقًا."
+    },
+    "modelValidationStarted": {
+      "title": "جارٍ التحقق من النموذج",
+      "description": "تم تنزيل النموذج «{{modelId}}» بنجاح. جارٍ التحقق من سلامة النموذج..."
+    },
+    "modelValidationFailed": {
+      "title": "تعذّر التحقق من النموذج",
+      "description": "تعذّر التحقق من سلامة النموذج «{{modelId}}» الذي تم تنزيله، وتمت إزالته. قد يكون الملف تالفًا أو تم العبث به."
+    },
+    "downloadAndVerificationComplete": {
+      "title": "اكتمل التنزيل",
+      "description": "تم تنزيل النموذج «{{item}}» والتحقق منه بنجاح"
+    },
+    "projectCreated": {
+      "title": "تم إنشاء المشروع",
+      "description": "تم إنشاء المشروع «{{projectName}}» بنجاح"
+    },
+    "projectRenamed": {
+      "title": "تم إعادة تسمية المشروع",
+      "description": "تمت إعادة تسمية المشروع من «{{oldName}}» إلى «{{newName}}»"
+    },
+    "projectDeleted": {
+      "title": "تم حذف المشروع",
+      "description": "تم حذف المشروع «{{projectName}}» بنجاح"
+    },
+    "projectAlreadyExists": {
+      "title": "المشروع موجود بالفعل",
+      "description": "المشروع «{{projectName}}» موجود بالفعل"
+    },
+    "projectDeleteFailed": {
+      "title": "تعذّر الحذف",
+      "description": "تعذّر حذف المشروع. يرجى المحاولة مرة أخرى."
+    },
+    "threadAssignedToProject": {
+      "title": "تم إسناد المحادثة",
+      "description": "تم إسناد المحادثة إلى المشروع «{{projectName}}» بنجاح"
+    },
+    "threadRemovedFromProject": {
+      "title": "تم إزالة المحادثة",
+      "description": "تم إزالة المحادثة من المشروع «{{projectName}}» بنجاح"
+    },
+    "threadProjectMoveFailed": {
+      "title": "تعذّر النقل",
+      "description": "تعذّر نقل هذه المحادثة. الجلسة الخاصة بها غير متوفرة."
+    },
+    "fileUploaded": {
+      "title": "تم معالجة الملف",
+      "description": "تم معالجة الملف وفهرسته بنجاح"
+    },
+    "uploadFailed": {
+      "title": "تعذّرت المعالجة",
+      "description": "تعذّرت معالجة الملف.",
+      "subjectThisFile": "هذا الملف",
+      "pdfMalformedXref": "{{subject}} يحتوي على جدول مراجع متقاطعة (xref) تالف في ملف PDF، ويتعذّر تحليله. جرّب فتحه في عارض PDF ثم إعادة حفظه (ملف ← طباعة ← حفظ كملف PDF)، ثم أعد رفعه.",
+      "pdfScanned": "{{subject}} يبدو ممسوحًا ضوئيًا أو قائمًا على الصور. التعرّف الضوئي على الحروف (OCR) غير مدعوم بعد — يرجى رفع ملف PDF نصي.",
+      "pdfEncrypted": "{{subject}} محمي بكلمة مرور. أزل كلمة المرور ثم أعد المحاولة.",
+      "pdfUnsupportedFeature": "{{subject}} يستخدم ميزة في ملف PDF لا يستطيع Jan تحليلها بعد (مثل دوال الألوان والتظليل في PostScript). جرّب إعادة حفظه (ملف ← طباعة ← حفظ كملف PDF) لتسطيحه، ثم أعد رفعه.",
+      "pdfGeneric": "تعذّر تحليل {{subject}} بصفته ملف PDF. قد يكون الملف تالفًا أو يستخدم ميزة PDF غير مدعومة.",
+      "fileTooLarge": "{{subject}} كبير جدًا. {{message}}.",
+      "unsupportedType": "نوع الملف «{{type}}» غير مدعوم.",
+      "ioError": "تعذّرت قراءة {{subject}}: {{message}}",
+      "parseGeneric": "تعذّر تحليل {{subject}}: {{message}}",
+      "fallback": "تعذّرت معالجة {{subject}}."
+    },
+    "fileDeleted": {
+      "title": "تم حذف الملف",
+      "description": "تم إزالة الملف من المشروع"
+    },
+    "deleteFailed": {
+      "title": "تعذّر الحذف",
+      "description": "تعذّر حذف الملف."
+    },
+    "fileAlreadyExists": {
+      "title": "الملف موجود بالفعل",
+      "description": "الملف مرفق بالفعل بهذا المشروع"
+    },
+    "unsupportedFileType": {
+      "title": "نوع الملف غير مدعوم",
+      "description": "امتداد الملف «.{{extension}}» غير مدعوم كمرجع للمشروع."
+    },
+    "attachmentsDisabledInfo": {
+      "title": "المرفقات معطّلة",
+      "description": "المرفقات معطّلة في الإعدادات"
+    },
+    "deleteAllChats": {
+      "title": "تم حذف المحادثات",
+      "description": "تم حذف المحادثات خارج المشاريع. تم الاحتفاظ بمحادثات المشاريع ومهامها."
+    }
+  },
+  "errors": {
+    "fileTooLarge": "الملف كبير جدًا",
+    "fileTooLargeDescription": "يتجاوز {{fileName}} الحد الأقصى البالغ {{maxFileSizeMB}}MB"
+  },
+  "files": {
+    "chunksCount": "عدد المقاطع: {{count}}",
+    "title": "الملفات",
+    "empty": "ستظهر هنا الملفات التي تُرفقها والملفات التي ينشئها الوكيل.",
+    "a11y": "الملفات: {{count}}",
+    "attachments": "المرفقات",
+    "notImported": "غير موجود في مساحة العمل"
+  },
+  "llamacppBusyOnExit": {
+    "title": "ما زال llama.cpp مشغولًا",
+    "description": "لم يتم تفريغ نموذج واحد أو أكثر في الوقت المحدد. سيؤدي الإنهاء القسري إلى إيقاف llama.cpp، وقد يقطع الردود الجارية.",
+    "forceQuit": "إنهاء قسري",
+    "forcing": "جارٍ الإنهاء القسري…",
+    "shuttingDown": "جارٍ الإيقاف…"
+  },
+  "duration": {
+    "seconds": "{{count}} ث",
+    "minutes": "{{count}} د",
+    "hours": "{{count}} س"
+  },
+  "collapse": "طيّ",
+  "expand": "توسيع",
+  "todoPanelTitle": "التقدم",
+  "todoPanelEmpty": "لا توجد قائمة مهام بعد.",
+  "backgroundTasks": "المهام في الخلفية",
+  "subagentsRunning_zero": "لا يوجد وكلاء فرعيون قيد التشغيل",
+  "subagentsRunning_one": "وكيل فرعي واحد قيد التشغيل",
+  "subagentsRunning_two": "وكيلان فرعيان قيد التشغيل",
+  "subagentsRunning_few": "{{count}} وكلاء فرعيين قيد التشغيل",
+  "subagentsRunning_many": "{{count}} وكيلًا فرعيًا قيد التشغيل",
+  "subagentsRunning_other": "{{count}} وكيل فرعي قيد التشغيل",
+  "monitorsRunning_zero": "لا يوجد مراقِبون قيد التشغيل",
+  "monitorsRunning_one": "مراقِب واحد قيد التشغيل",
+  "monitorsRunning_two": "مراقِبان قيد التشغيل",
+  "monitorsRunning_few": "{{count}} مراقِبين قيد التشغيل",
+  "monitorsRunning_many": "{{count}} مراقِبًا قيد التشغيل",
+  "monitorsRunning_other": "{{count}} مراقِب قيد التشغيل",
+  "backgroundRunning_zero": "لا توجد مهام في الخلفية قيد التشغيل",
+  "backgroundRunning_one": "مهمة واحدة في الخلفية قيد التشغيل",
+  "backgroundRunning_two": "مهمتان في الخلفية قيد التشغيل",
+  "backgroundRunning_few": "{{count}} مهام في الخلفية قيد التشغيل",
+  "backgroundRunning_many": "{{count}} مهمة في الخلفية قيد التشغيل",
+  "backgroundRunning_other": "{{count}} مهمة في الخلفية قيد التشغيل",
+  "monitors": "المراقِبون",
+  "monitorPolling": "جارٍ الاستطلاع",
+  "monitorMatched": "تمت المطابقة",
+  "monitorTimedOut": "انتهت المهلة",
+  "monitorStopped": "متوقّف",
+  "monitorEnded": "منتهٍ",
+  "coworkWatching_zero": "لا يوجد مراقِبون قيد المتابعة…",
+  "coworkWatching_one": "جارٍ متابعة مراقِب واحد…",
+  "coworkWatching_two": "جارٍ متابعة مراقِبين…",
+  "coworkWatching_few": "جارٍ متابعة {{count}} مراقِبين…",
+  "coworkWatching_many": "جارٍ متابعة {{count}} مراقِبًا…",
+  "coworkWatching_other": "جارٍ متابعة {{count}} مراقِب…",
+  "coworkWaitingBackground": "في انتظار المهام الخلفية…",
+  "noBackgroundTasks": "لا توجد مهام خلفية بعد.",
+  "running": "قيد التشغيل",
+  "queued": "في قائمة الانتظار",
+  "waiting": "قيد الانتظار",
+  "finished": "منتهٍ",
+  "subagentPhase": "المرحلة {{phase}}",
+  "subagentWaiting": "في الانتظار",
+  "viewTranscript": "عرض السجل النصي",
+  "taskWorking": "جارٍ العمل…",
+  "taskNoOutput": "لم يُنتج الوكيل الفرعي أي ناتج مرئي.",
+  "subagentToolUses_zero": "لا يوجد استخدام للأدوات",
+  "subagentToolUses_one": "استخدام أداة واحد",
+  "subagentToolUses_two": "استخدامان للأدوات",
+  "subagentToolUses_few": "{{count}} استخدامات للأدوات",
+  "subagentToolUses_many": "{{count}} استخدامًا للأدوات",
+  "subagentToolUses_other": "{{count}} استخدام للأدوات",
+  "artifactGroupCode": "الكود",
+  "artifactGroupImage": "الصورة",
+  "artifactGroupDocument": "المستند",
+  "artifactGroupVideo": "الفيديو",
+  "artifactGroupAudio": "الصوت",
+  "artifactOpenPreview": "فتح المعاينة",
+  "artifactOpenExternal": "فتح",
+  "artifactMoreActions": "إجراءات إضافية",
+  "artifactShowInFolder": "عرض في المجلد",
+  "skillsUsedLabel": "المهارات المستخدمة",
+  "skillsUsed": "المهارات المستخدمة: {{skills}}",
+  "artifactsAll": "الكل",
+  "artifactsEmpty": "لم يُنتج شيء بعد. ستظهر هنا الملفات التي تُنشأ في محادثاتك.",
+  "artifactsNoMatch": "لا توجد مخرجات مطابقة.",
+  "artifactsSearch": "بحث في المخرجات",
+  "artifactsShowMore": "عرض المزيد ({{count}})",
+  "workspace": {
+    "readsFrom": "يعمل في",
+    "writable": "قراءة وكتابة",
+    "footnote": "يقرأ الوكيل هذا المجلد ويعدّل ملفاته مباشرةً. راجع التغييرات في لوحة الفروقات.",
+    "chatFootnote": "يقرأ Jan هذا المجلد بحرّية، ويسألك قبل كل تعديل أو أمر يُنفَّذ داخله.",
+    "footnoteEmpty": "أرفِق مجلدًا ليتمكن الوكيل من العمل على مشروعك. يمكنه قراءة الملفات داخله وتعديلها.",
+    "attach": "إرفاق مجلد",
+    "change": "تغيير المجلد",
+    "detach": "إزالة المجلد",
+    "open": "فتح",
+    "reveal": "إظهار",
+    "unavailable": "مساحة العمل غير متاحة",
+    "missing": "لم يعد مجلد مساحة العمل {{folder}} متاحًا. اختر مجلدًا آخر.",
+    "openFailed": "تعذّر فتح مساحة العمل",
+    "revealFailed": "تعذّر إظهار مساحة العمل",
+    "saveFailed": "تعذّر حفظ المجلد لهذه المحادثة",
+    "a11yWithFolder": "مجلد المشروع {{folder}}، مرفق بصلاحية قراءة وكتابة. غيّره أو أزله.",
+    "a11yNoFolder": "لا يوجد مجلد مشروع مرفق. أرفِق مجلدًا."
+  },
+  "coworkEmpty": {
+    "title": "على ماذا نعمل؟",
+    "subtitleSandbox": "كلّف Jan بمهمة. يقرأ الملفات ويكتبها، وينفّذ الأوامر، ويمضي في الخطوات بمفرده.",
+    "subtitleFolder": "كلّف Jan بمهمة. يعمل مباشرةً في {{folder}}، ويقرأ الملفات ويعدّلها بمفرده.",
+    "try": "جرّب",
+    "sandbox": {
+      "first": "اكتب نصًا برمجيًا بلغة Python يعيد تسمية الملفات حسب تاريخ التقاطها",
+      "second": "أنشئ لوحة تحكم من صفحة واحدة من ملف CSV سألصقه",
+      "third": "اكتب مسودة ملف README لمشروع سأصفه لك"
+    },
+    "folder": {
+      "first": "اشرح طريقة تنظيم {{folder}}",
+      "second": "ابحث عن كل تعليقات TODO في {{folder}} وجمّعها حسب المجال",
+      "third": "اكتب اختبارات للجزء من {{folder}} الذي سأحدده لك"
+    }
+  },
+  "sandbox": {
+    "noTerminal": "لا توجد طرفية",
+    "a11y": "تشغيل الأوامر معطّل. التفاصيل.",
+    "title": "تشغيل الأوامر معطّل",
+    "body": "يسمح Jan للوكيل بتشغيل أوامر الصدفة (Shell) فقط عندما يستطيع نظامك تقييدها. لا تتوفر بيئة معزولة هنا، لذلك يمكن للوكيل قراءة الملفات وكتابتها وتعديلها داخل بيئته المعزولة، لكن لا يمكنه تشغيل أي شيء.",
+    "fixLinux": "يستخدم Linux أداة bubblewrap. ثبّتها، ثم أعد تشغيل Jan.",
+    "fixMac": "يستخدم macOS البيئة المعزولة المدمجة في المسار /usr/bin/sandbox-exec. أعد تشغيل Jan بعد توفّرها.",
+    "fixWindows": "يستخدم Windows تقنية AppContainer. أعد تشغيل Jan للمحاولة مرة أخرى.",
+    "recheck": "إعادة التحقق"
+  },
+  "planMode": {
+    "label": "التخطيط",
+    "tooltipOff": "التخطيط أولًا — يقرأ الوكيل ويقترح دون كتابة أي ملف.",
+    "tooltipOn": "وضع التخطيط مفعّل. أوقفه للسماح للوكيل بكتابة الملفات.",
+    "onAnnounce": "وضع التخطيط مفعّل",
+    "placeholder": "اطلب خطة. لن يغيّر الوكيل أي ملف."
+  },
+  "budget": {
+    "stoppedSteps": "توقّف عند الحد الأقصى ({{max}}) من الخطوات. لم يُنهِ الوكيل المهمة بعد.",
+    "keepGoing": "متابعة",
+    "stoppedTokens": "توقّف — بلغت هذه المحادثة ميزانية الرموز المخصّصة لها.",
+    "compact": "ضغط",
+    "newSession": "جلسة جديدة"
+  },
+  "run": {
+    "stopped": "توقّف.",
+    "failed": "توقّفت عملية التشغيل مبكرًا.",
+    "tryAgain": "إعادة المحاولة"
+  },
+  "modelNoTools": "النموذج {{model}} لا يستطيع استدعاء الأدوات، لذلك لا يمكنه العمل كوكيل. اختر نموذجًا يدعم استدعاء الأدوات.",
+  "coworkExtensionProvider": "لا يمكن تشغيل Cowork على مزوّد أُضيف عبر إضافة. اختر نموذجًا آخر، أو استخدمه في محادثة.",
+  "askContinue": "متابعة",
+  "askNext": "السؤال التالي",
+  "askPageOf": "{{current}} من {{total}}",
+  "askPrev": "السؤال السابق",
+  "askSkipped": "متخطّى",
+  "askRecommended": "موصى به",
+  "askSelectedCount": "المحدد: {{count}}",
+  "askSomethingElse": "شيء آخر",
+  "submit": "إرسال",
+  "coworkSync": {
+    "journalUnreadableTitle": "بعض محادثات Cowork المستوردة مخفية",
+    "journalUnreadableDescription": "لا يستطيع Jan قراءة سجل الحذف الخاص به، لذلك تبقى المحادثات المستوردة من إصدار أقدم مخفية، بدلًا من المخاطرة باستعادة محادثات حذفتها سابقًا. كما أن حذف أي محادثة Cowork محظور مؤقتًا. لم تُمسّ بياناتك. للاستعادة: أغلق Jan بالكامل أولًا، لأن Jan يعيد كتابة ملف settings.json من الذاكرة أثناء تشغيله وسيتراجع عن تعديلك. ثم أصلِح إدخال 'cowork_deleted_ids' في ملف settings.json أو أزله. إزالته تستعيد كل المحادثات المستوردة، بما فيها تلك التي حذفتها سابقًا.",
+    "missingThreadTitle": "تعذّر حفظ محادثة Cowork",
+    "missingThreadDescription": "المحادثة المخزّنة مفقودة، لذلك لم تعد التغييرات تُحفظ. ما زال بإمكانك قراءتها أو تصديرها أو حذفها.",
+    "writeRefusedTitle": "لا يمكن حفظ محادثة Cowork",
+    "writeRefusedDescription": "لا يستطيع Jan تخزين هذه المحادثة بمعرّفها الحالي، لذلك لا تُحفظ التغييرات. ما زال بإمكانك قراءتها أو تصديرها أو حذفها.",
+    "closeFailedTitle": "تعذّر على Jan حفظ كل شيء، لذلك بقي مفتوحًا",
+    "closeFailedDescription": "ما زالت أحدث تغييراتك في الذاكرة. أغلق النافذة مرة أخرى لإعادة محاولة الحفظ.",
+    "closeForceDescription": "ما زال الحفظ يتعذّر. يمكنك الإغلاق دون حفظ، وسيؤدي ذلك إلى فقدان التغييرات التي تعذّر كتابتها.",
+    "closeAnyway": "إغلاق دون حفظ",
+    "quitFailedDescription": "ما زالت أحدث تغييراتك في الذاكرة. أنهِ البرنامج مرة أخرى لإعادة محاولة الحفظ.",
+    "quitAnyway": "إنهاء دون حفظ"
+  },
+  "messageWrites": {
+    "failedTitle": "تعذّر حفظ بعض الرسائل",
+    "failedDescription": "يواصل Jan المحاولة. إلى أن ينجح الحفظ، لا توجد الرسائل الأخيرة إلا في هذه النافذة.",
+    "retry": "إعادة المحاولة الآن"
+  },
+  "threadRoute": {
+    "notReadyTitle": "هذه المحادثة غير جاهزة بعد",
+    "notReadyDescription": "تعذّر على Jan التحقق مما إذا كانت هذه المحادثة محادثة عادية أم مهمة Cowork. أعد المحاولة؛ وإذا استمرت المشكلة، فأعد تشغيل التطبيق.",
+    "retry": "إعادة المحاولة"
+  },
+  "agentSettings": "الوكيل",
+  "sidebar": {
+    "more": "المزيد",
+    "toggle": "إظهار الشريط الجانبي أو إخفاؤه",
+    "navigation": "التنقل",
+    "navigationDescription": "الانتقال إلى المحادثات والمشاريع والمخرجات والمهارات والإعدادات."
+  },
+  "composer": {
+    "addControls": "إضافة المرفقات وعناصر التحكم",
+    "assistant": "المساعد",
+    "allTools": "كل الأدوات",
+    "samplingParameters": "معاملات أخذ العينات",
+    "openAssistantSettings": "فتح إعدادات المساعد",
+    "samplingSaveFailed": "تعذّر حفظ معاملات أخذ العينات. يرجى المحاولة مرة أخرى.",
+    "context": "السياق: {{tokens}}"
+  },
+  "modelPicker": {
+    "selectModel": "تحديد نموذج",
+    "none": "بدون",
+    "triggerLabel": "تحديد النموذج: {{name}}",
+    "dialogLabel": "اختيار نموذج",
+    "searchLabel": "بحث عن النماذج أو المزوّدين",
+    "searchPlaceholder": "بحث عن النماذج أو المزوّدين...",
+    "listLabel": "النماذج",
+    "noMatches": "لا توجد نماذج مطابقة",
+    "noModels": "لم يُهيَّأ أي نموذج",
+    "optionsLabel": "خيارات النموذج",
+    "reasoning": "التفكير",
+    "reasoningMode": "وضع التفكير",
+    "reasoningEffort": "مستوى التفكير",
+    "thinkingBudget": "ميزانية التفكير",
+    "modelSettings": "إعدادات النموذج",
+    "manageModels": "إدارة النماذج",
+    "effort": {
+      "default": "افتراضي",
+      "auto": "تلقائي",
+      "on": "تشغيل",
+      "off": "إيقاف",
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "مرتفع",
+      "xhigh": "مرتفع جدًا",
+      "unlimited": "غير محدود"
+    }
+  },
+  "homeMode": {
+    "addToProject": "الإضافة إلى مشروع",
+    "newProject": "مشروع جديد",
+    "noProjects": "لا توجد مشاريع بعد",
+    "addFolderAction": "إضافة مجلد"
+  },
+  "conversationScope": {
+    "folderSelectModel": "حدّد نموذجًا يدعم الأدوات قبل إضافة الوصول إلى مجلد.",
+    "folderUnsupported": "لا يستطيع هذا النموذج استخدام الأدوات، لذلك لا يمكن إضافة مجلد. المحادثة العادية ما تزال تعمل.",
+    "removeProject": "إزالة اختيار المشروع",
+    "temporary": "المحادثة المؤقتة لا تحتفظ بالوصول إلى أي مجلد."
+  },
+  "skillDestination": "حفظ المهارات الجديدة في",
+  "skillDestinationFolder": "هذا المجلد",
+  "skillDestinationGlobal": "عام (كل المحادثات)",
+  "overview": {
+    "title": "نظرة عامة على المحادثة",
+    "description": "التقدّم والملفات والمهام التي تعمل في الخلفية لهذه المحادثة.",
+    "resize": "تغيير حجم الشريط الجانبي",
+    "close": "إخفاء نظرة عامة على المحادثة",
+    "progress": "التقدّم",
+    "files": "الملفات",
+    "backgroundTasks": "المهام في الخلفية",
+    "monitorCount_zero": "لا يوجد مراقِبون",
+    "monitorCount_one": "مراقِب واحد",
+    "monitorCount_two": "مراقِبان",
+    "monitorCount_few": "{{count}} مراقِبين",
+    "monitorCount_many": "{{count}} مراقِبًا",
+    "monitorCount_other": "{{count}} مراقِب",
+    "noProgress": "ستظهر الخطوات أثناء عمل Jan.",
+    "noFiles": "ستظهر الملفات هنا."
+  },
+  "artifactsLibraryDescription": "الملفات المُنشأة في جميع محادثاتك، في مكان واحد.",
+  "artifactsLibraryCount_zero": "لا توجد ملفات",
+  "artifactsLibraryCount_one": "ملف واحد",
+  "artifactsLibraryCount_two": "ملفان",
+  "artifactsLibraryCount_few": "{{count}} ملفات",
+  "artifactsLibraryCount_many": "{{count}} ملفًا",
+  "artifactsLibraryCount_other": "{{count}} ملف",
+  "artifactsLibraryFilter": "تصفية حسب نوع الملف",
+  "artifactsLibraryReset": "مسح المرشّحات",
+  "coworkNotice": {
+    "not-imported": {
+      "title": "تعذّر استيراد هذه المهمة",
+      "body": "تعذّر على Jan نقل هذه المهمة من الإصدار السابق، فتوقّف عن المحاولة. لم يُفقد أي شيء، فالنسخة الأصلية ما تزال محفوظة. يمكنك المحاولة مرة أخرى، أو تصديرها إلى ملف."
+    },
+    "id-collision": {
+      "title": "تعذّر استيراد هذه المهمة",
+      "body": "تستخدم محادثة أخرى المعرّف نفسه بالفعل، لذلك تُعرض هذه المهمة للقراءة فقط، ولم تُمسّ المحادثة الأخرى. صدّرها للاحتفاظ بنسخة منها."
+    },
+    "missing-sidecar": {
+      "title": "سجلّ هذه المهمة مفقود",
+      "body": "تعذّر العثور على السجلّ المحفوظ لهذه المهمة، لذلك تُعرض للقراءة فقط. تبقى ملفاتها على القرص كما هي."
+    },
+    "unreadable-sidecar": {
+      "title": "تعذّر قراءة سجلّ هذه المهمة",
+      "body": "السجلّ المحفوظ لهذه المهمة تالف، أو من إصدار أحدث من Jan، لذلك تُعرض للقراءة فقط ولا تُستبدل أبدًا."
+    },
+    "missing-thread": {
+      "title": "أُزيلت هذه المهمة من التخزين",
+      "body": "محادثة هذه المهمة لم تعد موجودة على القرص. المعروض هو النسخة الموجودة في الذاكرة حاليًا، فصدّرها للاحتفاظ بها."
+    },
+    "reason": "السبب: {{reason}}",
+    "retry": "إعادة المحاولة",
+    "retrying": "جارٍ إعادة المحاولة...",
+    "export": "تصدير",
+    "exported": "تم تصدير المهمة",
+    "exportFailed": "تعذّر تصدير المهمة",
+    "imported": "تم استيراد المهمة",
+    "retryFailed": "ما تزال تعذّر استيراد المهمة",
+    "revealFailed": "تعذّر فتح المجلد",
+    "leftOut": {
+      "title": "لم يُنسخ بعض الملفات",
+      "body_zero": "لم يُترك أي عنصر من المجلد القديم لهذه المهمة دون نسخ. المجلد الأصلي باقٍ كما هو.",
+      "body_one": "لم يُنسخ عنصر واحد من المجلد القديم لهذه المهمة (رابط، أو ملف لم يكن لدى Jan إذن بقراءته). المجلد الأصلي باقٍ كما هو.",
+      "body_two": "لم يُنسخ عنصران من المجلد القديم لهذه المهمة (روابط، أو ملفات لم يكن لدى Jan إذن بقراءتها). المجلد الأصلي باقٍ كما هو.",
+      "body_few": "لم تُنسخ {{count}} عناصر من المجلد القديم لهذه المهمة (روابط، أو ملفات لم يكن لدى Jan إذن بقراءتها). المجلد الأصلي باقٍ كما هو.",
+      "body_many": "لم يُنسخ {{count}} عنصرًا من المجلد القديم لهذه المهمة (روابط، أو ملفات لم يكن لدى Jan إذن بقراءتها). المجلد الأصلي باقٍ كما هو.",
+      "body_other": "لم يُنسخ {{count}} عنصر من المجلد القديم لهذه المهمة (روابط، أو ملفات لم يكن لدى Jan إذن بقراءتها). المجلد الأصلي باقٍ كما هو.",
+      "show": "عرض المجلد الأصلي"
+    }
+  },
+  "deleteThreadFailed": "تعذّر حذف المحادثة. قد تعود بعد إعادة التشغيل.",
+  "continueAsTask": {
+    "action": "متابعة كمهمة",
+    "title": "هل تريد متابعة هذه المحادثة كمهمة؟",
+    "description": "يحتفظ Jan بهذه المحادثة ويتابعها كمهمة Cowork. يمكن للمهمة تشغيل الأدوات وكتابة الملفات وتنفيذ الأوامر في مساحة عملها الخاصة دون أن تطلب موافقتك على كل خطوة. لا يمكنك تحويلها مرة أخرى إلى محادثة.",
+    "descriptionFolder": "يحتفظ Jan بهذه المحادثة ويتابعها كمهمة Cowork. يمكن للمهمة تعديل الملفات وتنفيذ الأوامر في {{folder}} دون أن تطلب موافقتك على كل تغيير. لا يمكنك تحويلها مرة أخرى إلى محادثة.",
+    "confirm": "متابعة كمهمة"
+  },
+  "untitledThread": "محادثتك",
+  "runNotification": {
+    "finish": {
+      "title": "أنهى Jan المهمة",
+      "body": "تم الانتهاء من {{name}}."
+    },
+    "error": {
+      "title": "تعذّر تنفيذ مهمة Jan",
+      "body": "توقّفت المهمة {{name}} بسبب خطأ."
+    },
+    "approval": {
+      "title": "يحتاج Jan إلى موافقتك",
+      "body": "المهمة {{name}} تنتظر موافقتك على استدعاء أداة."
+    },
+    "cancel": {
+      "title": "أُلغيت مهمة Jan",
+      "body": "أُلغيت المهمة {{name}}."
+    }
+  }
+}
