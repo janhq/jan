@@ -399,4 +399,36 @@ export const predefinedProviders = [
     ],
     models: [],
   },
+  {
+    active: true,
+    api_key: '',
+    base_url: 'https://llm.trueopen.ai/v1',
+    explore_models_url: 'https://platform.trueopen.ai/pricing',
+    provider: 'trueopen',
+    settings: [
+      {
+        key: 'api-key',
+        title: 'API Key',
+        description:
+          "The TrueOpen.AI API uses API keys for authentication. Visit your [API Keys](https://platform.trueopen.ai/keys) page to retrieve the API key you'll use in your requests.",
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'Insert API Key',
+          value: '',
+          type: 'password',
+          input_actions: ['unobscure', 'copy'],
+        },
+      },
+    ],
+    models: [
+      {
+        id: 'huihui-ai/huihui-qwen3.8-27b-abliterated',
+        name: 'Huihui Qwen3.8 27B Abliterated',
+        version: '1.0',
+        description:
+          'Uncensored abliterated Qwen3.8 27B (FP8) with 128K context, reasoning, and tool calling on bare-metal ZDR GPUs.',
+        capabilities: ['completion', 'tools'],
+      },
+    ],
+  },
 ]

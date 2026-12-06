@@ -159,6 +159,8 @@ export function getProviderLogo(provider: string) {
       return '/images/model-provider/minimax.svg'
     case 'nvidia':
       return '/images/model-provider/nvidia.svg'
+    case 'trueopen':
+      return '/images/model-provider/trueopen.svg'
     default:
       return undefined
   }
@@ -195,6 +197,8 @@ export const getProviderTitle = (
       return 'MiniMax'
     case 'nvidia':
       return 'NVIDIA NIM'
+    case 'trueopen':
+      return 'TrueOpen.AI'
     default:
       return provider.charAt(0).toUpperCase() + provider.slice(1)
   }

@@ -135,6 +135,15 @@ export const providerModels = {
     supportsToolCalls: true,
     supportsN: true,
   },
+  trueopen: {
+    models: ['huihui-ai/huihui-qwen3.8-27b-abliterated'],
+    supportsCompletion: true,
+    supportsStreaming: true,
+    supportsJSON: true,
+    supportsImages: false,
+    supportsToolCalls: true,
+    supportsN: false,
+  },
   'openai-compatible': {
     models: true,
     supportsCompletion: true,

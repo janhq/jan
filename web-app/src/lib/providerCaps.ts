@@ -91,6 +91,11 @@ const MINIMAX: ProviderCaps = {
   maybe: new Set(),
 }
 
+const TRUEOPEN: ProviderCaps = {
+  supported: set('penalties', 'top_k', 'min_p', 'repetition', 'json_schema'),
+  maybe: new Set(),
+}
+
 const LLAMACPP: ProviderCaps = {
   supported: set(
     'penalties',
@@ -159,6 +164,7 @@ const BUILTIN_CAPS: Record<string, ProviderCaps> = {
   huggingface: HUGGINGFACE,
   nvidia: NVIDIA,
   minimax: MINIMAX,
+  trueopen: TRUEOPEN,
   llamacpp: LLAMACPP,
   mlx: MLX,
 }
