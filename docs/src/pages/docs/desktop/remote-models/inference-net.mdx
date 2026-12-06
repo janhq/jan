@@ -1,0 +1,81 @@
+---
+title: Inference.net
+description: Connect Jan to Inference.net using its OpenAI-compatible API endpoint.
+keywords:
+  [
+    Jan,
+    Inference.net,
+    OpenAI-compatible,
+    custom provider,
+    large language models,
+    DeepSeek,
+    Kimi,
+    GLM,
+    API integration,
+  ]
+---
+
+import { Callout, Steps } from 'nextra/components'
+import { Settings, Plus } from 'lucide-react'
+
+# Inference.net
+
+[Inference.net](https://inference.net/) provides an OpenAI-compatible API for open-weights models including DeepSeek, Kimi, GLM, and MiniMax. Because it implements the standard `/v1/chat/completions` and `/v1/models` endpoints, you can connect it directly in Jan as a custom OpenAI-compatible provider.
+
+## Connect Inference.net to Jan
+
+<Steps>
+
+### Step 1: Get Your API Key
+
+1. Sign in at [inference.net](https://inference.net/).
+2. Create and copy an API key from your dashboard.
+
+### Step 2: Add Inference.net as a Custom Provider
+
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers**.
+2. Click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>).
+3. Select **OpenAI-compatible** as the **API format**.
+4. Enter the provider details:
+
+| Field | Value |
+| --- | --- |
+| **Provider name** | `Inference.net` |
+| **Base URL** | `https://api.inference.net/v1` |
+| **API key** | Your Inference.net API key |
+
+5. Click **Create**.
+
+<Callout type="info">
+Include the `/v1` suffix in the Base URL. Jan calls `https://api.inference.net/v1/models` on save to discover available models automatically.
+</Callout>
+
+### Step 3: Select or Add Models
+
+After saving, open the **Inference.net** provider in **Model Providers**. If you want to add a specific model ID manually, click **+** under **Models** and enter an ID from the live [Inference.net model catalog](https://inference.net/models).
+
+Examples of live model IDs:
+
+- `deepseek-v4.1-flash-1017`
+- `moonshotai/kimi-k3.1-pro`
+- `glm-5.3`
+- `minimax-m3.1-flash`
+
+<Callout type="info">
+Jan does not auto-detect per-model capabilities for custom providers. Click the edit icon next to a model in the provider's **Models** list to enable **Tools** if you plan to use MCP servers or function calling.
+</Callout>
+
+### Step 4: Start Chatting
+
+1. Open an existing chat or create a new one.
+2. Pick a model under **Inference.net** in the model selector.
+3. Start chatting.
+
+</Steps>
+
+## Troubleshooting
+
+- **401 Unauthorized**: Verify that your API key is copied completely and has not been revoked in your [Inference.net dashboard](https://inference.net/).
+- **404 Not Found**: Confirm the Base URL is `https://api.inference.net/v1` and **API format** is set to **OpenAI-compatible**.
+- **Model not found**: Check the exact model ID at `https://api.inference.net/v1/models`.
+- **More diagnostics**: Review [Jan's logs](/docs/desktop/troubleshooting#how-to-get-error-logs) or see the [Custom Endpoints guide](/docs/desktop/remote-models/custom-endpoint).
