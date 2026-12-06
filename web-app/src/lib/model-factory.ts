@@ -988,6 +988,7 @@ export class ModelFactory {
       case 'perplexity':
       case 'moonshot':
       case 'minimax':
+      case 'trueopen':
         return this.createOpenAICompatibleModel(modelId, provider)
 
       case 'mistral':
