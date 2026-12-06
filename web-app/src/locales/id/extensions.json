@@ -1,0 +1,200 @@
+{
+  "commands": "Perintah",
+  "categorizedCommand": "{{category}}: {{title}}",
+  "commandFailed": "{{command}} ({{extension}}) gagal",
+  "moreActions": "Tindakan lainnya",
+  "extensionLabel": "Ekstensi: {{extension}}",
+  "statusItemTooltip": "Ekstensi: {{extension}} - {{text}}",
+  "settingSaveFailed": "Tidak dapat menyimpan {{setting}}",
+  "activationFailed": "Gagal memulai: {{error}}",
+  "crashed": {
+    "reason": "Berhenti: {{error}}",
+    "disabled": "Ekstensi ini mogok 3 kali dalam 10 menit dan tetap nonaktif sampai Jan dimulai ulang.",
+    "safeMode": "Ekstensi yang terinstal membuat Jan gagal dimulai, jadi mode aman sekarang aktif.",
+    "safeModeFailed": "Ekstensi yang terinstal membuat Jan gagal dimulai, dan mode aman tidak dapat diaktifkan. Ekstensi tersebut tidak dimuat kali ini."
+  },
+  "state": {
+    "inactive": "Tidak aktif",
+    "activating": "Memulai",
+    "active": "Aktif",
+    "failed": "Gagal",
+    "crashed": "Mogok"
+  },
+  "development": "Pengembangan",
+  "unload": "Lepas muatan",
+  "unloadFailed": "Tidak dapat melepas muatan {{extension}}: {{error}}",
+  "risk": {
+    "low": "Risiko rendah",
+    "medium": "Risiko sedang",
+    "high": "Risiko tinggi"
+  },
+  "devLoad": {
+    "button": "Muat dari folder",
+    "title": "Muat {{name}} dari folder?",
+    "description": "Ekstensi pengembangan ini berjalan sampai Jan dimulai ulang. Ekstensi ini diberi semua yang dimintanya:",
+    "proposals": "API yang diusulkan: {{proposals}}",
+    "confirm": "Muat",
+    "readFailed": "Tidak dapat membaca {{file}}: {{error}}",
+    "invalidJson": "package.json bukan JSON yang valid: {{error}}",
+    "invalidManifest": "Manifes tidak valid: {{errors}}",
+    "invalidBundle": "{{file}} bukan bundel ekstensi yang valid: {{error}}",
+    "alreadyLoaded": "Ekstensi dengan id {{id}} sudah dimuat"
+  },
+  "permissions": {
+    "uiNotify": {
+      "title": "Tampilkan notifikasi",
+      "description": "Menampilkan pesan singkat di aplikasi, diberi label nama ekstensi."
+    },
+    "network": {
+      "title": "Terhubung ke {{host}}",
+      "description": "Mengirim permintaan ke host ini dan membaca balasannya.",
+      "localServers": "Termasuk server di komputer ini pada port mana pun: localhost dan 127.0.0.1 melalui http atau https, alamat lokal lain seperti ::1 hanya melalui https. Server API lokal milik Jan sendiri selalu diblokir.",
+      "localPorts": "Mencakup semua port host ini, melalui http atau https, kecuali server API lokal milik Jan sendiri, yang selalu diblokir."
+    },
+    "providers": {
+      "title": "Tambahkan penyedia model",
+      "description": "Menambahkan penyedia model yang muncul di pemilih model. Balasan ditampilkan tanpa gambar web, sehingga tidak dapat membuat Jan menghubungi server lain."
+    },
+    "tools": {
+      "title": "Tambahkan alat untuk model",
+      "description": "Menambahkan alat yang dapat dipanggil model selama percakapan. Setiap panggilan tetap meminta persetujuan Anda."
+    },
+    "conversationsRead": {
+      "title": "Membaca percakapan Anda",
+      "description": "Membaca utas Anda dan pesan di dalamnya."
+    },
+    "conversationsWrite": {
+      "title": "Mengubah percakapan Anda",
+      "description": "Membuat utas dan menambahkan pesan ke dalamnya. Pesan yang ditambahkannya ditampilkan tanpa gambar web, sehingga tidak dapat membuat Jan menghubungi server lain."
+    },
+    "chatHooks": {
+      "title": "Mengubah pesan sebelum dikirim",
+      "description": "Menulis ulang teks pesan Anda sebelum sampai ke model."
+    }
+  },
+  "cancel": "Batal",
+  "noPermissions": "Ekstensi ini tidak meminta izin apa pun.",
+  "tabs": {
+    "installed": "Terinstal",
+    "catalog": "Katalog"
+  },
+  "sections": {
+    "builtin": "Bawaan",
+    "installed": "Terinstal",
+    "development": "Dimuat untuk pengembangan"
+  },
+  "noneInstalled": "Belum ada ekstensi yang terinstal.",
+  "enable": "Aktifkan {{name}}",
+  "details": {
+    "open": "Detail",
+    "back": "Kembali ke ekstensi",
+    "version": "Versi {{version}}",
+    "rollback": "Kembalikan ke {{version}}",
+    "permissions": "Izin yang diberikan",
+    "revoke": "Cabut",
+    "settings": "Pengaturan",
+    "uninstall": "Hapus instalan",
+    "uninstallTitle": "Hapus instalan {{name}}?",
+    "uninstallDescription": "File-filenya dihapus dari komputer ini. Tindakan ini tidak dapat dibatalkan.",
+    "builtinFixed": "Ekstensi bawaan adalah bagian dari Jan dan tidak dapat dinonaktifkan atau dihapus.",
+    "notFound": "Ekstensi ini tidak terinstal."
+  },
+  "origin": {
+    "unverified": "Belum diverifikasi",
+    "unverifiedHint": "File ini tidak berasal dari indeks yang Anda tambahkan. Instal hanya jika Anda memercayai orang yang memberikannya.",
+    "sha512": "SHA-512: {{hash}}",
+    "trustAuthor": "Saya memercayai pembuat file ini",
+    "fromSource": "Dari {{source}}",
+    "integrityChecked": "Integritas diperiksa",
+    "integrityCheckedUnsigned": "Integritas diperiksa (sumber tanpa tanda tangan)",
+    "verifiedBy": "Diverifikasi oleh {{source}}",
+    "unsignedSource": "Sumber tanpa tanda tangan",
+    "unsignedSourceHint": "Indeks ini tidak memiliki kunci tanda tangan yang disematkan, jadi tidak ada yang membuktikan siapa yang menerbitkan daftar ini. Instal hanya jika Anda memercayai indeks tersebut.",
+    "trustSource": "Saya memercayai pembuat dan indeks ini"
+  },
+  "install": {
+    "fromFile": "Instal dari file...",
+    "bundleFilter": "Bundel ekstensi",
+    "title": "Instal {{name}}?",
+    "description": "Versi {{version}} oleh {{publisher}}. Ekstensi ini akan diberi izin berikut:",
+    "confirm": "Instal",
+    "done": "{{name}} {{version}} terinstal"
+  },
+  "update": {
+    "title": "Perbarui {{name}} ke {{version}}?",
+    "description": "Anda memiliki versi {{version}}. Izin yang sudah Anda berikan tetap berlaku.",
+    "confirm": "Perbarui",
+    "added": "Izin baru",
+    "removed": "Tidak lagi diperlukan",
+    "nothingAdded": "Pembaruan ini tidak meminta izin baru."
+  },
+  "sourceChange": {
+    "indexWasIndex": "Pembaruan ini berasal dari {{next}}, tetapi {{name}} diinstal dari {{previous}}.",
+    "indexWasFile": "Pembaruan ini berasal dari {{next}}, tetapi {{name}} diinstal dari file {{file}}.",
+    "fileWasIndex": "Pembaruan ini adalah file dari disk, tetapi {{name}} diinstal dari {{previous}}.",
+    "unsigned": "{{name}} diverifikasi dengan kunci tanda tangan {{previous}}, tetapi pembaruan ini tidak ditandatangani."
+  },
+  "safeMode": {
+    "title": "Mode aman",
+    "description": "Mulai Jan tanpa memuat ekstensi yang terinstal. Ekstensi bawaan tetap berjalan.",
+    "banner": "Mode aman aktif. Ekstensi yang terinstal tidak dimuat.",
+    "turnOff": "Matikan mode aman"
+  },
+  "sources": {
+    "title": "Sumber indeks",
+    "description": "Indeks berisi daftar ekstensi yang dapat Anda instal. Tambahkan hanya indeks yang Anda percayai.",
+    "none": "Belum ada sumber. Tambahkan URL indeks untuk menelusuri ekstensinya.",
+    "url": "URL indeks",
+    "name": "Nama",
+    "publicKey": "Kunci publik (opsional)",
+    "add": "Tambah sumber",
+    "remove": "Hapus {{name}}",
+    "removeKeyed": {
+      "title": "Hapus {{name}} beserta kunci tanda tangannya?",
+      "description": "Kunci yang disematkan ikut dilupakan. Jika Anda menambahkan indeks ini lagi tanpa kunci, daftarnya tidak lagi diperiksa tanda tangannya. Ekstensi yang terinstal tetap terinstal. Kunci yang disematkan:",
+      "confirm": "Hapus sumber"
+    },
+    "removedPin": {
+      "warning": "Indeks ini memiliki kunci tanda tangan yang disematkan saat Anda menghapusnya. Tanpa kunci, daftarnya tidak bertanda tangan. Tambahkan lagi beserta kuncinya, atau tekan Tambah sumber lagi untuk melanjutkan tanpa kunci.",
+      "key": "Kunci yang sebelumnya disematkan:"
+    },
+    "notice": {
+      "dropped": "Beberapa sumber tersimpan gagal dalam pemeriksaan dan telah dihapus: {{sources}}. File sebelumnya disimpan di {{path}}.",
+      "unreadable": "Sumber tersimpan tidak dapat dibaca, jadi tidak ada yang ditampilkan. File sebelumnya disimpan di {{path}}."
+    },
+    "keyPinned": "Kunci tanda tangan disematkan",
+    "unsignedHint": "Tidak ada kunci tanda tangan yang disematkan: instalasi dari indeks ini memerlukan kepercayaan eksplisit dari Anda.",
+    "rotate": {
+      "offer": "Indeks ini mengumumkan kunci tanda tangan baru.",
+      "review": "Tinjau kunci baru",
+      "title": "Ganti kunci tanda tangan {{name}}?",
+      "description": "Indeks ini, yang ditandatangani dengan kunci yang Anda sematkan, menyebutkan kunci baru yang akan dipakai untuk menandatanganinya berikutnya. Setelah Anda menerima, hanya indeks yang ditandatangani dengan kunci baru yang dipercaya. Terima hanya jika Anda memang mengharapkan perubahan ini.",
+      "current": "Kunci yang disematkan",
+      "next": "Kunci baru",
+      "confirm": "Sematkan kunci baru"
+    },
+    "errors": {
+      "invalidUrl": "Masukkan URL yang valid.",
+      "notHttps": "Hanya URL https yang diizinkan.",
+      "credentials": "URL tidak boleh berisi nama pengguna atau kata sandi.",
+      "required": "Masukkan nama.",
+      "invalidKey": "Masukkan kunci publik ed25519 dalam format base64."
+    }
+  },
+  "catalog": {
+    "loading": "Memuat katalog...",
+    "empty": "Indeks ini tidak berisi ekstensi apa pun.",
+    "by": "oleh {{publisher}}",
+    "install": "Instal",
+    "update": "Perbarui ke {{version}}",
+    "installed": "Terinstal",
+    "provenance": "Asal-usul dilaporkan oleh sumber"
+  },
+  "errors": {
+    "list": "Tidak dapat membaca ekstensi yang terinstal: {{error}}",
+    "stage": "Tidak dapat membuka ekstensi: {{error}}",
+    "install": "Tidak dapat menginstal {{name}}: {{error}}",
+    "change": "Perubahan gagal: {{error}}",
+    "catalog": "Tidak dapat memuat {{source}}: {{error}}"
+  }
+}
