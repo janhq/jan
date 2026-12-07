@@ -1107,8 +1107,6 @@ pub(crate) async fn execute_mcp_tool_calls(
             settings.tool_output_cap(None),
         )
     };
-    let servers = mcp_servers.lock().await;
-
     let mut results = Vec::with_capacity(tool_calls.len());
 
     for tc in tool_calls {
@@ -1148,23 +1146,28 @@ pub(crate) async fn execute_mcp_tool_calls(
             continue;
         };
 
-        // The servers lock is held across this check and the call, and every
-        // replacement takes it, so the connection checked is the one called.
-        let Some(service) = servers.get(&route.server) else {
-            results.push((
-                tool_call_id,
-                format!("ERROR: MCP server '{}' is not running", route.server),
-            ));
-            continue;
+        // The generation is checked and the connection's handle taken under
+        // the servers lock, which every replacement takes, so the connection
+        // checked is the one called. The lock is released before the call: a
+        // slow tool must not hold up every other MCP operation in the app.
+        let peer = {
+            let servers = mcp_servers.lock().await;
+            let Some(service) = servers.get(&route.server) else {
+                results.push((
+                    tool_call_id,
+                    format!("ERROR: MCP server '{}' is not running", route.server),
+                ));
+                continue;
+            };
+            if let Err(e) = identity::check_generation(&route.server, route.generation) {
+                results.push((tool_call_id, format!("ERROR: {e}")));
+                continue;
+            }
+            service.peer().clone()
         };
-        if let Err(e) = identity::check_generation(&route.server, route.generation) {
-            results.push((tool_call_id, format!("ERROR: {e}")));
-            continue;
-        }
 
-        let tool_call = service.call_tool(
-            CallToolRequestParams::new(tool_name.clone()).with_arguments(args_map),
-        );
+        let tool_call =
+            peer.call_tool(CallToolRequestParams::new(tool_name.clone()).with_arguments(args_map));
 
         let result = match tokio::time::timeout(timeout_duration, tool_call).await {
             Ok(call_result) => call_result.map_err(|e| e.to_string()),

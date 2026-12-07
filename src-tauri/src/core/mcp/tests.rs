@@ -1175,3 +1175,139 @@ async fn an_unreachable_server_reports_a_disconnect() {
     let result = route_call(&servers, "search", None, None).await;
     assert!(result.unwrap_err().starts_with("disconnected"));
 }
+
+/// A tool call holds the servers lock only while it finds its server, not
+/// while the tool runs: until it returns, the rest of the app (another call,
+/// the tool list, deactivating this very server) needs that lock too.
+#[tokio::test]
+async fn a_running_tool_call_does_not_hold_the_servers_lock() {
+    use super::commands::call_tool;
+    use super::progress::JanClientHandler;
+    use rmcp::model::{
+        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
+        PaginatedRequestParams, ServerCapabilities, ServerInfo, Tool,
+    };
+    use rmcp::service::RequestContext;
+    use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
+    use std::time::Duration;
+    use tauri_plugin_agent_tools::consent::{self, ConsentAnswer, ConsentRequest, ToolOrigin};
+    use tokio::sync::Notify;
+
+    #[derive(Clone)]
+    struct SlowServer {
+        started: Arc<Notify>,
+        release: Arc<Notify>,
+    }
+    impl ServerHandler for SlowServer {
+        fn get_info(&self) -> ServerInfo {
+            ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
+        }
+        async fn list_tools(
+            &self,
+            _request: Option<PaginatedRequestParams>,
+            _context: RequestContext<RoleServer>,
+        ) -> Result<ListToolsResult, ErrorData> {
+            let mut schema = serde_json::Map::new();
+            schema.insert("type".into(), serde_json::json!("object"));
+            Ok(ListToolsResult::with_all_items(vec![Tool::new(
+                "slow",
+                "returns when released",
+                schema,
+            )]))
+        }
+        async fn call_tool(
+            &self,
+            _request: CallToolRequestParams,
+            _context: RequestContext<RoleServer>,
+        ) -> Result<CallToolResponse, ErrorData> {
+            self.started.notify_one();
+            self.release.notified().await;
+            Ok(CallToolResult::success(vec![ContentBlock::text("done")]).into())
+        }
+    }
+
+    let started = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    let (server_io, client_io) = tokio::io::duplex(64 * 1024);
+    let server = SlowServer {
+        started: started.clone(),
+        release: release.clone(),
+    };
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+
+    let app = mock_app();
+    let client = JanClientHandler::new(
+        jan_client_info(),
+        "slow-server".into(),
+        app.handle().clone(),
+    )
+    .serve(client_io)
+    .await
+    .expect("client initializes");
+    let settings = crate::core::mcp::models::McpSettings {
+        tool_call_timeout_seconds: 60,
+        ..Default::default()
+    };
+    app.manage(AppState {
+        mcp_servers: Arc::new(Mutex::new(HashMap::from([(
+            "slow-server".to_string(),
+            client,
+        )]))),
+        mcp_settings: Arc::new(Mutex::new(settings)),
+        ..Default::default()
+    });
+
+    let request = ConsentRequest {
+        thread_id: "lock-test-thread".into(),
+        call_id: "lock-test-call".into(),
+        tool: "slow".into(),
+        server: Some("slow-server".into()),
+        origin: ToolOrigin::Mcp,
+        strict: true,
+    };
+    consent::store().request(request).expect("asks");
+    assert!(consent::store().answer("lock-test-call", ConsentAnswer::AllowOnce));
+
+    let state = app.state::<AppState>();
+    let call = call_tool(
+        app.state::<AppState>(),
+        "slow".into(),
+        Some("slow-server".into()),
+        None,
+        None,
+        Some("lock-test-thread".into()),
+        Some("lock-test-call".into()),
+        None,
+        None,
+    );
+    tokio::pin!(call);
+
+    let lock_free_while_running = async {
+        started.notified().await;
+        tokio::time::timeout(Duration::from_secs(3), state.mcp_servers.lock())
+            .await
+            .is_ok()
+    };
+    let lock_free = tokio::select! {
+        free = lock_free_while_running => free,
+        result = &mut call => panic!("the call returned before its tool did: {result:?}"),
+    };
+    assert!(
+        lock_free,
+        "the servers lock stayed held for as long as the tool ran"
+    );
+
+    release.notify_one();
+    let result = tokio::time::timeout(Duration::from_secs(10), call)
+        .await
+        .expect("the call returns once the tool does")
+        .expect("the call succeeds");
+    assert_eq!(
+        result.content[0].as_text().map(|t| t.text.as_str()),
+        Some("done")
+    );
+}
