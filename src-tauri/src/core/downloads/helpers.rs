@@ -438,6 +438,16 @@ pub async fn _download_files_internal(
     // save file under Jan data folder
     let jan_data_folder = get_jan_data_folder_path(app.clone());
 
+    // The files of one task succeed or fail together, so the first failure
+    // stops the rest. A child of `cancel_token`, so the user's own pause or
+    // cancel still reaches every file, while stopping siblings after a failure
+    // does not look like a cancel to `download_files`: their partial `.tmp`
+    // files are kept for the retry to resume. Without this, the remaining
+    // files kept downloading as detached tasks after the error was returned,
+    // with no cancel token left to stop them, and a retry appended to the same
+    // `.tmp` files they were still writing.
+    let abort_token = cancel_token.child_token();
+
     // Collect download tasks for parallel execution
     let mut download_tasks = Vec::new();
 
@@ -454,7 +464,7 @@ pub async fn _download_files_internal(
         let ctx = DownloadCtx {
             header_map: header_map.clone(),
             resume,
-            cancel_token: cancel_token.clone(),
+            cancel_token: abort_token.clone(),
             evt_name: evt_name.clone(),
             progress_tracker: progress_tracker.clone(),
         };
@@ -471,32 +481,30 @@ pub async fn _download_files_internal(
         download_tasks.push(task);
     }
 
-    // Wait for all downloads to complete
-    let mut validation_tasks = Vec::new();
-    for (task, item) in download_tasks.into_iter().zip(items.iter()) {
-        let result = task.await.map_err(|e| format!("Task join error: {e}"))?;
+    // Wait for all downloads to complete, in completion order so a failure is
+    // seen as soon as it happens rather than after every file listed before it
+    // has finished. Every task is awaited even after a failure, so none is
+    // still writing when this returns.
+    let downloaded_paths = join_all_or_abort(download_tasks, &abort_token).await?;
 
-        match result {
-            Ok(downloaded_path) => {
-                // Spawn validation task in parallel
-                let item_clone = item.clone();
-                let app_clone = app.clone();
-                let path_clone = downloaded_path.clone();
-                let cancel_token_clone = cancel_token.clone();
-                let validation_task = tokio::spawn(async move {
-                    validate_downloaded_file(
-                        &item_clone,
-                        &path_clone,
-                        &app_clone,
-                        &cancel_token_clone,
-                        false,
-                    )
-                    .await
-                });
-                validation_tasks.push((validation_task, downloaded_path, item.clone()));
-            }
-            Err(e) => return Err(e),
-        }
+    let mut validation_tasks = Vec::new();
+    for (downloaded_path, item) in downloaded_paths.into_iter().zip(items.iter()) {
+        // Spawn validation task in parallel
+        let item_clone = item.clone();
+        let app_clone = app.clone();
+        let path_clone = downloaded_path.clone();
+        let cancel_token_clone = abort_token.clone();
+        let validation_task = tokio::spawn(async move {
+            validate_downloaded_file(
+                &item_clone,
+                &path_clone,
+                &app_clone,
+                &cancel_token_clone,
+                false,
+            )
+            .await
+        });
+        validation_tasks.push((validation_task, downloaded_path, item.clone()));
     }
 
     let model_id = items
@@ -530,13 +538,22 @@ pub async fn _download_files_internal(
         log::info!("Starting validation for model: {model_id}");
     }
 
-    // Wait for all validations to complete
+    // Wait for all validations to complete. A failed one stops the hashing of
+    // the rest instead of leaving it running after the error is returned.
+    let mut first_validation_error: Option<String> = None;
     for (validation_task, save_path, _item) in validation_tasks {
         let validation_result = validation_task
             .await
-            .map_err(|e| format!("Validation task join error: {e}"))?;
+            .map_err(|e| format!("Validation task join error: {e}"))
+            .and_then(|result| result);
 
         if let Err(validation_error) = validation_result {
+            if first_validation_error.is_some() {
+                // A sibling stopped by the failure below; that file is fine.
+                continue;
+            }
+            abort_token.cancel();
+
             // Clean up the file if validation fails
             let _ = tokio::fs::remove_file(&save_path).await;
 
@@ -545,8 +562,11 @@ pub async fn _download_files_internal(
                 let _ = tokio::fs::remove_dir(parent).await;
             }
 
-            return Err(validation_error);
+            first_validation_error = Some(validation_error);
         }
+    }
+    if let Some(validation_error) = first_validation_error {
+        return Err(validation_error);
     }
 
     // Emit final progress
@@ -556,6 +576,46 @@ pub async fn _download_files_internal(
         log::warn!("Failed to emit final {evt_name} progress: {e}");
     }
     Ok(())
+}
+
+/// Awaits every download task and returns their paths in task order, or the
+/// first error.
+///
+/// Tasks are taken in completion order. On the first failure `abort_token` is
+/// cancelled, which stops the others at their next chunk, and they are still
+/// awaited: dropping a `JoinHandle` does not stop its task, so returning early
+/// would leave them downloading in the background.
+async fn join_all_or_abort(
+    tasks: Vec<tokio::task::JoinHandle<Result<std::path::PathBuf, String>>>,
+    abort_token: &CancellationToken,
+) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut paths: Vec<Option<std::path::PathBuf>> = vec![None; tasks.len()];
+    let mut pending: futures_util::stream::FuturesUnordered<_> = tasks
+        .into_iter()
+        .enumerate()
+        .map(|(index, task)| async move { (index, task.await) })
+        .collect();
+
+    let mut first_error: Option<String> = None;
+    while let Some((index, joined)) = pending.next().await {
+        let result = joined
+            .map_err(|e| format!("Task join error: {e}"))
+            .and_then(|result| result);
+        match result {
+            Ok(path) => paths[index] = Some(path),
+            Err(e) => {
+                if first_error.is_none() {
+                    abort_token.cancel();
+                    first_error = Some(e);
+                }
+            }
+        }
+    }
+
+    match first_error {
+        Some(e) => Err(e),
+        None => Ok(paths.into_iter().flatten().collect()),
+    }
 }
 
 /// Downloads a single file without blocking other downloads
@@ -686,14 +746,25 @@ async fn download_single_file(
     let mut total_transferred = initial_progress;
 
     // write chunk to file
-    while let Some(chunk) = stream.next().await {
-        if cancel_token.is_cancelled() {
-            // Keep the partial .tmp on disk so the download can be resumed;
-            // a true cancel deletes it in the download_files command.
-            writer.flush().await.ok();
-            log::info!("Download cancelled: {}", item.url);
-            return Err("Download cancelled".to_string());
-        }
+    loop {
+        // Wait on the token as well as the stream: checking it only when a
+        // chunk arrives leaves a stalled connection unstoppable.
+        let next = tokio::select! {
+            biased;
+            _ = cancel_token.cancelled() => None,
+            next = stream.next() => Some(next),
+        };
+        let chunk = match next {
+            Some(Some(chunk)) if !cancel_token.is_cancelled() => chunk,
+            Some(None) => break,
+            _ => {
+                // Keep the partial .tmp on disk so the download can be resumed;
+                // a true cancel deletes it in the download_files command.
+                writer.flush().await.ok();
+                log::info!("Download cancelled: {}", item.url);
+                return Err("Download cancelled".to_string());
+            }
+        };
 
         let chunk = chunk.map_err(|e| err_chain_to_string(&e))?;
         writer.write_all(&chunk).await.map_err(err_to_string)?;
