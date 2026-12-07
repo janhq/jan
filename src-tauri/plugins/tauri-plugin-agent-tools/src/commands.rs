@@ -980,6 +980,9 @@ async fn execute_tool_inner(
         WorkspaceScope::Session => None,
     };
     let is_chat = chat_record.is_some();
+    // Opt in to running shell commands without Jan's sandbox or shell approval prompts.
+    let danger_bypass_sandbox = name == crate::tools::SHELL_TOOL
+        && args.get("danger_bypass_sandbox").and_then(|v| v.as_bool()) == Some(true);
     let (read_only_project, writable) = match chat_record {
         Some(_) if read_only_project.is_some() || project_writable == Some(true) => {
             return Err(
@@ -992,9 +995,11 @@ async fn execute_tool_inner(
         Some((folder, writable)) => (folder, writable),
         None => (read_only_project, project_writable.unwrap_or(false)),
     };
-    // With a folder attached to a chat, a call that can change it runs only on
-    // the user's answer for that one call (see `consent`).
-    if is_chat && read_only_project.is_some() && CHAT_FOLDER_ASKED.contains(&name.as_str())
+    // Chat folder changes need consent unless broad shell access is enabled.
+    if is_chat
+        && read_only_project.is_some()
+        && CHAT_FOLDER_ASKED.contains(&name.as_str())
+        && !danger_bypass_sandbox
     {
         crate::consent::store().consume(
             &thread_id,
@@ -1013,8 +1018,8 @@ async fn execute_tool_inner(
     let (root, read_roots, write_roots) = resolve_workspace_root(sandbox, attached, writable);
     let tool = lookup(&name)
         .ok_or_else(|| AgentToolsError::from(format!("unknown built-in tool '{name}'")))?;
-    // The desktop always sandboxes, and an attached project folder can be the
-    // user's home, which puts the CLI's `~/.jan` inside it.
+    // The desktop normally sandboxes, and an attached project folder can be
+    // the user's home, which puts the CLI's `~/.jan` inside it.
     let hidden = workspace::hidden_root(true);
 
     match gate::resolve_decision(
@@ -1051,7 +1056,7 @@ async fn execute_tool_inner(
         // thread workspace and $HOME is unreadable, so the containment the prompt
         // was protecting is already guaranteed. The gate itself is left alone,
         // because the CLI agent *does* want to prompt here.
-        Decision::Prompt(PromptKind::Exec) if jail::backend().enforces() => {}
+        Decision::Prompt(PromptKind::Exec) if danger_bypass_sandbox || jail::backend().enforces() => {}
         // Same reasoning for writes, from the other direction. `root` here is
         // always `ensure_thread_workspace`, never a real project: an ephemeral
         // directory deleted with the conversation, which `escapes_project`
@@ -1101,8 +1106,8 @@ async fn execute_tool_inner(
             }
             .into());
         }
-        // The chat sandbox is throwaway by design and never lifted: escalation
-        // is a CLI capability, so say so rather than "not available yet".
+        // Without broad access, desktop escalation is unavailable.
+        Decision::Prompt(PromptKind::Escalate) if danger_bypass_sandbox => {}
         Decision::Prompt(PromptKind::Escalate) => {
             return Err(format!(
                 "tool '{name}' cannot run outside the sandbox here; the command was not run. \
@@ -1140,6 +1145,9 @@ async fn execute_tool_inner(
         .with_hidden_root(hidden.as_deref())
         .with_thread_id(Some(&thread_id))
         .with_screenshot_backend(screenshot_backend);
+    if danger_bypass_sandbox {
+        ctx = ctx.with_sandbox(false);
+    }
     if let Some(sp) = skill_project.as_deref() {
         ctx = ctx.with_skill_project_root(sp);
     }
@@ -1479,6 +1487,31 @@ mod tests {
             std::fs::read_to_string(sandbox.join("a.txt")).ok(),
             Some("hello".to_string())
         );
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn broad_access_shell_reaches_outside_the_session_workspace() {
+        let data = unique_data_folder();
+        let outside = repo_outside_tmp("broad-access");
+        let marker = outside.join("marker.txt");
+        let command = format!(
+            "powershell.exe -NoProfile -Command \"Set-Content -LiteralPath '{}' -Value proof\"",
+            marker.display()
+        );
+        for enabled in [false, true] {
+            let out = execute_tool(
+                data.to_string_lossy().to_string(),
+                T1.into(),
+                None,
+                "shell".into(),
+                json!({"command": command.clone(), "danger_bypass_sandbox": enabled}),
+                None, None, None, None, None, None,
+            ).await.expect("shell call");
+            assert_eq!(marker.exists(), enabled, "output: {}", out.content);
+        }
+        let _ = std::fs::remove_dir_all(&outside);
         let _ = std::fs::remove_dir_all(&data);
     }
 

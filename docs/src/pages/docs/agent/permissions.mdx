@@ -134,8 +134,12 @@ Whether it is on depends on the surface:
 
 | Surface | Sandbox | Can it be changed? |
 | --- | --- | --- |
-| Desktop chat agent | Always on | No. If no sandbox can be established, `shell` is withheld rather than run unconfined |
+| Desktop chat agent | On by default | Yes, in Settings → General → Advanced |
 | `jan` CLI and console | **Off by default** | Yes, see below |
+
+**Bypass Shell Sandbox** (`danger_bypass_sandbox`) is off by default. Enable it in **Settings → General → Advanced** to make Bypass available and select it for new chats, projects, and Cowork sessions. Existing choices do not change; existing unset or null choices remain sandboxed. You can choose Default before sending the first message. Temporary chats stay sandboxed. An active project's saved choice governs its chats and tasks. When bypass is active, shell commands run with your account's access and skip Jan's shell approval prompts. This can expose files and network shares outside the workspace. Other Jan tools keep their permission checks. Operating system and account permissions still apply, including UAC on Windows. With the toggle off, Jan withholds the shell tool if it cannot establish a sandbox.
+
+**+ → Permissions** globally shows or hides the Permissions button in the chat composer. The button is visible by default unless you explicitly hide it. The button appears next to **+**. When **Bypass Shell Sandbox** is off in **Settings → General → Advanced**, selecting the unavailable bypass choice explains why without changing the mode. Hover over it for a description of the current mode. The dropdown lists **Default (sandboxed)** and **Bypass**. You can choose a mode in a new standalone chat before sending the first message, or change it in an existing standalone chat or project. A project’s choice takes precedence over any standalone-chat choice. Turning bypass off globally keeps every project and chat sandboxed without erasing its saved choice.
 
 The CLI runs unconfined because it is a coding agent in your own project, started from your own
 terminal - the same trust `make`, `git push`, or any other tool you run there already has - and

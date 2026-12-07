@@ -6,6 +6,7 @@ vi.mock('ulidx', () => ({
 
 import { DefaultProjectsService } from '../default'
 
+
 const STORAGE_KEY = 'thread-management'
 
 beforeEach(() => {
@@ -46,6 +47,21 @@ describe('DefaultProjectsService', () => {
     expect(p.assistantId).toBe('assistant-1')
     const stored = await svc.getProjects()
     expect(stored).toHaveLength(1)
+  })
+
+  it('creates projects with default sandboxing and preserves an explicit project choice', async () => {
+    const svc = new DefaultProjectsService()
+    const project = await svc.addProject('Trusted')
+    expect(project.danger_bypass_sandbox).toBe(false)
+    await svc.updateProjectBypass(project.id, true)
+    await svc.updateProject(project.id, 'Renamed')
+    expect((await svc.getProjectById(project.id))?.danger_bypass_sandbox).toBe(true)
+  })
+
+  it('persists Bypass as the initial mode when requested', async () => {
+    const svc = new DefaultProjectsService()
+    const project = await svc.addProject('Trusted', undefined, true)
+    expect((await svc.getProjectById(project.id))?.danger_bypass_sandbox).toBe(true)
   })
 
   it('updateProject updates name and assistantId', async () => {

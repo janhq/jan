@@ -1154,7 +1154,8 @@ function ThreadDetail() {
                     undefined,
                     undefined,
                     undefined,
-                    toolCall.toolCallId
+                    toolCall.toolCallId,
+                    threadRef.current?.metadata?.project?.id
                   )
                   // The diff is display-only, so it goes to the runtime store
                   // rather than into `result`: anything in `result` reaches the

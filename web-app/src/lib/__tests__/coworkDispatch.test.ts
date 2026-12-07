@@ -55,7 +55,9 @@ describe('dispatchCoworkTool', () => {
       'thread',
       true,
       true,
-      null
+      null,
+      undefined,
+      undefined
     )
   })
 
@@ -71,7 +73,9 @@ describe('dispatchCoworkTool', () => {
       'thread',
       true,
       true,
-      null
+      null,
+      undefined,
+      undefined
     )
     coworkConfig.networkEnabled = false
     try {
@@ -84,7 +88,9 @@ describe('dispatchCoworkTool', () => {
         'thread',
         false,
         true,
-        null
+        null,
+        undefined,
+        undefined
       )
     } finally {
       coworkConfig.networkEnabled = true
@@ -158,7 +164,9 @@ describe('dispatchCoworkTool', () => {
       'thread',
       true,
       true,
-      '/repo'
+      '/repo',
+      undefined,
+      undefined
     )
   })
 

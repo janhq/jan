@@ -13,6 +13,12 @@ type CoworkConfigState = {
    */
   networkEnabled: boolean
   setNetworkEnabled: (value: boolean) => void
+  dangerBypassSandbox: boolean
+  setDangerBypassSandbox: (value: boolean) => void
+  permission_bar_dialog: boolean
+  setPermissionBarDialog: (value: boolean) => void
+  chatBypassSandbox: Record<string, boolean | null>
+  setChatBypassSandbox: (threadId: string, value: boolean | null) => void
 }
 
 export const useCoworkConfig = create<CoworkConfigState>()(
@@ -20,11 +26,28 @@ export const useCoworkConfig = create<CoworkConfigState>()(
     (set) => ({
       networkEnabled: true,
       setNetworkEnabled: (networkEnabled) => set({ networkEnabled }),
+      dangerBypassSandbox: false,
+      setDangerBypassSandbox: (dangerBypassSandbox) => set({ dangerBypassSandbox }),
+      permission_bar_dialog: true,
+      setPermissionBarDialog: (permission_bar_dialog) => set({ permission_bar_dialog }),
+      chatBypassSandbox: {},
+      setChatBypassSandbox: (threadId, value) =>
+        set((state) => ({
+          chatBypassSandbox: { ...state.chatBypassSandbox, [threadId]: value },
+        })),
     }),
     {
       name: localStorageKey.settingCowork,
       storage: createJSONStorage(() => backendStorage),
       skipHydration: true,
+      merge: (persistedState, currentState) => {
+        const saved = persistedState as Partial<CoworkConfigState> | undefined
+        return {
+          ...currentState,
+          ...saved,
+          permission_bar_dialog: saved?.permission_bar_dialog ?? true,
+        }
+      },
     }
   )
 )

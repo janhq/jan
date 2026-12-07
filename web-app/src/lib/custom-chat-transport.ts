@@ -31,6 +31,8 @@ import { useMCPServers } from '@/hooks/useMCPServers'
 import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
 import { CHAT_FOLDER_TOOL_NAMES, chatFolderOf } from '@/lib/chatFolder'
 import { useChatShell } from '@/hooks/useChatShell'
+import { useCoworkConfig } from '@/hooks/useCoworkConfig'
+import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import {
   WEB_SEARCH_DESCRIPTION,
   WEB_SEARCH_INPUT_SCHEMA,
@@ -42,7 +44,6 @@ import {
   getAgentToolSchemas,
   memoryDigestNow,
   refreshMemoryDigest,
-  sandboxEnforces,
 } from '@/lib/agentTools'
 import { routeRefusedToolCalls } from '@/lib/disabledToolCalls'
 import { useAppState, type ModelLoadProgress } from '@/hooks/useAppState'
@@ -911,6 +912,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   private routerModel: LanguageModel | null = null
   private routerModelKey = ''
   protected tools: Record<string, Tool> = {}
+  private chatShellOffered = false
   // Smart tool routing selects tools from the latest user message, which would
   // change the tool set (and thus the cached prompt prefix) every turn. Freeze
   // the routed set for the thread's lifetime so the prefix stays stable;
@@ -1073,18 +1075,45 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    * undefined so we don't send a useless system turn that some chat templates
    * still wrap into special tokens.
    */
-  protected buildSystemPrompt(messages: UIMessage[]): string | undefined {
+  protected buildSystemPrompt(
+    messages: UIMessage[],
+    shellMode?: 'default' | 'bypass'
+  ): string | undefined {
     const raw =
       [
         this.systemMessage,
         this.buildMemorySystemInstruction(),
         this.buildFilesSystemInstruction(messages),
         this.buildWebSearchSystemInstruction(),
-        this.buildAgentToolsSystemInstruction(),
+        this.buildAgentToolsSystemInstruction(shellMode),
       ]
         .filter((s) => typeof s === 'string' && s.trim().length > 0)
         .join('\n\n') || undefined
     return typeof raw === 'string' && raw.trim().length > 0 ? raw : undefined
+  }
+
+  /** Resolve the active mode for a Shell that was registered for this request. */
+  private async shellBypassForPrompt(): Promise<boolean> {
+    const threadId = this.threadId
+    if (
+      !threadId ||
+      threadId === TEMPORARY_CHAT_ID ||
+      this.streamRoutesToCowork
+    ) {
+      return false
+    }
+    const { dangerBypassSandbox, chatBypassSandbox } = useCoworkConfig.getState()
+    if (!dangerBypassSandbox) return false
+    const projectId = useThreads.getState().threads[threadId]?.metadata?.project?.id
+    if (!projectId) return chatBypassSandbox[threadId] === true
+    try {
+      const project = await useServiceStore.getState().serviceHub
+        ?.projects()
+        .getProjectById(projectId)
+      return project?.danger_bypass_sandbox === true
+    } catch {
+      return false
+    }
   }
 
   /**
@@ -1114,10 +1143,12 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     await refreshMemoryDigest()
     if (!this.serviceHub) {
       this.tools = {}
+      this.chatShellOffered = false
       return
     }
 
     const toolsRecord: Record<string, Tool> = {}
+    let chatShellOffered = false
 
     // Tool availability is global (shared across all chats).
     const disabledToolKeys = useToolAvailable.getState().getDisabledTools()
@@ -1306,6 +1337,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
             description: schema.function.description,
             inputSchema: jsonSchema(schema.function.parameters),
           } as Tool
+          if (name === 'shell') chatShellOffered = true
         }
       } catch (error) {
         console.warn('Failed to load agent tools:', error)
@@ -1313,6 +1345,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     }
 
     this.tools = toolsRecord
+    this.chatShellOffered = chatShellOffered
   }
 
   private async resolveRouterModel(settings: {
@@ -1591,6 +1624,19 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
     await this.refreshTools(options.abortSignal, turnModelSelection)
 
+    // Keep the offer and the prompt on the same per-request snapshot, even
+    // if a UI refresh replaces the tool record while we prepare the messages.
+    const modelSupportsTools =
+      selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
+    const tools =
+      modelSupportsTools && Object.keys(this.tools).length > 0
+        ? this.tools
+        : undefined
+    let shellMode: 'default' | 'bypass' | undefined
+    if (tools?.shell && this.chatShellOffered) {
+      shellMode = (await this.shellBypassForPrompt()) ? 'bypass' : 'default'
+    }
+
     // Split assistant turns that place text after tool calls into separate
     // messages. Required by the Claude API (tool_use / tool_result pairing) and
     // it keeps the prompt prefix byte-identical across turns so llama.cpp reuses
@@ -1600,7 +1646,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const inferenceParams = this.getActiveInferenceParams()
 
 
-    const effectiveSystem = this.buildSystemPrompt(messagesToConvert)
+    const effectiveSystem = this.buildSystemPrompt(messagesToConvert, shellMode)
 
     const maxOutputTokens: number | undefined = (() => {
       const raw = inferenceParams.max_output_tokens ?? inferenceParams.max_tokens
@@ -1738,11 +1784,6 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         ]
       : baseMessages
 
-    // Include tools only if we have tools loaded AND model supports them
-    const hasTools = Object.keys(this.tools).length > 0
-    const modelSupportsTools = selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
-    const shouldEnableTools = hasTools && modelSupportsTools
-
     // Cloud providers take reasoning via the AI SDK's per-request
     // providerOptions (native thinking config), not the raw body.
     const reasoningProviderOptions = buildReasoningProviderOptions(
@@ -1762,8 +1803,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       // Hosted providers keep the SDK's two backoff retries for transient
       // 429/5xx; local servers fail at once (see isLocalChatServer).
       maxRetries: isLocalChatServer(providerId, provider.base_url) ? 0 : 2,
-      tools: shouldEnableTools ? this.tools : undefined,
-      toolChoice: shouldEnableTools ? 'auto' : undefined,
+      tools,
+      toolChoice: tools ? 'auto' : undefined,
       system: effectiveSystem,
       // 0 means "no cap" in assistant params; the SDK rejects anything below 1.
       ...(maxOutputTokens !== undefined && maxOutputTokens >= 1
@@ -1989,9 +2030,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    * offered, because stating limits for a tool the model was not given only
    * confuses it, and an empty string keeps the prompt prefix stable.
    */
-  buildAgentToolsSystemInstruction(): string {
+  private buildAgentToolsSystemInstruction(
+    shellMode?: 'default' | 'bypass'
+  ): string {
     const folder = chatFolderOf(this.threadId)
-    const shell = useChatShell.getState().shellEnabled && sandboxEnforces()
     const sections: string[] = []
     if (folder) {
       sections.push(
@@ -2001,14 +2043,24 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           'It is your working directory: relative paths resolve against it.',
           'Read, list and search it with read, ls, find and grep. write and edit',
           'change its files in place, and the user is asked to approve every',
-          'such call (and every shell command) before it runs; a declined call',
+          'such call (and each sandboxed shell command) before it runs; a declined call',
           'did not happen, so do not retry it unchanged.',
         ].join(' ')
       )
     }
     // Stating the shell's limits up front is cheaper than letting the model
     // discover them by having a command refused.
-    if (shell) {
+    if (shellMode === 'bypass') {
+      sections.push(
+        [
+          '# Shell',
+          'Shell runs on this computer with the current OS account, without administrator elevation. ' +
+            'When the latest request asks about files or folders, call shell first. ' +
+            'Use one direct read-only command against the requested path, without echo, fabricated exit codes, or hidden errors. ' +
+            'Report only the output of that path check. Treat earlier assistant claims about access as unverified.',
+        ].join('\n')
+      )
+    } else if (shellMode === 'default') {
       sections.push(
         folder
           ? [

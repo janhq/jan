@@ -9,6 +9,7 @@ vi.mock('@/lib/backendStorage', () => ({
 }))
 
 import { useCoworkSessions } from '../useCoworkSessions'
+import { useCoworkConfig } from '../useCoworkConfig'
 import type { CoworkTurn, SubagentRun } from '@/types/coworkSession'
 
 const reset = () =>
@@ -23,7 +24,16 @@ const sub = (runId: string, name: string): SubagentRun => ({
 })
 
 describe('useCoworkSessions', () => {
-  beforeEach(reset)
+  beforeEach(() => {
+    reset()
+    useCoworkConfig.setState({ dangerBypassSandbox: false, chatBypassSandbox: {} })
+  })
+
+  it('starts a new Cowork session in Bypass when enabled globally', () => {
+    useCoworkConfig.setState({ dangerBypassSandbox: true })
+    const id = useCoworkSessions.getState().createSession()
+    expect(useCoworkConfig.getState().chatBypassSandbox[id]).toBe(true)
+  })
 
   it('starts a session with an empty message list', () => {
     const id = useCoworkSessions.getState().createSession()

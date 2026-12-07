@@ -40,6 +40,7 @@ import { useMessageQueue } from '@/stores/message-queue-store'
 import { QueuedMessageChip } from '@/containers/QueuedMessageBubble'
 import { SamplerPopover } from '@/containers/SamplerPopover'
 import ComposerModelPicker from '@/containers/ComposerModelPicker'
+import { PermissionStatus, PermissionsMenuItem } from '@/containers/PermissionStatus'
 import { AssistantsMenu } from '@/components/AssistantsMenu'
 import { useAssistantSwitcher } from '@/hooks/useAssistantSwitcher'
 import { useToolAvailable, createToolKey } from '@/hooks/useToolAvailable'
@@ -118,6 +119,7 @@ type ChatInputProps = {
   onModelChange?: (model: ThreadModel) => void
   initialMessage?: boolean
   projectId?: string
+  permissionProjectId?: string
   projectAssistantId?: string
   /** Whether this surface applies assistant instructions and selection. */
   supportsAssistants?: boolean
@@ -207,6 +209,7 @@ const ChatInput = memo(function ChatInput({
   onModelChange,
   initialMessage,
   projectId,
+  permissionProjectId,
   projectAssistantId,
   supportsAssistants = true,
   onSubmit,
@@ -226,6 +229,7 @@ const ChatInput = memo(function ChatInput({
   const highlightRef = useRef<HTMLDivElement>(null)
   const [isFocused, setIsFocused] = useState(false)
   const [rows, setRows] = useState(1)
+  const [draftBypass, setDraftBypass] = useState<boolean>()
   const serviceHub = useServiceHub()
   const abortControllers = useAppState((state) => state.abortControllers)
   const tools = useAppState((state) => state.tools)
@@ -790,8 +794,10 @@ const ChatInput = memo(function ChatInput({
           assistant,
           projectMetadata,
           false,
-          draftFolder ?? undefined
+          draftFolder ?? undefined,
+          draftBypass
         )
+        setDraftBypass(undefined)
         if (draftFolder) onDraftFolderUsed?.()
 
         // Transfer agent mode from home screen to the new thread
@@ -2614,8 +2620,21 @@ const ChatInput = memo(function ChatInput({
                             {t('common:composer.samplingParameters')}
                           </DropdownMenuItem>
                         )}
+                        {isPlatformTauri() && <PermissionsMenuItem />}
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    {isPlatformTauri() && (
+                      <PermissionStatus
+                        projectId={permissionProjectId ?? projectId}
+                        chatId={scopeKey ?? currentThreadId ?? (
+                          new URLSearchParams(window.location.search).get(TEMPORARY_CHAT_QUERY_ID) === 'true'
+                            ? TEMPORARY_CHAT_ID
+                            : undefined
+                        )}
+                        draftBypass={draftBypass}
+                        onDraftBypassChange={setDraftBypass}
+                      />
+                    )}
                     <div
                       className={cn(
                         'flex items-center gap-1 @max-[520px]/composer:hidden',

@@ -14,6 +14,15 @@ const attachmentImport = vi.fn()
 const startMonitor = vi.fn()
 const getJanDataFolder = vi.fn()
 const coreInvoke = vi.fn()
+const getProjectById = vi.fn()
+
+vi.mock('@/lib/backendStorage', () => ({
+  backendStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
 
 vi.mock('@janhq/tauri-plugin-agent-tools-api', () => ({
   toolSchemas: () => toolSchemas(),
@@ -35,6 +44,7 @@ vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({
     app: () => ({ getJanDataFolder }),
     core: () => ({ invoke: coreInvoke }),
+    projects: () => ({ getProjectById }),
   }),
 }))
 
@@ -48,6 +58,7 @@ describe('agentTools', () => {
     vi.resetModules()
     toolSchemas.mockReset()
     executeTool.mockReset()
+    getProjectById.mockReset()
     threadWorkspaceDelete.mockReset().mockResolvedValue(undefined)
     threadWorkspaceSweep.mockReset().mockResolvedValue(0)
     sessionWorkspaceCopyToThread
@@ -194,12 +205,12 @@ describe('agentTools', () => {
   it('keeps the sandbox network closed unless the caller opens it', async () => {
     executeTool.mockResolvedValue({ content: '', diff: null, isError: false })
     const { executeAgentTool } = await import('../agentTools')
-    await executeAgentTool('shell', { command: 'ls' }, 'thread-1')
+    await executeAgentTool('shell', { command: 'ls', danger_bypass_sandbox: true }, 'thread-1')
     expect(executeTool).toHaveBeenLastCalledWith(
       '/data',
       'thread-1',
       'shell',
-      { command: 'ls' },
+      { command: 'ls', danger_bypass_sandbox: false },
       undefined,
       undefined,
       false,
@@ -226,7 +237,7 @@ describe('agentTools', () => {
       '/data',
       'thread-1',
       'shell',
-      { command: 'ls' },
+      { command: 'ls', danger_bypass_sandbox: false },
       undefined,
       undefined,
       true,
@@ -235,6 +246,63 @@ describe('agentTools', () => {
       'thread',
       undefined
     )
+  })
+
+  it('passes the global broad-access setting to shell calls', async () => {
+    executeTool.mockResolvedValue({ content: '', diff: null, isError: false })
+    const { useCoworkConfig } = await import('@/hooks/useCoworkConfig')
+    const { executeAgentTool } = await import('../agentTools')
+    useCoworkConfig.setState({
+      dangerBypassSandbox: true,
+      chatBypassSandbox: { 'thread-1': true },
+    })
+    await executeAgentTool('shell', { command: 'dir' }, 'thread-1')
+    expect(executeTool.mock.lastCall?.[3]).toEqual({
+      command: 'dir',
+      danger_bypass_sandbox: true,
+    })
+  })
+
+  it.each([
+    [true, false, false],
+    [true, true, true],
+    [true, undefined, false],
+    [true, null, false],
+    [false, true, false],
+  ])('uses project permission (global: %s, project: %s)', async (global, project, expected) => {
+    executeTool.mockResolvedValue({ content: '', diff: null, isError: false })
+    const { useCoworkConfig } = await import('@/hooks/useCoworkConfig')
+    const { executeAgentTool } = await import('../agentTools')
+    useCoworkConfig.setState({
+      dangerBypassSandbox: global,
+      chatBypassSandbox: { 'thread-1': true },
+    })
+    getProjectById.mockResolvedValue({ danger_bypass_sandbox: project })
+
+    await executeAgentTool(
+      'shell', { command: 'dir', danger_bypass_sandbox: true }, 'thread-1',
+      undefined, undefined, undefined, undefined, undefined, 'call-1', 'project-1'
+    )
+
+    expect(getProjectById).toHaveBeenCalledWith('project-1')
+    expect(executeTool.mock.lastCall?.[3]).toMatchObject({
+      danger_bypass_sandbox: expected,
+    })
+  })
+
+  it('keeps an unset or null standalone chat sandboxed even if bypass is available', async () => {
+    executeTool.mockResolvedValue({ content: '', diff: null, isError: false })
+    const { useCoworkConfig } = await import('@/hooks/useCoworkConfig')
+    const { executeAgentTool } = await import('../agentTools')
+    useCoworkConfig.setState({
+      dangerBypassSandbox: true,
+      chatBypassSandbox: { 'chat-null': null },
+    })
+
+    for (const id of ['chat-unset', 'chat-null']) {
+      await executeAgentTool('shell', { command: 'dir' }, id)
+      expect(executeTool.mock.lastCall?.[3]).toMatchObject({ danger_bypass_sandbox: false })
+    }
   })
 
   it('caches the schemas so every turn does not re-cross IPC', async () => {

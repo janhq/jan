@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useThreads } from '../useThreads'
+import { useCoworkConfig } from '../useCoworkConfig'
 import { useChatSessions } from '@/stores/chat-session-store'
 
 vi.mock('@/services/threads', () => ({
@@ -64,6 +65,7 @@ vi.mock('@/constants/chat', () => ({
 describe('useThreads - coverage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useCoworkConfig.setState({ dangerBypassSandbox: false, chatBypassSandbox: {} })
     act(() => {
       useThreads.setState({
         threads: {},
@@ -71,6 +73,20 @@ describe('useThreads - coverage', () => {
         searchIndex: null,
       })
     })
+  })
+
+  it.each([
+    [false, undefined, false],
+    [false, true, false],
+    [true, undefined, true],
+    [true, false, false],
+  ])('snapshots chat permissions (global %s, draft %s)', async (enabled, draft, expected) => {
+    useCoworkConfig.setState({ dangerBypassSandbox: enabled })
+    mockCreateThread.mockImplementation(async (thread) => thread)
+    const thread = await useThreads.getState().createThread(
+      { id: 'm1', provider: 'openai' }, undefined, undefined, undefined, false, undefined, draft
+    )
+    expect(useCoworkConfig.getState().chatBypassSandbox[thread.id]).toBe(expected)
   })
 
   it('should create a thread', async () => {

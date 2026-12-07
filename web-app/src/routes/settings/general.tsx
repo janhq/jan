@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { Card, CardItem } from '@/containers/Card'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { useCoworkConfig } from '@/hooks/useCoworkConfig'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useAppUpdater } from '@/hooks/useAppUpdater'
 import { useEffect, useState, useCallback } from 'react'
@@ -38,6 +39,8 @@ export const Route = createFileRoute(route.settings.general as any)({
 })
 
 function General() {
+  const dangerBypassSandbox = useCoworkConfig((s) => s.dangerBypassSandbox)
+  const setDangerBypassSandbox = useCoworkConfig((s) => s.setDangerBypassSandbox)
   const { t } = useTranslation()
   const {
     spellCheckChatInput,
@@ -395,6 +398,18 @@ function General() {
 
             {/* Advanced - Desktop only */}
             <Card title="Advanced">
+              <CardItem
+                title={t('settings:cowork.dangerBypassSandbox')}
+                description={t('settings:cowork.dangerBypassSandboxDesc')}
+                align="start"
+                actions={
+                  <Switch
+                    aria-label={t('settings:cowork.dangerBypassSandbox')}
+                    checked={dangerBypassSandbox}
+                    onCheckedChange={setDangerBypassSandbox}
+                  />
+                }
+              />
               {IS_TAURI && (
                 <CardItem
                   title={t('settings:general.janCli')}

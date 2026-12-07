@@ -1731,7 +1731,8 @@ describe('ThreadDetail route', () => {
           undefined,
           undefined,
           undefined,
-          id
+          id,
+          undefined
         )
       }
       expect(shell.execute).toHaveBeenCalledTimes(2)
