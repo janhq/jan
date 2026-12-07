@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useId } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { IconMoodSmile } from '@tabler/icons-react'
+import { Maximize2, Minimize2 } from 'lucide-react'
 import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react'
 
 import { Textarea } from '@/components/ui/textarea'
@@ -44,6 +45,9 @@ export default function AddEditAssistant({
   const [instructions, setInstructions] = useState(
     initialData?.instructions || ''
   )
+  const [instructionsExpanded, setInstructionsExpanded] = useState(false)
+  const instructionsId = useId()
+  const instructionsLabelId = instructionsId + '-label'
   const { isDark } = useTheme()
   const spellCheckChatInput = useGeneralSetting((s) => s.spellCheckChatInput)
   const providers = useModelProvider((s) => s.providers)
@@ -88,6 +92,7 @@ export default function AddEditAssistant({
   useEffect(() => {
     setSaveError(null)
     setNameError(null)
+    setInstructionsExpanded(false)
     if (open && editingKey && initialData) {
       setAvatar(initialData.avatar)
       setName(initialData.name)
@@ -182,7 +187,9 @@ export default function AddEditAssistant({
     <Dialog open={open} onOpenChange={(nextOpen) => {
       if (!savingRef.current) onOpenChange(nextOpen)
     }}>
-      <DialogContent>
+      <DialogContent
+        className={instructionsExpanded ? 'max-w-[min(64rem,calc(100%-2rem))]!' : undefined}
+      >
         <DialogHeader>
           <DialogTitle>
             {editingKey
@@ -271,14 +278,34 @@ export default function AddEditAssistant({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm mb-2 inline-block">
-              {t('assistants:instructions')}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label id={instructionsLabelId} htmlFor={instructionsId} className="text-sm">
+                {t('assistants:instructions')}
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('common:expand')}
+                aria-describedby={instructionsLabelId}
+                aria-controls={instructionsId}
+                aria-pressed={instructionsExpanded}
+                title={instructionsExpanded ? t('common:collapse') : t('common:expand')}
+                onClick={() => setInstructionsExpanded((expanded) => !expanded)}
+              >
+                {instructionsExpanded ? <Minimize2 /> : <Maximize2 />}
+              </Button>
+            </div>
             <Textarea
+              id={instructionsId}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder={t('assistants:enterInstructions')}
-              className="resize-none"
+              className={
+                instructionsExpanded
+                  ? 'resize-none field-sizing-fixed h-[min(55dvh,30rem)] overflow-y-auto'
+                  : 'resize-none max-h-[min(20rem,40dvh)] overflow-y-auto'
+              }
               rows={4}
               spellCheck={spellCheckChatInput}
               data-gramm={spellCheckChatInput}

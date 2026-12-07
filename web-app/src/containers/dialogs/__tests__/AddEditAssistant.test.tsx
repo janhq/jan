@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom'
 
 class MockResizeObserver {
@@ -8,7 +9,7 @@ class MockResizeObserver {
   disconnect() {}
 }
 beforeAll(() => {
-  ;(global as any).ResizeObserver = MockResizeObserver
+  globalThis.ResizeObserver = MockResizeObserver
 })
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
@@ -100,6 +101,17 @@ const baseProps = () => ({
   onSave: vi.fn(),
 })
 
+const existingAssistant: AssistantT = {
+  id: 'editor',
+  name: 'Editorial Assistant',
+  instructions: 'Review the draft.\n\nPreserve technical terms.\nFlag any unsupported claims.',
+  parameters: {},
+  created_at: 42,
+}
+
+const expandButton = () => screen.getByRole('button', { name: 'common:expand' })
+const instructionsField = () => screen.getByRole('textbox', { name: 'assistants:instructions' })
+
 describe('AddEditAssistant', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -131,8 +143,10 @@ describe('AddEditAssistant', () => {
   it('shows a name validation error when saving without a name', () => {
     const props = baseProps()
     render(<AddEditAssistant {...props} />)
+    fireEvent.click(expandButton())
     fireEvent.click(screen.getByText('assistants:save'))
     expect(screen.getByText('assistants:nameRequired')).toBeInTheDocument()
+    expect(expandButton()).toHaveAttribute('aria-pressed', 'true')
     expect(props.onSave).not.toHaveBeenCalled()
   })
 
@@ -162,7 +176,7 @@ describe('AddEditAssistant', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('preserves an existing id and created_at when editing', () => {
+  it('preserves an existing id and created_at when editing', async () => {
     const props = baseProps()
     props.editingKey = 'keep'
     props.initialData = {
@@ -177,15 +191,67 @@ describe('AddEditAssistant', () => {
     const saved = props.onSave.mock.calls[0][0]
     expect(saved.id).toBe('keep-id')
     expect(saved.created_at).toBe(42)
+    await waitFor(() => expect(props.onOpenChange).toHaveBeenCalledWith(false))
   })
+
+  it('expands and collapses with the keyboard and saves the entire draft', async () => {
+    const user = userEvent.setup()
+    const props = { ...baseProps(), editingKey: existingAssistant.id, initialData: existingAssistant }
+    render(<AddEditAssistant {...props} />)
+    const textarea = instructionsField()
+    const toggle = expandButton()
+    expect(toggle).toHaveAttribute('aria-controls', textarea.id)
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(instructionsField()).toBe(textarea)
+    expect(textarea).toHaveValue(existingAssistant.instructions)
+
+    const draft = existingAssistant.instructions + '\n\nKeep all line breaks.\n'
+    fireEvent.change(textarea, { target: { value: draft } })
+    await user.keyboard(' ')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(instructionsField()).toBe(textarea)
+    expect(textarea).toHaveValue(draft)
+    expect(props.onSave).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'assistants:save' }))
+    expect(props.onSave).toHaveBeenCalledExactlyOnceWith({
+      ...existingAssistant,
+      instructions: draft,
+    })
+  })
+
+  it('discards an expanded draft on cancel and restores the saved instructions on reopen', async () => {
+    const user = userEvent.setup()
+    const props = { ...baseProps(), editingKey: existingAssistant.id, initialData: existingAssistant }
+    const { rerender } = render(<AddEditAssistant {...props} />)
+
+    await user.click(expandButton())
+    fireEvent.change(instructionsField(), { target: { value: 'Unsaved change\nSecond line' } })
+    await user.keyboard('{Escape}')
+    expect(props.onOpenChange).toHaveBeenCalledWith(false)
+    expect(props.onSave).not.toHaveBeenCalled()
+    rerender(<AddEditAssistant {...props} open={false} />)
+    rerender(<AddEditAssistant {...props} />)
+    expect(expandButton()).toHaveAttribute('aria-pressed', 'false')
+    expect(instructionsField()).toHaveValue(existingAssistant.instructions)
+  })
+
   it('retains drafts and shows a persistence error without closing', async () => {
     const props = baseProps()
     props.onSave.mockRejectedValueOnce(new Error('Disk full'))
     render(<AddEditAssistant {...props} />)
     fireEvent.change(screen.getByPlaceholderText('assistants:enterName'), { target: { value: 'Draft Bot' } })
+    fireEvent.click(expandButton())
+    fireEvent.change(instructionsField(), { target: { value: 'A draft\nWith two lines' } })
     fireEvent.click(screen.getByText('assistants:save'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Disk full')
     expect(screen.getByDisplayValue('Draft Bot')).toBeInTheDocument()
+    expect(instructionsField()).toHaveValue('A draft\nWith two lines')
+    expect(expandButton()).toHaveAttribute('aria-pressed', 'true')
     expect(props.onOpenChange).not.toHaveBeenCalled()
   })
 
