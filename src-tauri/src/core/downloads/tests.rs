@@ -729,3 +729,157 @@ fn test_download_manager_state_default_is_empty() {
     assert_eq!(s.cancel_tokens.len(), 0);
     assert_eq!(s.paused_tasks.len(), 0);
 }
+
+// ===== task-level failure and cancellation =====
+
+/// A local server for the download loop. `/fail` answers 404 at once,
+/// `/slow` trickles bytes until the client goes away (which sets the returned
+/// flag), and `/stall` sends its headers and then nothing at all.
+async fn spawn_download_server() -> (String, std::sync::Arc<std::sync::atomic::AtomicBool>) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let slow_client_gone = Arc::new(AtomicBool::new(false));
+    let flag = slow_client_gone.clone();
+    tokio::spawn(async move {
+        while let Ok((mut sock, _)) = listener.accept().await {
+            let flag = flag.clone();
+            tokio::spawn(async move {
+                let mut request = Vec::new();
+                let mut buf = [0u8; 4096];
+                while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match sock.read(&mut buf).await {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => request.extend_from_slice(&buf[..n]),
+                    }
+                }
+                let head = String::from_utf8_lossy(&request).to_string();
+                if head.contains(" /fail ") {
+                    let _ = sock
+                        .write_all(b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+                        .await;
+                    return;
+                }
+                let _ = sock
+                    .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 1000000000\r\nconnection: close\r\n\r\n")
+                    .await;
+                if head.starts_with("HEAD ") {
+                    return;
+                }
+                if head.contains(" /stall ") {
+                    tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+                    return;
+                }
+                let chunk = [0u8; 1024];
+                loop {
+                    if sock.write_all(&chunk).await.is_err() {
+                        flag.store(true, Ordering::SeqCst);
+                        return;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+            });
+        }
+    });
+    (format!("http://{addr}"), slow_client_gone)
+}
+
+fn local_item(url: String, save_path: &str) -> DownloadItem {
+    DownloadItem {
+        url,
+        save_path: save_path.to_string(),
+        proxy: None,
+        sha256: None,
+        size: None,
+        model_id: None,
+    }
+}
+
+#[tokio::test]
+async fn a_failed_file_stops_the_other_files_of_its_task() {
+    use std::sync::atomic::Ordering;
+    use std::time::Duration;
+
+    let (base, slow_client_gone) = spawn_download_server().await;
+    let app = tauri::test::mock_app();
+    let data_dir = crate::core::app::commands::get_jan_data_folder_path(app.handle().clone());
+    // The model fails while its mmproj is still downloading.
+    let items = vec![
+        local_item(format!("{base}/fail"), "orphan-test/model.gguf"),
+        local_item(format!("{base}/slow"), "orphan-test/mmproj.gguf"),
+    ];
+    let cancel_token = tokio_util::sync::CancellationToken::new();
+
+    let result = tokio::time::timeout(
+        Duration::from_secs(20),
+        _download_files_internal(
+            app.handle().clone(),
+            &items,
+            &HashMap::new(),
+            "orphan-test",
+            true,
+            cancel_token.clone(),
+        ),
+    )
+    .await
+    .expect("a failed file ends the task");
+    let error = result.expect_err("the task fails with its file");
+    assert!(
+        error.contains("404"),
+        "the real failure is reported, got: {error}"
+    );
+    assert!(
+        !cancel_token.is_cancelled(),
+        "stopping the siblings is not a user cancel, which would delete their partial files"
+    );
+
+    // Nothing of the task may still be downloading once it has returned.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while !slow_client_gone.load(Ordering::SeqCst) && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(
+        slow_client_gone.load(Ordering::SeqCst),
+        "the mmproj kept downloading after its task failed"
+    );
+    // Its partial file stays for the retry to resume.
+    assert!(data_dir.join("orphan-test/mmproj.gguf.tmp").exists());
+
+    let _ = std::fs::remove_dir_all(&data_dir);
+}
+
+#[tokio::test]
+async fn cancel_stops_a_download_whose_connection_has_stalled() {
+    use std::time::Duration;
+
+    let (base, _) = spawn_download_server().await;
+    let app = tauri::test::mock_app();
+    let data_dir = crate::core::app::commands::get_jan_data_folder_path(app.handle().clone());
+    let items = vec![local_item(format!("{base}/stall"), "stall-test/model.gguf")];
+    let cancel_token = tokio_util::sync::CancellationToken::new();
+
+    let canceller = cancel_token.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        canceller.cancel();
+    });
+    let result = tokio::time::timeout(
+        Duration::from_secs(10),
+        _download_files_internal(
+            app.handle().clone(),
+            &items,
+            &HashMap::new(),
+            "stall-test",
+            true,
+            cancel_token,
+        ),
+    )
+    .await
+    .expect("a cancel ends a stalled download");
+    assert_eq!(result.unwrap_err(), "Download cancelled");
+
+    let _ = std::fs::remove_dir_all(&data_dir);
+}
