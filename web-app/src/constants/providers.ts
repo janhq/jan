@@ -423,15 +423,15 @@ export const predefinedProviders = [
     ],
     models: [
       {
-        id: 'openai/gpt-5.5',
+        id: 'gpt-5.5',
         name: 'GPT-5.5 (OpenAI)',
         version: '1.0',
         description:
-          'OpenAI GPT-5.5 routed through Eden AI. Models are addressed as "<provider>/<model>".',
+          'OpenAI GPT-5.5 routed through Eden AI. A model id is the "id" that GET /v3/models returns.',
         capabilities: ['completion', 'tools'],
       },
       {
-        id: 'mistral/mistral-large-latest',
+        id: 'mistral-large-latest',
         name: 'Mistral Large',
         version: '1.0',
         description:
