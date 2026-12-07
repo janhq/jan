@@ -6,6 +6,7 @@ import { getServiceHub } from '@/hooks/useServiceHub'
 import { Fzf } from 'fzf'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import { useAgentMode } from '@/hooks/useAgentMode'
+import { useCoworkConfig } from '@/hooks/useCoworkConfig'
 import { getExtensionHost } from '@/lib/extensions/host'
 import { ServiceKeys } from '@janhq/core'
 import { useChatSessions } from '@/stores/chat-session-store'
@@ -47,7 +48,8 @@ type ThreadState = {
     projectMetadata?: { id: string; name: string; updated_at: number },
     isTemporary?: boolean,
     /** A folder the conversation starts with; saved with the thread itself. */
-    folder?: string
+    folder?: string,
+    draftBypass?: boolean
   ) => Promise<Thread>
   updateCurrentThreadModel: (model: ThreadModel) => void
   getFilteredThreads: (searchTerm: string) => Thread[]
@@ -420,8 +422,11 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     assistant,
     projectMetadata,
     isTemporary,
-    folder
+    folder,
+    draftBypass
   ) => {
+    const { dangerBypassSandbox } = useCoworkConfig.getState()
+    const initialBypass = dangerBypassSandbox && (draftBypass ?? true)
     const newThread: Thread = {
       id: isTemporary ? TEMPORARY_CHAT_ID : ulid(),
       title: title ?? (isTemporary ? 'Temporary Chat' : 'New Thread'),
@@ -448,6 +453,9 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       .threads()
       .createThread(newThread)
       .then((createdThread) => {
+        if (!isTemporary && !projectMetadata) {
+          useCoworkConfig.getState().setChatBypassSandbox(createdThread.id, initialBypass)
+        }
         set((state) => {
           // Get all existing threads as an array
           const existingThreads = Object.values(state.threads)

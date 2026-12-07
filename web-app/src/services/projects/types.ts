@@ -8,6 +8,7 @@ export interface ThreadFolder {
   name: string
   updated_at: number
   assistantId?: string
+  danger_bypass_sandbox?: boolean | null
 }
 
 export interface ProjectsService {
@@ -19,12 +20,13 @@ export interface ProjectsService {
   /**
    * Add a new project/folder
    */
-  addProject(name: string, assistantId?: string): Promise<ThreadFolder>
+  addProject(name: string, assistantId?: string, bypass?: boolean): Promise<ThreadFolder>
 
   /**
    * Update a project/folder
    */
   updateProject(id: string, name: string, assistantId?: string): Promise<void>
+  updateProjectBypass(id: string, enabled: boolean): Promise<void>
 
   /**
    * Delete a project/folder

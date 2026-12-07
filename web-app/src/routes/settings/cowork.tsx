@@ -71,6 +71,7 @@ function CoworkSettingsContent() {
   const { t } = useTranslation()
   const networkEnabled = useCoworkConfig((s) => s.networkEnabled)
   const setNetworkEnabled = useCoworkConfig((s) => s.setNetworkEnabled)
+  const dangerBypassSandbox = useCoworkConfig((s) => s.dangerBypassSandbox)
   // `undefined` until the probe answers, so the row reads as "checking" rather
   // than briefly claiming there is no sandbox.
   const [sandbox, setSandbox] = useState<SandboxStatus | undefined>()
@@ -255,7 +256,7 @@ function CoworkSettingsContent() {
                 align="start"
                 description={
                   <span className="flex items-start gap-1.5">
-                    {sandbox?.enforces ? (
+                    {sandbox?.enforces && !dangerBypassSandbox ? (
                       <IconLock size={14} className="mt-0.5 shrink-0" />
                     ) : (
                       <IconLockOpen
@@ -266,7 +267,9 @@ function CoworkSettingsContent() {
                     <span>
                       {sandbox === undefined
                         ? t('settings:cowork.shellChecking')
-                        : sandbox.enforces
+                        : dangerBypassSandbox
+                          ? t('settings:cowork.shellUnconfined')
+                          : sandbox.enforces
                           ? t('settings:cowork.shellSandboxed', {
                               backend: sandbox.backend,
                             })
@@ -277,7 +280,7 @@ function CoworkSettingsContent() {
               />
               {/* Only offered where it can be enforced: with no backend there is
                   no shell to give network access to in the first place. */}
-              {sandbox?.enforces && (
+              {sandbox?.enforces && !dangerBypassSandbox && (
                 <CardItem
                   title={t('settings:cowork.network')}
                   description={t('settings:cowork.networkDesc')}

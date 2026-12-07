@@ -26,6 +26,7 @@ import {
   type WorkspaceCopy,
 } from '@janhq/tauri-plugin-agent-tools-api'
 import { getServiceHub } from '@/hooks/useServiceHub'
+import { useCoworkConfig } from '@/hooks/useCoworkConfig'
 
 /**
  * The built-in agent tools the desktop can dispatch.
@@ -249,8 +250,9 @@ const messageOf = (e: unknown): string =>
  * the desktop has no project picker yet, so the plugin uses the permanent store
  * in the Jan data folder.
  *
- * `shell` additionally runs under an OS sandbox whose network access is closed
- * unless the caller opens it. Chat never does; Cowork passes its own setting.
+ * `shell` normally runs under an OS sandbox whose network access is closed
+ * unless the caller opens it. A project's own opt-in controls broad access
+ * when that feature is globally available.
  */
 export async function executeAgentTool(
   toolName: string,
@@ -286,7 +288,8 @@ export async function executeAgentTool(
    * The model's tool call id. A chat call that changes an attached folder runs
    * only on the user's approval of this id (agent-tools `consent`).
    */
-  callId?: string
+  callId?: string,
+  projectId?: string
 ): Promise<AgentToolResult> {
   try {
     const dataFolder = await getServiceHub().app().getJanDataFolder()
@@ -295,11 +298,24 @@ export async function executeAgentTool(
       input && typeof input === 'object'
         ? (input as Record<string, unknown>)
         : {}
+    const project =
+      toolName === 'shell' && projectId
+        ? await getServiceHub().projects().getProjectById(projectId)
+        : undefined
     const result = await executeTool(
       dataFolder,
       threadId,
       toolName,
-      args,
+      toolName === 'shell'
+        ? {
+            ...args,
+            danger_bypass_sandbox:
+              useCoworkConfig.getState().dangerBypassSandbox &&
+              (projectId
+                ? project?.danger_bypass_sandbox === true
+                : useCoworkConfig.getState().chatBypassSandbox[threadId] === true),
+          }
+        : args,
       skillProject ?? undefined,
       undefined,
       allowNetwork,

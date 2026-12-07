@@ -37,12 +37,13 @@ export class DefaultProjectsService implements ProjectsService {
     return this.loadFromStorage()
   }
 
-  async addProject(name: string, assistantId?: string): Promise<ThreadFolder> {
+  async addProject(name: string, assistantId?: string, bypass = false): Promise<ThreadFolder> {
     const newProject: ThreadFolder = {
       id: ulid(),
       name,
       updated_at: Date.now(),
       assistantId,
+      danger_bypass_sandbox: bypass,
     }
 
     const projects = this.loadFromStorage()
@@ -60,6 +61,20 @@ export class DefaultProjectsService implements ProjectsService {
         : project
     )
     this.saveToStorage(updatedProjects)
+  }
+
+  async updateProjectBypass(id: string, enabled: boolean): Promise<void> {
+    const projects = this.loadFromStorage()
+    if (!projects.some((project) => project.id === id)) {
+      throw new Error('Project not found')
+    }
+    this.saveToStorage(
+      projects.map((project) =>
+        project.id === id
+          ? { ...project, danger_bypass_sandbox: enabled }
+          : project
+      )
+    )
   }
 
   async deleteProject(id: string): Promise<void> {

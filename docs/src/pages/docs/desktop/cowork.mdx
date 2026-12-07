@@ -294,15 +294,13 @@ project folder gives Jan additional read and write access to that project.
 
 Under **Shell Commands**, check whether an OS sandbox is available. When it
 is, shell commands are restricted to permitted workspace locations. If no
-sandbox is available, Jan does not offer the shell tool rather than running
-commands without confinement.
+sandbox is available, Jan withholds the shell tool by default. To run shell commands with your account's access instead, see [Bypass Shell Sandbox](/docs/agent/permissions#the-shell-sandbox).
 
 **Allow Network Access** is on by default for Cowork shell commands. Turn it
 off to prevent commands from accessing the network, such as installing packages
 or fetching a repository. This does not change the provider used for model
 requests or the separate [Web Search](/docs/desktop/web-search) setting. Model
-requests still go to the provider you selected. The main chat's shell does not
-have network access, regardless of this Cowork setting.
+requests still go to the provider you selected. This Cowork network setting does not apply to the main chat's shell.
 
 ### Memories and Skills
 

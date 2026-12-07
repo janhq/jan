@@ -21,7 +21,12 @@ import { useCoworkConfig } from '../useCoworkConfig'
 describe('useCoworkConfig', () => {
   beforeEach(() => {
     disk.clear()
-    useCoworkConfig.setState({ networkEnabled: true })
+    useCoworkConfig.setState({
+      networkEnabled: true,
+      dangerBypassSandbox: false,
+      permission_bar_dialog: true,
+      chatBypassSandbox: {},
+    })
   })
 
   // On by default: an agent surface without package installs or curl is
@@ -45,6 +50,9 @@ describe('useCoworkConfig', () => {
     await vi.waitFor(() => {
       expect(JSON.parse(disk.get('setting-cowork') ?? '{}').state).toEqual({
         networkEnabled: false,
+        dangerBypassSandbox: false,
+        permission_bar_dialog: true,
+        chatBypassSandbox: {},
       })
     })
   })
@@ -58,5 +66,20 @@ describe('useCoworkConfig', () => {
     )
     await useCoworkConfig.persist.rehydrate()
     expect(useCoworkConfig.getState().networkEnabled).toBe(false)
+  })
+
+  it.each([[{}, true], [{ permission_bar_dialog: null }, true], [{ permission_bar_dialog: false }, false]])(
+    'hydrates the permission button preference %j as %s',
+    async (state, expected) => {
+      disk.set('setting-cowork', JSON.stringify({ state, version: 0 }))
+      await useCoworkConfig.persist.rehydrate()
+      expect(useCoworkConfig.getState().permission_bar_dialog).toBe(expected)
+    }
+  )
+
+  it('keeps broad access off until explicitly enabled', () => {
+    expect(useCoworkConfig.getState().dangerBypassSandbox).toBe(false)
+    useCoworkConfig.getState().setDangerBypassSandbox(true)
+    expect(useCoworkConfig.getState().dangerBypassSandbox).toBe(true)
   })
 })

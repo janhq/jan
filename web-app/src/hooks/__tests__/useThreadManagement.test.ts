@@ -99,7 +99,7 @@ describe('useThreadManagement', () => {
       returned = await result.current.addFolder('New Folder', 'assistant-1')
     })
 
-    expect(mockAddProject).toHaveBeenCalledWith('New Folder', 'assistant-1')
+    expect(mockAddProject).toHaveBeenCalledWith('New Folder', 'assistant-1', false)
     expect(returned).toEqual(newFolder)
     expect(result.current.folders).toEqual([newFolder])
   })

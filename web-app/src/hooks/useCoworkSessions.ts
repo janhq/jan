@@ -1,5 +1,6 @@
 import type { UIMessage } from 'ai'
 import { create } from 'zustand'
+import { useCoworkConfig } from '@/hooks/useCoworkConfig'
 import { todosFromTurns } from '@/lib/coworkTodo'
 import { isPingOnly } from '@/lib/coworkPing'
 import type {
@@ -186,6 +187,8 @@ export const useCoworkSessions = create<CoworkSessionsState>()((set, get) => ({
           return current.id
 
       const id = crypto.randomUUID()
+      const { dangerBypassSandbox, setChatBypassSandbox } = useCoworkConfig.getState()
+      setChatBypassSandbox(id, dangerBypassSandbox)
       const session: CoworkSession = {
         id,
         title: 'New session',

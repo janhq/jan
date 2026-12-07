@@ -28,6 +28,7 @@ import {
 
 export type DispatchContext = {
   sessionId: string
+  projectId?: string
   readOnlyFolder: string | null
   planMode: boolean
   /** Request-owned failure history. Omitted by children, which cannot plan. */
@@ -245,7 +246,9 @@ export async function dispatchCoworkTool(
       'thread',
       useCoworkConfig.getState().networkEnabled,
       true,
-      ctx.readOnlyFolder
+      ctx.readOnlyFolder,
+      undefined,
+      ctx.projectId
     )
     if (result.error) return await toolFailure(call, result.error, ctx)
     if (toolName === 'read') {

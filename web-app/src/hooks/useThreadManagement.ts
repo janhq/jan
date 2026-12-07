@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useThreads } from '@/hooks/useThreads'
+import { useCoworkConfig } from '@/hooks/useCoworkConfig'
 import { useCoworkSessions } from '@/hooks/useCoworkSessions'
 import { updateThreadProject } from '@/lib/threadProject'
 import { isCoworkThread } from '@/lib/threadMode'
@@ -15,6 +16,7 @@ type ThreadManagementState = {
   setFolders: (folders: ThreadFolder[]) => void
   addFolder: (name: string, assistantId?: string) => Promise<ThreadFolder>
   updateFolder: (id: string, name: string, assistantId?: string) => Promise<void>
+  updateProjectBypass: (id: string, enabled: boolean) => Promise<void>
   deleteFolder: (id: string) => Promise<void>
   deleteFolderWithThreads: (id: string) => Promise<void>
   getFolderById: (id: string) => ThreadFolder | undefined
@@ -31,7 +33,9 @@ const useThreadManagementStore = create<ThreadManagementState>()((set, get) => (
 
   addFolder: async (name, assistantId) => {
     const projectsService = getServiceHub().projects()
-    const newFolder = await projectsService.addProject(name, assistantId)
+    const newFolder = await projectsService.addProject(
+      name, assistantId, useCoworkConfig.getState().dangerBypassSandbox
+    )
     const updatedProjects = await projectsService.getProjects()
     set({ folders: updatedProjects })
     return newFolder
@@ -42,6 +46,16 @@ const useThreadManagementStore = create<ThreadManagementState>()((set, get) => (
     await projectsService.updateProject(id, name, assistantId)
     const updatedProjects = await projectsService.getProjects()
     set({ folders: updatedProjects })
+  },
+
+  updateProjectBypass: async (id, enabled) => {
+    const projectsService = getServiceHub().projects()
+    await projectsService.updateProjectBypass(id, enabled)
+    const folders = await projectsService.getProjects()
+    if (folders.find((folder) => folder.id === id)?.danger_bypass_sandbox !== enabled) {
+      throw new Error('Project permissions were not saved')
+    }
+    set({ folders, foldersLoaded: true })
   },
 
   deleteFolder: async (id) => {

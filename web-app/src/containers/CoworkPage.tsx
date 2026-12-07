@@ -783,6 +783,7 @@ export function CoworkPage() {
               dispatchCoworkTool(call, {
                 sessionId: sid,
                 readOnlyFolder: current?.folder ?? null,
+                projectId: current?.project?.id,
                 planMode: runConfig.planMode,
                 failedReadPaths,
                 webSearch,
@@ -944,6 +945,7 @@ export function CoworkPage() {
                           dispatchCoworkTool(call, {
                             sessionId: sid,
                             readOnlyFolder: current?.folder ?? null,
+                            projectId: current?.project?.id,
                             planMode: current?.planMode ?? false,
                             webSearch,
                             // A child has no inbox for a watcher to ping.
@@ -1848,6 +1850,7 @@ export function CoworkPage() {
                   }
                   initialMessage={true}
                   scopeKey={session?.id}
+                  permissionProjectId={session?.project?.id}
                   ownsToolSet={false}
                   supportsAssistants={false}
                   highlightedPrefix={skillCommandPrefix(prompt, skillCommands)}
