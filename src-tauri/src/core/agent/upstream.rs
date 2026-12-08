@@ -1025,15 +1025,29 @@ pub(crate) async fn collect_mcp_openai_tools(
     mcp_settings: &Arc<Mutex<McpSettings>>,
 ) -> Result<(Vec<serde_json::Value>, ToolRoutes), String> {
     let timeout_duration = mcp_settings.lock().await.tool_call_timeout_duration();
-    let servers = mcp_servers.lock().await;
+    // Each server's generation and a handle to its connection are read
+    // together under the servers lock, which every replacement also holds; the
+    // probes then run with the lock released, so listing never stalls the rest
+    // of the app behind a slow server.
+    let probes: Vec<(String, (u64, rmcp::Peer<rmcp::RoleClient>))> = {
+        let servers = mcp_servers.lock().await;
+        servers
+            .iter()
+            .map(|(name, service)| {
+                (
+                    name.clone(),
+                    (identity::current_generation(name), service.peer().clone()),
+                )
+            })
+            .collect()
+    };
 
     // Probe every server concurrently so one slow/hanging server can't serialize
     // the whole collection behind its timeout (previously each server waited out
     // the full timeout before the next was contacted).
     let listings =
-        futures_util::future::join_all(servers.iter().map(|(server_name, service)| async move {
-            // Read under the servers lock, which every replacement also holds.
-            let generation = identity::current_generation(server_name);
+        futures_util::future::join_all(probes.iter().map(|(server_name, probe)| async move {
+            let (generation, service) = (probe.0, &probe.1);
             let result =
                 match tokio::time::timeout(timeout_duration, service.list_all_tools()).await {
                     Ok(Ok(tools)) => Some(
@@ -1080,6 +1094,19 @@ pub(crate) async fn collect_mcp_openai_tools(
                         None
                     }
                 };
+            // A replacement that landed mid-probe leaves this listing
+            // describing a connection that is gone; drop it rather than mix
+            // it in with the current ones, and let the last good listing (or
+            // nothing) stand in.
+            let result = if identity::current_generation(server_name) == generation {
+                result
+            } else {
+                log::warn!(
+                    "MCP server {} was replaced while listing its tools",
+                    server_name
+                );
+                None
+            };
             (server_name.clone(), generation, result)
         }))
         .await;
@@ -1107,8 +1134,6 @@ pub(crate) async fn execute_mcp_tool_calls(
             settings.tool_output_cap(None),
         )
     };
-    let servers = mcp_servers.lock().await;
-
     let mut results = Vec::with_capacity(tool_calls.len());
 
     for tc in tool_calls {
@@ -1148,23 +1173,28 @@ pub(crate) async fn execute_mcp_tool_calls(
             continue;
         };
 
-        // The servers lock is held across this check and the call, and every
-        // replacement takes it, so the connection checked is the one called.
-        let Some(service) = servers.get(&route.server) else {
-            results.push((
-                tool_call_id,
-                format!("ERROR: MCP server '{}' is not running", route.server),
-            ));
-            continue;
+        // The generation is checked and the connection's handle taken under
+        // the servers lock, which every replacement takes, so the connection
+        // checked is the one called. The lock is released before the call: a
+        // slow tool must not hold up every other MCP operation in the app.
+        let peer = {
+            let servers = mcp_servers.lock().await;
+            let Some(service) = servers.get(&route.server) else {
+                results.push((
+                    tool_call_id,
+                    format!("ERROR: MCP server '{}' is not running", route.server),
+                ));
+                continue;
+            };
+            if let Err(e) = identity::check_generation(&route.server, route.generation) {
+                results.push((tool_call_id, format!("ERROR: {e}")));
+                continue;
+            }
+            service.peer().clone()
         };
-        if let Err(e) = identity::check_generation(&route.server, route.generation) {
-            results.push((tool_call_id, format!("ERROR: {e}")));
-            continue;
-        }
 
-        let tool_call = service.call_tool(
-            CallToolRequestParams::new(tool_name.clone()).with_arguments(args_map),
-        );
+        let tool_call =
+            peer.call_tool(CallToolRequestParams::new(tool_name.clone()).with_arguments(args_map));
 
         let result = match tokio::time::timeout(timeout_duration, tool_call).await {
             Ok(call_result) => call_result.map_err(|e| e.to_string()),

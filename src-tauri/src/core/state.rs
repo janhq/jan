@@ -109,6 +109,15 @@ impl RunningServiceEnum {
             Self::WithInit(s) => s.peer_info().map(|p| (*p).clone()),
         }
     }
+
+    /// A handle to this connection that can make calls without borrowing the
+    /// service, so a call need not hold the servers lock while it runs.
+    pub fn peer(&self) -> &rmcp::Peer<RoleClient> {
+        match self {
+            Self::NoInit(s) => s.peer(),
+            Self::WithInit(s) => s.peer(),
+        }
+    }
 }
 
 /// Shared desktop application state owned by Tauri. The CLI builds its
