@@ -399,4 +399,27 @@ export const predefinedProviders = [
     ],
     models: [],
   },
+  {
+    active: true,
+    api_key: '',
+    base_url: 'https://api.cysuo.com/v1',
+    explore_models_url: 'https://cysuo.com/model-market',
+    provider: 'cysuo',
+    settings: [
+      {
+        key: 'api-key',
+        title: 'API Key',
+        description:
+          'Cysuo uses API keys for authentication. Create a Guangzhou-region key at [Cysuo API Keys](https://cysuo.com/docs/userguide/apikey). Keys are region-bound; the Beijing key is only for the async video endpoints.',
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'Insert API Key',
+          value: '',
+          type: 'password',
+          input_actions: ['unobscure', 'copy'],
+        },
+      },
+    ],
+    models: [],
+  },
 ]
