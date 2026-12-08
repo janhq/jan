@@ -135,6 +135,15 @@ export const providerModels = {
     supportsToolCalls: true,
     supportsN: true,
   },
+  cysuo: {
+    models: ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'glm-5.4', 'glm-5.3', 'MiniMax-M4'],
+    supportsCompletion: true,
+    supportsStreaming: ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'glm-5.4', 'glm-5.3', 'MiniMax-M4'],
+    supportsJSON: ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'glm-5.4', 'glm-5.3', 'MiniMax-M4'],
+    supportsImages: ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'glm-5.4', 'MiniMax-M4'],
+    supportsToolCalls: ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash', 'glm-5.4', 'glm-5.3', 'MiniMax-M4'],
+    supportsN: true,
+  },
   'openai-compatible': {
     models: true,
     supportsCompletion: true,
