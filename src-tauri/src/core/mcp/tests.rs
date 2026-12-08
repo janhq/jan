@@ -1311,3 +1311,181 @@ async fn a_running_tool_call_does_not_hold_the_servers_lock() {
         Some("done")
     );
 }
+
+/// A server whose `tools/list` answers only when released. Asking it which
+/// tools it offers is a round trip like any other, and must not run under
+/// the servers lock either.
+#[derive(Clone)]
+struct SlowListingServer {
+    started: Arc<tokio::sync::Notify>,
+    release: Arc<tokio::sync::Notify>,
+}
+
+impl rmcp::ServerHandler for SlowListingServer {
+    fn get_info(&self) -> rmcp::model::ServerInfo {
+        rmcp::model::ServerInfo::new(
+            rmcp::model::ServerCapabilities::builder()
+                .enable_tools()
+                .build(),
+        )
+    }
+    async fn list_tools(
+        &self,
+        _request: Option<rmcp::model::PaginatedRequestParams>,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        self.started.notify_one();
+        self.release.notified().await;
+        let mut schema = serde_json::Map::new();
+        schema.insert("type".into(), serde_json::json!("object"));
+        Ok(rmcp::model::ListToolsResult::with_all_items(vec![
+            rmcp::model::Tool::new("quick", "answers at once", schema),
+        ]))
+    }
+    async fn call_tool(
+        &self,
+        _request: rmcp::model::CallToolRequestParams,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        Ok(
+            rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text("done")])
+                .into(),
+        )
+    }
+}
+
+/// An app whose only MCP server is a [`SlowListingServer`] named `name`.
+async fn app_with_slow_listing_server(
+    name: &str,
+) -> (
+    tauri::App<tauri::test::MockRuntime>,
+    Arc<tokio::sync::Notify>,
+    Arc<tokio::sync::Notify>,
+) {
+    use super::progress::JanClientHandler;
+    use rmcp::ServiceExt;
+
+    let started = Arc::new(tokio::sync::Notify::new());
+    let release = Arc::new(tokio::sync::Notify::new());
+    let server = SlowListingServer {
+        started: started.clone(),
+        release: release.clone(),
+    };
+    let (server_io, client_io) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+
+    let app = mock_app();
+    let client = JanClientHandler::new(jan_client_info(), name.into(), app.handle().clone())
+        .serve(client_io)
+        .await
+        .expect("client initializes");
+    app.manage(AppState {
+        mcp_servers: Arc::new(Mutex::new(HashMap::from([(name.to_string(), client)]))),
+        mcp_settings: Arc::new(Mutex::new(crate::core::mcp::models::McpSettings {
+            tool_call_timeout_seconds: 60,
+            ..Default::default()
+        })),
+        ..Default::default()
+    });
+    (app, started, release)
+}
+
+/// Finding the server for a call asks it for its tools; that round trip runs
+/// with the servers lock released, as the call itself does.
+#[tokio::test]
+async fn resolving_a_call_target_does_not_hold_the_servers_lock() {
+    use super::commands::call_tool;
+    use std::time::Duration;
+    use tauri_plugin_agent_tools::consent::{self, ConsentAnswer, ConsentRequest, ToolOrigin};
+
+    let (app, started, release) = app_with_slow_listing_server("slow-listing").await;
+    let request = ConsentRequest {
+        thread_id: "resolve-lock-thread".into(),
+        call_id: "resolve-lock-call".into(),
+        tool: "quick".into(),
+        server: Some("slow-listing".into()),
+        origin: ToolOrigin::Mcp,
+        strict: true,
+    };
+    consent::store().request(request).expect("asks");
+    assert!(consent::store().answer("resolve-lock-call", ConsentAnswer::AllowOnce));
+
+    let state = app.state::<AppState>();
+    let call = call_tool(
+        app.state::<AppState>(),
+        "quick".into(),
+        Some("slow-listing".into()),
+        None,
+        None,
+        Some("resolve-lock-thread".into()),
+        Some("resolve-lock-call".into()),
+        None,
+        None,
+    );
+    tokio::pin!(call);
+
+    let lock_free_while_listing = async {
+        started.notified().await;
+        tokio::time::timeout(Duration::from_secs(3), state.mcp_servers.lock())
+            .await
+            .is_ok()
+    };
+    let lock_free = tokio::select! {
+        free = lock_free_while_listing => free,
+        result = &mut call => panic!("the call returned before the listing did: {result:?}"),
+    };
+    assert!(
+        lock_free,
+        "the servers lock stayed held while the call asked the server for its tools"
+    );
+
+    release.notify_one();
+    let result = tokio::time::timeout(Duration::from_secs(10), call)
+        .await
+        .expect("the call returns once the listing does")
+        .expect("the call succeeds");
+    assert_eq!(
+        result.content[0].as_text().map(|t| t.text.as_str()),
+        Some("done")
+    );
+}
+
+/// The agent loop's tool listing probes every server with the lock released.
+#[tokio::test]
+async fn agent_tool_listing_does_not_hold_the_servers_lock() {
+    use crate::core::agent::upstream::collect_mcp_openai_tools;
+    use std::time::Duration;
+
+    let (app, started, release) = app_with_slow_listing_server("slow-agent-listing").await;
+    let state = app.state::<AppState>();
+    let listing = collect_mcp_openai_tools(&state.mcp_servers, &state.mcp_settings);
+    tokio::pin!(listing);
+
+    let lock_free_while_listing = async {
+        started.notified().await;
+        tokio::time::timeout(Duration::from_secs(3), state.mcp_servers.lock())
+            .await
+            .is_ok()
+    };
+    let lock_free = tokio::select! {
+        free = lock_free_while_listing => free,
+        _ = &mut listing => panic!("the listing returned before the server answered"),
+    };
+    assert!(
+        lock_free,
+        "the servers lock stayed held while the agent listed the servers' tools"
+    );
+
+    release.notify_one();
+    let (tools, _routes) = tokio::time::timeout(Duration::from_secs(10), listing)
+        .await
+        .expect("the listing returns once the server answers")
+        .expect("the listing succeeds");
+    assert!(tools
+        .iter()
+        .any(|t| t["function"]["name"] == serde_json::json!("quick")));
+}

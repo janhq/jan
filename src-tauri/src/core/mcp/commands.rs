@@ -71,9 +71,9 @@ async fn collect_mcp_tools<R: Runtime>(
     };
 
     for server_name in server_names {
-        // Snapshot the live service's list_all_tools() future while holding the
-        // lock, but resolve it after dropping the guard so a slow/hanging
-        // server doesn't hold `mcp_servers` locked for other callers.
+        // Clone the connection's handle and read its generation under the
+        // lock, then list after dropping the guard so a slow/hanging server
+        // doesn't hold `mcp_servers` locked for other callers.
         let connection = {
             let servers = state.mcp_servers.lock().await;
             servers.get(&server_name).map(|service| {
@@ -93,7 +93,20 @@ async fn collect_mcp_tools<R: Runtime>(
             None => None,
         };
 
+        // A replacement that landed while the listing ran makes the result
+        // describe a connection that is gone: it is not cached as the
+        // server's tools, and a failure on it must not remove the new one.
+        let replaced_mid_probe = maybe_list_result.as_ref().is_some_and(|(generation, _)| {
+            identity::current_generation(&server_name) != *generation
+        });
+
         let fresh_tools = match maybe_list_result {
+            Some(_) if replaced_mid_probe => {
+                log::debug!(
+                    "collect_mcp_tools: server {server_name:?} was replaced while listing; using last-known tools"
+                );
+                None
+            }
             Some((generation, Ok(Ok(tools)))) => {
                 let mapped: Vec<ToolWithServer> = tools
                     .into_iter()
@@ -454,60 +467,91 @@ pub async fn call_tool(
         cancellations.insert(token.clone(), cancel_tx);
     }
 
-    // Resolve the target, check consent and take a handle to that connection
-    // under the servers lock, then release the lock before the call itself.
-    // The handle is bound to the connection that was checked, so a server
-    // replaced meanwhile fails the call instead of rerouting it. Holding the
-    // lock for the whole call stalled every other MCP operation (other tool
-    // calls, tool listing, deactivating the very server that hangs) for as
-    // long as one slow tool ran, up to the tool call timeout.
-    let (srv_name, peer) = {
+    // Only the snapshot is taken under the servers lock: each candidate
+    // connection's generation and a handle (`Peer`) to it, read together.
+    // Everything that awaits -- asking the servers for their tools, consent,
+    // cancellation cleanup, the call itself -- runs after the guard is
+    // dropped. The handle is bound to the connection it was cloned from, so a
+    // server replaced meanwhile fails the call instead of rerouting it.
+    // Holding the lock across these awaits stalled every other MCP operation
+    // (other tool calls, tool listing, deactivating the very server that
+    // hangs) for as long as one slow server took, up to the tool call timeout.
+    let candidates: std::collections::HashMap<String, (u64, McpPeer)> = {
         let servers = state.mcp_servers.lock().await;
+        servers
+            .iter()
+            .filter(|(name, _)| server_name.as_deref().is_none_or(|s| s == name.as_str()))
+            .map(|(name, service)| {
+                (
+                    name.clone(),
+                    (identity::current_generation(name), service.peer().clone()),
+                )
+            })
+            .collect()
+    };
+    let peers: std::collections::HashMap<String, McpPeer> = candidates
+        .iter()
+        .map(|(name, (_, peer))| (name.clone(), peer.clone()))
+        .collect();
 
-        let target = resolve_call_target(
-            &servers,
-            &tool_name,
-            server_name.as_deref(),
-            server_generation,
-        )
-        .await;
-        let (srv_name, service) = match target {
-            Ok(target) => target,
-            Err(CallTargetError::Refused(e)) => {
-                log::warn!("MCP call to tool {tool_name} refused: {e}");
-                cleanup_cancellation_token(&state, &cancellation_token).await;
-                return Err(e);
-            }
-            Err(CallTargetError::Disconnected(names)) => {
-                log::warn!(
-                    "MCP call to tool {tool_name} not run: server(s) [{}] disconnected",
-                    names.join(", ")
-                );
-                state.mcp_reconnect_notify.notify_waiters();
-                cleanup_cancellation_token(&state, &cancellation_token).await;
-                return Err(format!(
+    let target = resolve_call_target(
+        &peers,
+        &tool_name,
+        server_name.as_deref(),
+        server_generation,
+    )
+    .await;
+    let (srv_name, peer) = match target {
+        Ok((name, peer)) => (name.to_string(), peer.clone()),
+        Err(CallTargetError::Refused(e)) => {
+            log::warn!("MCP call to tool {tool_name} refused: {e}");
+            cleanup_cancellation_token(&state, &cancellation_token).await;
+            return Err(e);
+        }
+        Err(CallTargetError::Disconnected(names)) => {
+            log::warn!(
+                "MCP call to tool {tool_name} not run: server(s) [{}] disconnected",
+                names.join(", ")
+            );
+            state.mcp_reconnect_notify.notify_waiters();
+            cleanup_cancellation_token(&state, &cancellation_token).await;
+            return Err(format!(
                 "MCP server(s) [{}] disconnected while looking for tool '{}'. Reconnecting - please retry.",
                 names.join(", "),
                 tool_name
             ));
-            }
-        };
-
-        log::info!("Found tool {tool_name} in server {srv_name}");
-
-        if let Err(e) = tauri_plugin_agent_tools::consent::store().consume(
-            thread_id.as_deref().unwrap_or_default(),
-            call_id.as_deref().unwrap_or_default(),
-            &tool_name,
-            Some(srv_name),
-            tauri_plugin_agent_tools::consent::ToolOrigin::Mcp,
-        ) {
-            log::warn!("MCP call to tool {tool_name} on {srv_name} not approved: {e}");
+        }
+    };
+    // `resolve_call_target` compares the caller's generation with the current
+    // one; the connection about to be called must be that generation too, not
+    // an older one replaced between the snapshot and the check.
+    if let Some(generation) = server_generation {
+        let snapshot_generation = candidates.get(&srv_name).map(|(g, _)| *g);
+        if snapshot_generation != Some(generation) {
+            let e = format!(
+                "MCP server '{srv_name}' restarted since this tool was offered; the call was not run. Retry to use the server's current tools."
+            );
+            log::warn!("MCP call to tool {tool_name} refused: {e}");
             cleanup_cancellation_token(&state, &cancellation_token).await;
             return Err(e);
         }
-        (srv_name.to_string(), service.peer().clone())
-    };
+    }
+
+    log::info!("Found tool {tool_name} in server {srv_name}");
+
+    // Consent is keyed by the resolved server as well as the tool, so it is
+    // taken once the server is known; no servers lock is held by then.
+    if let Err(e) = tauri_plugin_agent_tools::consent::store().consume(
+        thread_id.as_deref().unwrap_or_default(),
+        call_id.as_deref().unwrap_or_default(),
+        &tool_name,
+        Some(&srv_name),
+        tauri_plugin_agent_tools::consent::ToolOrigin::Mcp,
+    ) {
+        log::warn!("MCP call to tool {tool_name} on {srv_name} not approved: {e}");
+        cleanup_cancellation_token(&state, &cancellation_token).await;
+        return Err(e);
+    }
 
     // Call the tool with timeout and cancellation support
     let mut params = CallToolRequestParams::new(tool_name.clone());
@@ -643,6 +687,20 @@ pub(crate) async fn resolve_call_target<'a, S: McpToolSource>(
 #[async_trait::async_trait]
 pub(crate) trait McpToolSource: Sync {
     async fn tool_names(&self) -> Result<Vec<String>, String>;
+}
+
+/// A handle to one connected server, cloned out of the servers map so that a
+/// call or listing can run without holding the map's lock.
+type McpPeer = rmcp::Peer<rmcp::RoleClient>;
+
+#[async_trait::async_trait]
+impl McpToolSource for McpPeer {
+    async fn tool_names(&self) -> Result<Vec<String>, String> {
+        self.list_all_tools()
+            .await
+            .map(|tools| tools.into_iter().map(|t| t.name.to_string()).collect())
+            .map_err(|e| e.to_string())
+    }
 }
 
 #[async_trait::async_trait]
