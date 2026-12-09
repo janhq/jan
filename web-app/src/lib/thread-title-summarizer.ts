@@ -43,14 +43,18 @@ export function cleanTitle(raw: string): string | null {
   // Remove surrounding quotes
   text = text.replace(/^["']+|["']+$/g, '').trim()
 
-  // Keep only letters, numbers, and spaces (unicode-aware)
-  text = text.replace(/[^\p{L}\p{N}\s]/gu, '').trim()
+  // Remove unattached marks before stripping their preceding delimiter or symbol.
+  // Keep the existing filtering of variation selectors and emoji keycap marks.
+  text = text
+    .replace(/(^|[^\p{L}\p{N}\p{M}])\p{M}+/gu, '$1')
+    .replace(/[\p{Variation_Selector}\u20E3]|[^\p{L}\p{N}\p{M}\s]/gu, '')
+    .trim()
 
   // Enforce word limit
   const words = text.split(/\s+/).slice(0, MAX_TITLE_WORDS)
   text = words.join(' ')
 
-  if (!text || text.length < 2) return null
+  if (text.replace(/\p{M}/gu, '').length < 2) return null
 
   return text
 }
