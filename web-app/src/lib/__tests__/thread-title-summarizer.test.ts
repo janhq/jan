@@ -64,9 +64,35 @@ describe('cleanTitle', () => {
   })
 
   it('keeps unicode characters', () => {
+    expect(cleanTitle('中文会话标题')).toBe('中文会话标题')
     expect(cleanTitle('日本語のタイトル')).toBe('日本語のタイトル')
     expect(cleanTitle('Título en español')).toBe('Título en español')
     expect(cleanTitle('Résumé du projet')).toBe('Résumé du projet')
+  })
+
+  it('preserves Unicode numbers and normalizes whitespace', () => {
+    expect(cleanTitle(' 第\t２版\n ١٢ ')).toBe('第 ２版 ١٢')
+  })
+
+  it('rejects titles made only of unattached combining marks', () => {
+    expect(cleanTitle('\u0301\u0308 \u093e\u0e48')).toBeNull()
+  })
+
+  it('keeps the minimum title length independent of combining marks', () => {
+    expect(cleanTitle('a\u0301')).toBeNull()
+  })
+
+  it('drops unattached marks without using up the ten-word allowance', () => {
+    expect(
+      cleanTitle('One Two Three Four Five Six Seven Eight Nine \u0301 Ten Eleven')
+    ).toBe('One Two Three Four Five Six Seven Eight Nine Ten')
+  })
+
+  it('continues to remove emoji and variation selectors', () => {
+    expect(cleanTitle('☀️ 👩‍💻')).toBeNull()
+    expect(cleanTitle('\uFE0E\uFE0F')).toBeNull()
+    expect(cleanTitle('☀️ Go 👩‍💻 Version 2️⃣')).toBe('Go Version 2')
+    expect(cleanTitle('漢\u{E0100}字 A\uFE00 B\uFE0E C\uFE0F')).toBe('漢字 A B C')
   })
 
   it('removes special characters but keeps letters and numbers', () => {
@@ -128,6 +154,23 @@ describe('generateThreadTitle', () => {
         abortSignal: controller.signal,
       })
     )
+  })
+
+  it.each([
+    ['Hindi vowel signs', 'मौसम की जानकारी'],
+    ['Thai tone and vowel marks', 'เรื่องที่ต้องทำ'],
+    ['decomposed Latin accents', 'Cafe\u0301 de Paris'],
+  ])('preserves %s in generated titles', async (_label, title) => {
+    mockGenerateText.mockResolvedValueOnce({
+      text: `<think>discarded reasoning</think><title>"${title}!"</title>`,
+    })
+
+    const result = await generateThreadTitle(
+      'Synthetic prompt',
+      new AbortController().signal
+    )
+
+    expect(result).toBe(title)
   })
 
   // Upstream wraps an out-of-range id_slot modulo the slot count instead of
