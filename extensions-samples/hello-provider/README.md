@@ -99,7 +99,7 @@ themselves (`vitest.global-setup.mjs`).
 
 ## Load it unpacked (development builds)
 
-Once the dev loader (P2-4) is in: in a development build of Jan
+In a development build of Jan
 (`yarn dev:tauri`), open Settings > Extensions, choose **Load unpacked** and
 pick this folder (the one holding `package.json`). Jan validates the `jan`
 manifest, lists the permissions it requests, and starts `dist/index.js` in a
