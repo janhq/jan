@@ -705,6 +705,14 @@ export function modelPreservesReasoning(
   )
 }
 
+function isGroqEndpoint(baseURL: string): boolean {
+  try {
+    return new URL(baseURL).hostname === 'api.groq.com'
+  } catch {
+    return false
+  }
+}
+
 /** Wraps `inner` to strip reasoning fields from assistant messages before send. */
 function withAssistantReasoningStripped(
   inner: typeof globalThis.fetch
@@ -1419,15 +1427,19 @@ export class ModelFactory {
           )
         : createCustomFetch(baseFetch, parameters, false, undefined, true)
 
-    // Groq's API rejects assistant `reasoning` fields, so it always strips
-    // regardless of the toggle; other providers honor the global setting.
-    if (provider.provider === 'groq' || shouldStripReasoningFromContext()) {
+    const baseURL = provider.base_url || 'https://api.openai.com/v1'
+    // Custom provider names can also point directly to Groq's strict API.
+    if (
+      provider.provider === 'groq' ||
+      isGroqEndpoint(baseURL) ||
+      shouldStripReasoningFromContext()
+    ) {
       fetchImpl = withAssistantReasoningStripped(fetchImpl)
     }
 
     const openAICompatible = createOpenAICompatible({
       name: provider.provider,
-      baseURL: provider.base_url || 'https://api.openai.com/v1',
+      baseURL,
       headers,
       includeUsage: true,
       fetch: fetchImpl,
