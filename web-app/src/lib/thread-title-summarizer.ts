@@ -3,16 +3,59 @@ import { ModelFactory } from './model-factory'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import type { ModelSelection } from './custom-chat-transport'
 import { BACKGROUND_THREAD_ID, CHAT_SLOT_ID } from '@/constants/models'
+import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 
 const MAX_TITLE_WORDS = 10
 const MAX_PROMPT_LENGTH = 1500
 
-function buildSummarizePrompt(transcript: string): string {
+/**
+ * English names of the languages the app ships translations for. A title
+ * belongs to the interface it is listed in, so the target language is named
+ * in the prompt instead of leaving the model to it — with an English prompt
+ * a German UI got English titles back.
+ */
+const TITLE_LANGUAGE_NAMES: Record<string, string> = {
+  ca: 'Catalan',
+  cs: 'Czech',
+  de: 'German',
+  es: 'Spanish',
+  fr: 'French',
+  hi: 'Hindi',
+  id: 'Indonesian',
+  it: 'Italian',
+  ja: 'Japanese',
+  ko: 'Korean',
+  pl: 'Polish',
+  pt: 'Portuguese',
+  ru: 'Russian',
+  vn: 'Vietnamese',
+  zh: 'Chinese',
+}
+
+/**
+ * The prompt language for a locale tag (`de-DE` -> `German`), or undefined
+ * for English and for languages we have no name for — both keep the original
+ * English-only prompt.
+ */
+export function titleLanguageName(language: string): string | undefined {
+  const base = language.split(/[-_]/)[0].toLowerCase()
+  if (!base || base === 'en') return undefined
+  return TITLE_LANGUAGE_NAMES[base]
+}
+
+export function buildSummarizePrompt(
+  transcript: string,
+  language: string = useGeneralSetting.getState().currentLanguage
+): string {
   const truncated =
     transcript.length > MAX_PROMPT_LENGTH
       ? transcript.slice(0, MAX_PROMPT_LENGTH) + '...'
       : transcript
-  return `Summarize the following conversation into a concise title of at most ${MAX_TITLE_WORDS} words. Capture the overall topic, not just the latest turn. Output the title only, no quotes, no explanation.\n\nConversation:\n${truncated}`
+  const languageName = titleLanguageName(language)
+  const instruction = languageName
+    ? `Summarize the following conversation into a concise title of at most ${MAX_TITLE_WORDS} words. Write the title in ${languageName}, the language the app interface is displayed in. Capture the overall topic, not just the latest turn. Output the title only, in ${languageName}, no quotes, no explanation.`
+    : `Summarize the following conversation into a concise title of at most ${MAX_TITLE_WORDS} words. Capture the overall topic, not just the latest turn. Output the title only, no quotes, no explanation.`
+  return `${instruction}\n\nConversation:\n${truncated}`
 }
 
 /**

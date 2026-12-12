@@ -1,6 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { cleanTitle, generateThreadTitle } from '../thread-title-summarizer'
+import {
+  buildSummarizePrompt,
+  cleanTitle,
+  generateThreadTitle,
+  titleLanguageName,
+} from '../thread-title-summarizer'
 import { BACKGROUND_THREAD_ID, CHAT_SLOT_ID } from '@/constants/models'
+
+// The summarizer reads the UI language from the general-settings store — the
+// same source `lib/extensions/l10n.ts` uses for code outside React. Mocking it
+// keeps the persisted-store plumbing out of this test.
+const mockGeneralSetting = vi.hoisted(() => ({ currentLanguage: 'en' }))
+vi.mock('@/hooks/useGeneralSetting', () => ({
+  useGeneralSetting: { getState: () => mockGeneralSetting },
+}))
 
 // Mock AI SDK generateText
 const mockGenerateText = vi.fn()
@@ -28,6 +41,47 @@ vi.mock('@/hooks/useModelProvider', () => ({
     }),
   },
 }))
+
+describe('buildSummarizePrompt', () => {
+  it('keeps the English prompt byte-for-byte for English', () => {
+    expect(buildSummarizePrompt('hello', 'en')).toBe(
+      'Summarize the following conversation into a concise title of at most 10 words. Capture the overall topic, not just the latest turn. Output the title only, no quotes, no explanation.\n\nConversation:\nhello'
+    )
+  })
+
+  it('names the interface language for a translated locale', () => {
+    const prompt = buildSummarizePrompt('hallo', 'de-DE')
+    expect(prompt).toContain('Write the title in German')
+    expect(prompt).toContain('Output the title only, in German')
+  })
+
+  it('maps region and script tags to their base language', () => {
+    expect(buildSummarizePrompt('x', 'zh-CN')).toContain('Chinese')
+    expect(buildSummarizePrompt('x', 'zh-TW')).toContain('Chinese')
+    expect(buildSummarizePrompt('x', 'pt-BR')).toContain('Portuguese')
+    expect(buildSummarizePrompt('x', 'vn')).toContain('Vietnamese')
+  })
+
+  // An unmapped tag must not invent a language: the model gets the plain
+  // English prompt rather than a sentence naming an empty target.
+  it('keeps the English prompt for an unknown locale', () => {
+    expect(buildSummarizePrompt('x', 'xx-YY')).not.toContain('Write the title in')
+  })
+})
+
+describe('titleLanguageName', () => {
+  it('returns the English name of a shipped locale', () => {
+    expect(titleLanguageName('de-DE')).toBe('German')
+    expect(titleLanguageName('ja')).toBe('Japanese')
+  })
+
+  it('returns undefined for English and unknown tags', () => {
+    expect(titleLanguageName('en')).toBeUndefined()
+    expect(titleLanguageName('en-US')).toBeUndefined()
+    expect(titleLanguageName('xx')).toBeUndefined()
+    expect(titleLanguageName('')).toBeUndefined()
+  })
+})
 
 describe('cleanTitle', () => {
   it('returns a clean title from normal text', () => {
@@ -107,8 +161,23 @@ describe('generateThreadTitle', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockSelectedProvider = 'test-provider'
+    mockGeneralSetting.currentLanguage = 'en'
     mockGetProviderByName.mockReturnValue(mockProvider)
     mockCreateModel.mockResolvedValue(mockModel)
+  })
+
+  it('asks for the title in the interface language', async () => {
+    mockGenerateText.mockResolvedValue({ text: 'Python Liste sortieren' })
+    mockGeneralSetting.currentLanguage = 'de-DE'
+
+    const result = await generateThreadTitle(
+      'Hilf mir, eine Liste in Python zu sortieren',
+      new AbortController().signal
+    )
+
+    expect(result).toBe('Python Liste sortieren')
+    const prompt = mockGenerateText.mock.calls[0][0].messages[0].content
+    expect(prompt).toContain('Write the title in German')
   })
 
   it('returns a cleaned title on success', async () => {
