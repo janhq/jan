@@ -3,6 +3,7 @@
   "sortMostDownloaded": "Meist heruntergeladen",
   "newChat": "Neuer Chat",
   "download": "Herunterladen",
+  "downloadFailed": "Download konnte nicht gestartet werden",
   "downloaded": "Heruntergeladen",
   "loadingModels": "Lade Modelle...",
   "noModels": "Keine Modelle gefunden",
@@ -14,5 +15,5 @@
   "downloadModel": "Modell herunterladen",
   "tools": "Werkzeuge",
   "searchPlaceholder": "Suche nach Modellen auf Hugging Face...",
-  "editTheme": "Bearbeite Erscheinungsbild"
+  "resumeUnavailable": "Dieser Download kann nicht fortgesetzt werden. Bitte starte ihn erneut."
 }

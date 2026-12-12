@@ -293,3 +293,76 @@ describe.each(COMPLETE_NAMESPACES)('translated %s locales', (namespace) => {
     ).toEqual([])
   })
 })
+
+/**
+ * German is translated in full, so a de-DE value that is byte-identical to its
+ * English source is a copy-paste leftover — the failure the coverage check
+ * cannot see, because the key resolves and the screen quietly stays English.
+ * The allowlist holds the strings that are German on purpose: placeholders,
+ * brand names, acronyms and format labels.
+ */
+const DE_ALLOWED_IDENTICAL = new Set([
+  'common:mcpServers.argument',
+  'extensions:categorizedCommand',
+  'extensions:details.version',
+  'extensions:origin.sha512',
+  'mcp-servers:argument',
+  'providers:diagnostics.familyExit',
+  'settings:localApiServer.cors',
+  'settings:attachments.searchModeAnn',
+])
+
+const NAMESPACES = readdirSync(join(LOCALES_ROOT, 'en'))
+  .filter((entry) => entry.endsWith('.json'))
+  .map((entry) => entry.replace(/\.json$/, ''))
+
+describe('de-DE locale', () => {
+  // Short labels are the ones contributors paste through untranslated, and the
+  // length floor above cannot see them. Every entry here is a word that was
+  // English in the German file and is now translated, so a regression fails.
+  const DE_BANNED_ENGLISH =
+    /\b(Done|Stop|Shortcuts|Downloading|Release Notes|App Version|App Logs|Server Logs|Server Name|Server Host|Server Port|Stop Server|API Prefix|Auto start|System Monitor|Code Block|Proxy URL|Force quit|Force quitting|Shutting down|Username|Medium|String|Number|True|False|API Key|Certificate|Certificates)\b/
+
+  it.each(NAMESPACES)('%s carries no untranslated short label', (namespace) => {
+    const hits = leaves(loadNamespace(namespace, 'de-DE'))
+      .filter(
+        ([, value]) => typeof value === 'string' && DE_BANNED_ENGLISH.test(value)
+      )
+      .map(([key, value]) => `${key} = ${value}`)
+    expect(hits, `English label in de-DE/${namespace}.json`).toEqual([])
+  })
+
+  it.each(NAMESPACES)('%s has no English prose left', (namespace) => {
+    const german = new Map(leaves(loadNamespace(namespace, 'de-DE')))
+    const pasted = leaves(loadNamespace(namespace))
+      .filter(([, value]) => typeof value === 'string' && value.length > 15)
+      .filter(([, value]) => (value as string).includes(' '))
+      .filter(([key, value]) => german.get(key) === value)
+      .map(([key]) => key)
+      .filter((key) => !DE_ALLOWED_IDENTICAL.has(`${namespace}:${key}`))
+    expect(pasted, `English copy in de-DE/${namespace}.json`).toEqual([])
+  })
+
+  it.each(NAMESPACES)('%s keeps every placeholder', (namespace) => {
+    const german = new Map(leaves(loadNamespace(namespace, 'de-DE')))
+    const mismatched = leaves(loadNamespace(namespace))
+      .filter(([key]) => german.get(key) !== undefined)
+      .filter(
+        ([key, value]) =>
+          placeholders(german.get(key)).join() !== placeholders(value).join()
+      )
+      .map(([key]) => key)
+    expect(mismatched, `placeholders differ in de-DE/${namespace}.json`).toEqual(
+      []
+    )
+  })
+
+  it.each(NAMESPACES)('%s has no empty values', (namespace) => {
+    const empty = leaves(loadNamespace(namespace, 'de-DE'))
+      .filter(
+        ([, value]) => typeof value === 'string' && value.trim() === ''
+      )
+      .map(([key]) => key)
+    expect(empty, `empty values in de-DE/${namespace}.json`).toEqual([])
+  })
+})
