@@ -1,23 +1,95 @@
 {
+  "htmlArtifact": {
+    "code": "Code",
+    "preview": "Vorschau",
+    "previewStreaming": "Verfügbar, sobald die Generierung abgeschlossen ist",
+    "unresolvedAssets_one": "1 Asset-Verweis lässt sich in der Vorschau nicht laden. Relative Pfade haben keine Basis-URL, gegen die sie aufgelöst werden können.",
+    "unresolvedAssets_other": "{{count}} Asset-Verweise lassen sich in der Vorschau nicht laden. Relative Pfade haben keine Basis-URL, gegen die sie aufgelöst werden können."
+  },
   "assistants": "Assistenten",
   "hardware": "Hardware",
   "mcp-servers": "MCP-Server",
-  "local_api_server": "Lokaler API Server",
-  "https_proxy": "HTTPS Proxy",
+  "local_api_server": "Lokaler API-Server",
+  "remote_access": "Fernzugriff",
+  "integrations": "Integrationen",
+  "experimental": "Experimentell",
+  "claude_code": "Claude Code",
+  "https_proxy": "HTTPS-Proxy",
+  "web_search": "Websuche",
+  "shell": "Shell",
+  "browse": "Durchsuchen",
+  "moreControls": "Weitere Steuerelemente",
+  "starting": "Startet...",
+  "activeSuffix": " (Aktiv)",
   "extensions": "Erweiterungen",
   "attachments": "Anhänge",
-  "experimental": "Experimentell",
   "general": "Allgemein",
   "settings": "Einstellungen",
-  "modelProviders": "Modell Anbieter",
+  "modelProviders": "Modellanbieter",
   "localProviders": "Lokal",
   "remoteProviders": "Remote",
-  "manageProviders": "Manage providers",
-  "hiddenProviders": "{{count}} disabled",
+  "manageProviders": "Anbieter verwalten",
+  "hiddenProviders": "{{count}} deaktiviert",
+  "hideProvider": "Anbieter ausblenden",
+  "showProvider": "Anbieter einblenden",
   "interface": "Erscheinung",
   "appearance": "Erscheinung",
   "privacy": "Privatsphäre",
-  "keyboardShortcuts": "Shortcuts",
+  "keyboardShortcuts": "Tastenkürzel",
+  "home": "Start",
+  "cowork": "Cowork",
+  "newSession": "Neue Sitzung",
+  "artifacts": "Artefakte",
+  "customize": "Anpassen",
+  "local": "Lokal",
+  "selectFolder": "Ordner auswählen",
+  "selectModel": "Wähle zuerst ein Modell",
+  "commands": "Befehle",
+  "cmdHelp": "Verfügbare Befehle auflisten",
+  "cmdClear": "Diese Sitzung leeren",
+  "cmdModels": "Aktives Modell wechseln",
+  "cmdModelsHint": "Tippe /models und wähle dann ein Modell aus der Liste",
+  "cmdModelSwitched": "Gewechselt zu {{name}}",
+  "cmdUnknown": "Unbekannter Befehl: {{name}}. Versuche /help",
+  "cmdBusy": "Das geht nicht, während der Agent läuft",
+  "cmdCompact": "Kontext der Sitzung zu einer Zusammenfassung verdichten",
+  "cmdCompacted": "{{before}} -> {{after}} Nachrichten verdichtet",
+  "cmdNothingToCompact": "Noch nichts zu verdichten",
+  "cmdCompactFailed": "Verdichten fehlgeschlagen: {{error}}",
+  "cmdPlan": "Plan-Modus umschalten (schreibgeschützt: der Agent schlägt vor, ohne zu schreiben)",
+  "cmdPlanOn": "Plan-Modus an: der Agent liest und schlägt vor, ohne zu schreiben",
+  "cmdPlanOff": "Plan-Modus aus: normale Ausführung",
+  "cmdTodo": "Fortschrittsbereich öffnen",
+  "cmdTasks": "Bereich für Hintergrundaufgaben öffnen",
+  "cmdInit": "Projekt analysieren und Skills und Erinnerungen schreiben",
+  "cmdInitRunning": "Projekt wird eingeführt",
+  "skills": "Skills",
+  "skillsInContext": "Skills, die dem Agenten in diesem Lauf zur Verfügung stehen",
+  "skillsTitle": "Skills verwalten",
+  "skillsScopeProject": "Skills für {{folder}}",
+  "skillsScopeGlobal": "Globale Skills, verfügbar in jeder Sitzung",
+  "skillsScopeMerged": "Skills für {{folder}} plus die globalen Skills, die sich alle Sitzungen teilen",
+  "skillOriginFolder": "Ordner",
+  "skillOriginGlobal": "global",
+  "skillsEmpty": "Noch keine Skills",
+  "skillsPickOrNew": "Wähle einen Skill zum Bearbeiten oder lege einen neuen an.",
+  "skillNew": "Neuer Skill",
+  "skillDelete": "Skill löschen",
+  "skillSave": "Speichern",
+  "skillSaved": "Skill gespeichert",
+  "skillNameRequired": "Ein Skill-Name ist erforderlich",
+  "skillNamePlaceholder": "skill-name",
+  "skillContentPlaceholder": "Beschreibe die wiederverwendbare Vorgehensweise in Markdown…",
+  "skillHubImport": "Aus dem Hub importieren",
+  "skillHubTitle": "Anthropic-Skill-Hub",
+  "skillHubEmpty": "Im Hub wurden keine Skills gefunden",
+  "skillImport": "Importieren",
+  "skillReimport": "Erneut importieren",
+  "skillImported": "{{name}} importiert",
+  "sessions": "Sitzungen",
+  "coworkSessionUnavailable": "Diese Unterhaltung hat noch nichts anzuzeigen.",
+  "deleteSessionTitle": "Sitzung löschen?",
+  "deleteSessionBody": "„{{title}}“ und das zugehörige Protokoll werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
   "newChat": "Neuer Chat",
   "newAgentChat": "Neuer Agent-Chat",
   "chats": "Chats",
@@ -26,6 +98,8 @@
   "hub": "Hub",
   "helpSupport": "Hilfe & Support",
   "helpUsImproveJan": "Hilf uns Jan zu verbessern",
+  "analyticsConsentDetail": "Wir erheben anonyme Daten, um die Nutzung von Funktionen zu verstehen. Deine Chats und persönlichen Angaben werden nie erfasst. Du kannst das jederzeit unter Einstellungen > Datenschutz ändern.",
+  "analyticsConsentQuestion": "Möchtest Du uns helfen, Jan zu verbessern?",
   "unstarAll": "Alle De-Favorisieren",
   "unstar": "De-Favorisieren",
   "deleteAll": "Alles löschen",
@@ -46,8 +120,14 @@
   "profile": "Profil",
   "reset": "Zurücksetzen",
   "search": "Suchen",
+  "searchThreads": "Unterhaltungen durchsuchen...",
+  "toNavigate": "zum Navigieren",
+  "toSelect": "zum Auswählen",
+  "toClose": "zum Schließen",
+  "clearRecent": "Leeren",
   "name": "Name",
   "cancel": "Abbrechen",
+  "dismiss": "Schließen",
   "create": "Anlegen",
   "save": "Speichern",
   "edit": "Editieren",
@@ -61,8 +141,39 @@
   "allow": "Erlauben",
   "deny": "Verbieten",
   "start": "Start",
-  "stop": "Stop",
-  "preview": "Vorschau",
+  "stop": "Stopp",
+  "preview": {
+    "loading": "Wird geöffnet…",
+    "unsupported": "Jan kann diese Art von Datei nicht anzeigen. Öffne sie, um sie in einer anderen App zu sehen.",
+    "outside": "Diese Datei liegt nicht mehr im Arbeitsbereich der Sitzung.",
+    "tooLarge": "Zu groß für die Vorschau. Öffne die Datei, um sie in einer anderen App zu sehen.",
+    "reload": "Neu laden",
+    "allowNetwork": "Netzwerk erlauben",
+    "unsandboxed": "Ohne Sandbox ausführen: gespeicherte Daten und lokale Dateien funktionieren",
+    "unresolvedRefs_one": "1 Datei, auf die diese Seite verlinkt, lässt sich in der Vorschau nicht laden. Öffne sie in einem Browser.",
+    "unresolvedRefs_other": "{{count}} Dateien, auf die diese Seite verlinkt, lassen sich in der Vorschau nicht laden. Öffne sie in einem Browser.",
+    "externalRefs_one": "1 Ressource, die diese Seite aus dem Web lädt, ist blockiert. Aktiviere „Netzwerk erlauben“, um sie zu laden.",
+    "externalRefs_other": "{{count}} Ressourcen, die diese Seite aus dem Web lädt, sind blockiert. Aktiviere „Netzwerk erlauben“, um sie zu laden.",
+    "scriptErrors_one": "Die Seite hat einen Fehler gemeldet: {{message}}",
+    "scriptErrors_other": "Die Seite hat {{count}} Fehler gemeldet. Der erste: {{message}}"
+  },
+  "changes": {
+    "title": "Änderungen des Agenten",
+    "empty": "Dateien, die der Agent schreibt oder bearbeitet, erscheinen hier.",
+    "a11y": "Änderungen des Agenten: {{files}} Dateien, {{additions}} hinzugefügt, {{deletions}} entfernt"
+  },
+  "modelPanel": {
+    "title": "Modell-Einstellungen",
+    "a11y": "Modell-Einstellungen öffnen"
+  },
+  "coworkSlash": {
+    "skillUnavailable": "Skill „{{name}}“ ist nicht verfügbar",
+    "kind": {
+      "skill": "Skill",
+      "command": "Befehl",
+      "model": "Modell"
+    }
+  },
   "compactWidth": "Kompakte Breite",
   "fullWidth": "Volle Breite",
   "dark": "Dunkel",
@@ -70,13 +181,13 @@
   "system": "System",
   "auto": "Automatisch",
   "english": "Englisch",
-  "medium": "Medium",
+  "medium": "Mittel",
   "newThread": "Neuer Thread",
   "noResultsFound": "Keine Ergebnisse gefunden",
   "noThreadsYet": "Keine Threads bisher",
-  "noThreadsYetDesc": "Starte eine neue Unterhaltung, um deinen Threadverlauf hier anzuzeigen.",
+  "noThreadsYetDesc": "Starte eine neue Unterhaltung, um Deinen Threadverlauf hier anzuzeigen.",
   "downloads": "Downloads",
-  "downloading": "Downloading",
+  "downloading": "Wird heruntergeladen",
   "uploadingAttachments": "Anhänge werden hochgeladen…",
   "cancelDownload": "Download abbrechen",
   "downloadCancelled": "Download wurde abgebrochen",
@@ -87,6 +198,7 @@
   "completed": "Abgeschlossen",
   "image": "Bild",
   "vision": "Vision",
+  "multimodal": "Multimodal",
   "embeddings": "Einbettungen",
   "tools": "Werkzeuge",
   "webSearch": "Web Suche",
@@ -97,6 +209,7 @@
   "noModelsFoundFor": "Keine Modelle gefunden zu \"{{searchValue}}\"",
   "failedToLoadModels": "Modelle konnten nicht geladen werden",
   "noModels": "Keine Modelle gefunden",
+  "noAssistant": "Kein Assistent",
   "customAvatar": "Benutzerdefinierter Avatar",
   "editAssistant": "Assistenten bearbeiten",
   "jan": "Jan",
@@ -107,25 +220,25 @@
   "deleteMessage": "Nachricht löschen",
   "deleteThread": "Thread löschen",
   "renameThread": "Thread umbenennen",
-  "threadTitle": "Thread Titel",
+  "threadTitle": "Thread-Titel",
   "deleteAllThreads": "Alle Threads löschen",
   "allThreadsUnfavorited": "Alle Threads defavorisieren",
-  "deleteAllThreadsConfirm": "Bist Du sicher, daß Du alle Threads löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+  "deleteAllThreadsConfirm": "Bist Du sicher, dass Du alle Threads löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
   "addProvider": "Anbieter hinzufügen",
   "addOpenAIProvider": "OpenAI Anbieter hinzufügen",
   "enterNameForProvider": "Gib einen Namen ein für den Anbieter",
   "providerAlreadyExists": "Ein Anbieter mit dem Namen \"{{name}}\" existiert bereits. Bitte wähle einen anderen Namen.",
   "adjustFontSize": "Schriftgröße einstellen",
   "changeLanguage": "Sprache wechseln",
-  "editTheme": " Vorlage bearbeiten",
-  "editCodeBlockStyle": "Code Block Stil bearbeiten",
-  "editServerHost": "Server Host bearbeiten",
+  "editTheme": "Vorlage bearbeiten",
+  "editCodeBlockStyle": "Codeblock-Stil bearbeiten",
+  "editServerHost": "Server-Host bearbeiten",
   "pickColorWindowBackground": "Fensterhintergrundfarbe wählen",
   "pickColorAppMainView": "Farben wählen für das Hauptfenster",
   "pickColorAppPrimary": "Wähle primäre App-Farbe",
   "pickColorAppAccent": "Wähle hervorgehobene App-Farbe",
   "pickColorAppDestructive": "Wähle destruktive App-Farbe",
-  "apiKeyRequired": "API Key ist erforderlich",
+  "apiKeyRequired": "API-Schlüssel ist erforderlich",
   "enterTrustedHosts": "Vertraute Hosts eingeben",
   "placeholder": {
     "chatInput": "Frage mich etwas..."
@@ -133,24 +246,27 @@
   "confirm": "Bestätige",
   "continue": "Weiter",
   "loading": "Lade...",
+  "settingUpJan": "Jan startet…",
+  "registeringExtensions": "Erweiterungen werden registriert…",
   "error": "Fehler",
   "success": "Erfolg",
   "warning": "Warnung",
   "conversationNotAvailable": "Konversation nicht verfügbar",
-  "conversationNotAvailableDescription": "Die Konversation, auf die du zugreifen möchtest, ist nicht verfügbar oder wurde gelöscht.",
+  "conversationNotAvailableDescription": "Die Konversation, auf die Du zugreifen möchtest, ist nicht verfügbar oder wurde gelöscht.",
   "temporaryChat": "Temporärer Chat",
-  "temporaryChatTooltip": "Temporärer Chat erscheint nicht in deinem Verlauf",
-  "noResultsFoundDesc": "Wir konnten keinen Chat finden, welcher mit deiner Suche übereinstimmt. Versuche andere Schlüsselworte.",
+  "temporaryChatTooltip": "Temporärer Chat erscheint nicht in Deinem Verlauf",
+  "noResultsFoundDesc": "Wir haben keinen Chat gefunden, der Deiner Suche entspricht. Versuche es mit anderen Stichwörtern.",
   "searchModels": "Suche Modelle...",
   "searchStyles": "Suche Styles...",
   "createAssistant": "Assistenten anlegen",
-  "enterApiKey": "API Key eingeben",
+  "enterApiKey": "API-Schlüssel eingeben",
   "scrollToBottom": "Zum Ende scrollen",
   "generateAiResponse": "KI-Antwort generieren",
+  "continueAiResponse": "Mit KI-Antwort fortfahren",
   "addModel": {
     "title": "Modell hinzufügen",
-    "modelId": "Modell ID",
-    "enterModelId": "Modell ID eingeben",
+    "modelId": "Modell-ID",
+    "enterModelId": "Modell-ID eingeben",
     "addModel": "Modell hinzufügen",
     "description": "Neues Modell zum Anbieter hinzufügen",
     "exploreModels": "Modelle des Anbieters ansehen"
@@ -158,8 +274,8 @@
   "mcpServers": {
     "editServer": "Server bearbeiten",
     "addServer": "Server hinzufügen",
-    "serverName": "Server Name",
-    "enterServerName": "Server Namen eingeben",
+    "serverName": "Servername",
+    "enterServerName": "Servernamen eingeben",
     "command": "Kommando",
     "enterCommand": "Kommando eingeben",
     "arguments": "Argumente",
@@ -192,22 +308,22 @@
   },
   "outOfContextError": {
     "truncateInput": "Input verkleinern",
-    "title": "Out of context error",
-    "description": "Dieser Chat erreicht das KI Speicher Limit. Wir können das Speicherfenster vergrößern (auch Kontextgröße genannt), so daß sich die KI an mehr erinnern kann, aber dies erfordert es mehr Speicher zu verwenden. Um Platz zu schaffen können wir auch den Input verkleinern, was bedeutet, daß die KI einen Teil seiner Chat-Historie vergisst.",
+    "title": "Kontextfenster überschritten",
+    "description": "Dieser Chat nähert sich dem Gedächtnis-Limit der KI, wie ein volles Whiteboard. Wir können das Gedächtnisfenster (Kontextgröße genannt) vergrößern, damit sie sich an mehr erinnern kann — das kann mehr Speicher Deines Rechners kosten. Wir können die Eingabe auch kürzen, sodass sie einen Teil des Chatverlaufs vergisst und Platz für neue Nachrichten entsteht.",
     "increaseContextSizeDescription": "Möchtest Du die Kontextgröße erhöhen?",
     "increaseContextSize": "Kontextgröße erhöhen"
   },
   "toolApproval": {
     "title": "Anfrage für Werkzeugnutzung",
     "description": "Der Assistant möchte <strong>{{toolName}}</strong> verwenden",
-    "securityNotice": "Erlaube nur Werkzeuge zu nutzen denen Du vertraust. Werkzeuge können auf deine Daten oder System zugreifen.",
+    "securityNotice": "Erlaube nur die Nutzung von Werkzeugen, denen Du vertraust. Werkzeuge können auf Deine Daten und Dein System zugreifen.",
     "deny": "Ablehnen",
     "allowOnce": "Einmal erlauben",
     "alwaysAllow": "Immer erlauben"
   },
   "deleteModel": {
     "title": "Modell löschen: {{modelId}}",
-    "description": "Bist Du sicher, daß Du dieses Modell löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "description": "Bist Du sicher, dass Du dieses Modell löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
     "success": "Modell {{modelId}} wurde permanent gelöscht.",
     "cancel": "Abbrechen",
     "delete": "Löschen"
@@ -217,14 +333,46 @@
     "description": "Lösche diesen Anbieter und alle seine Modelle. Diese Aktion kann nicht rückgängig gemacht werden.",
     "success": "Anbieter {{provider}} wurde permanent gelöscht.",
     "confirmTitle": "Anbieter löschen: {{provider}}",
-    "confirmDescription": "Bist Du sicher, daß Du diesen Anbieter löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "confirmDescription": "Bist Du sicher, dass Du diesen Anbieter löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
     "cancel": "Abbrechen",
     "delete": "Löschen"
   },
   "modelSettings": {
-    "nglDisabledByFit": "Auto-fit is choosing GPU layers. Turn off Auto-fit to set this manually.",
-    "title": "Modell Einstellungen - {{modelId}}",
-    "description": "Modeleinstellungen konfigurieren, um die Leistung und das Verhalten zu optimieren."
+    "title": "Modell-Einstellungen – {{modelId}}",
+    "description": "Modeleinstellungen konfigurieren, um die Leistung und das Verhalten zu optimieren.",
+    "nglDisabledByFit": "Auto-Fit wählt die GPU-Schichten. Schalte Auto-Fit aus, um das manuell festzulegen.",
+    "samplingDefaults": {
+      "title": "Standard-Sampling-Parameter",
+      "description": "Standard-Sampling-Parameter für dieses Modell. Sie gelten, sofern sie nicht durch Assistenten- oder Anfragewerte überschrieben werden."
+    },
+    "specDraft": {
+      "section": "Spekulatives Dekodieren",
+      "enable": "Spekulatives Dekodieren aktivieren",
+      "enableDescription": "Entwirft mehrere Token pro Schritt und prüft sie in einem Durchgang, was die Generierung beschleunigt. Nutzt die eingebauten MTP-Heads des Modells oder das mitgeladene Draft-Modell (MTP, Eagle3, DFlash oder DSpark).",
+      "nMax": "Maximale Draft-Token",
+      "nMaxDescription": "Maximale Anzahl Token, die pro Schritt entworfen werden. Standard 16.",
+      "nMin": "Minimale Draft-Token",
+      "nMinDescription": "Minimale Anzahl Token, die pro Schritt entworfen werden. Standard 0.",
+      "pMin": "Minimale Draft-Wahrscheinlichkeit",
+      "pMinDescription": "Minimale Wahrscheinlichkeit für Greedy-Drafting (0–1). Standard 0.75.",
+      "probabilistic": "Probabilistisches Draft-Sampling",
+      "probabilisticDescription": "Zieht den Entwurf zufällig, statt das wahrscheinlichste Token zu nehmen, und lässt das Modell ihn per Rejection-Sampling prüfen. Aus bedeutet Greedy-Drafting (Standard).",
+      "nUbatch": "Batch-Größe des Entwurfs",
+      "nUbatchDescription": "Physische Batch-Größe des Draft-Kontexts. Verringern spart VRAM. 0 verwendet die Batch-Größe des Modells (Standard)."
+    },
+    "templateKwargs": {
+      "section": "Optionen der Chat-Vorlage",
+      "description": "Zusätzliche Optionen, die die Chat-Vorlage dieses Modells akzeptiert. Sie werden bei jeder Anfrage als chat_template_kwargs gesendet; lass einen Wert auf seinem Standard, damit die Vorlage entscheidet.",
+      "addCustom": "Eigene Option hinzufügen",
+      "keyPlaceholder": "Name",
+      "valuePlaceholder": "Wert",
+      "add": "Hinzufügen",
+      "cancel": "Abbrechen",
+      "remove": "Entfernen"
+    }
+  },
+  "modelControls": {
+    "updateFailed": "Modell-Einstellungen konnten nicht aktualisiert werden"
   },
   "dialogs": {
     "changeDataFolder": {
@@ -235,8 +383,12 @@
       "cancel": "Abbrechen",
       "changeLocation": "Speicherort ändern"
     },
+    "deleteAllThreadsInProject": {
+      "title": "Alle Unterhaltungen löschen",
+      "description": "{{count}} Unterhaltungen in \"{{projectName}}\" werden gelöscht. Das lässt sich nicht rückgängig machen."
+    },
     "deleteThread": {
-      "description": "Bist Du sicher, daß Du diesen Thread löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
+      "description": "Bist Du sicher, dass Du diesen Thread löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
     },
     "editMessage": {
       "title": "Nachricht bearbeiten"
@@ -248,6 +400,19 @@
       "title": "Unterhaltungen außerhalb von Projekten löschen",
       "description": "Dadurch werden Unterhaltungen gelöscht, die nicht in einem Projekt liegen. Projektunterhaltungen, markierte Unterhaltungen und Aufgaben bleiben erhalten. Diese Aktion kann nicht rückgängig gemacht werden."
     }
+  },
+  "errorDialog": {
+    "titleFallback": "Etwas ist schiefgelaufen",
+    "details": "Details"
+  },
+  "missingDependenciesDialog": {
+    "title": "Fehlende Systembibliotheken",
+    "description": "{{backend}} wurde installiert, aber einige benötigte Systembibliotheken wurden nicht gefunden. Die Engine fällt möglicherweise auf die CPU zurück oder läuft nicht korrekt.",
+    "installLabel": "Installiere zum Beheben Folgendes:",
+    "download": "Herunterladen",
+    "additionalLibraries": "Weitere fehlende Bibliotheken:",
+    "missingLibraries": "Fehlende Bibliotheken:",
+    "showRawLibraries": "{{count}} fehlende Bibliotheksnamen anzeigen"
   },
   "projects": {
     "title": "Projekte",
@@ -262,20 +427,25 @@
     "enterProjectName": "Projektname eingeben...",
     "noProjectsAvailable": "Keine Projekte verfügbar",
     "noProjectsYet": "Noch keine Projekte",
-    "noProjectsYetDesc": "Starten Sie ein neues Projekt, indem Sie auf die Schaltfläche Projekt hinzufügen klicken.",
+    "noProjectsYetDesc": "Starte ein neues Projekt, indem Du auf die Schaltfläche Projekt hinzufügen klickst.",
     "projectNotFound": "Projekt nicht gefunden",
     "projectNotFoundDesc": "Das gesuchte Projekt existiert nicht oder wurde gelöscht.",
+    "selectAssistant": "Assistent auswählen",
+    "noAssistantAssigned": "Diesem Projekt ist kein Assistent zugewiesen",
+    "files": "Dateien",
+    "filesDescription": "Füge PDFs, Dokumente oder andere Texte hinzu, auf die dieses Projekt verweisen soll.",
+    "uploadingFiles": "Dateien werden verarbeitet…",
+    "processButton": "Hinzufügen",
     "deleteProjectDialog": {
       "title": "Projekt löschen",
       "permanentDelete": "Dadurch werden \"{{projectName}}\" und alle zugehörigen Unterhaltungen dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "permanentDeleteWarning": "Diese Aktion wird ALLE Threads innerhalb des Projekts permanent löschen!",
-      "saveThreadsAdvice": "Um Threads zu speichern, verschiebe sie zu deiner Threadliste oder zu einem anderen Projekt, bevor du löschst.",
+      "saveThreadsAdvice": "Um Threads zu speichern, verschiebe sie zu Deiner Threadliste oder zu einem anderen Projekt, bevor Du löschst.",
       "starredWarning": "Du hast noch favorisierte Threads innerhalb des Projekts.",
-      "description": "Sind Sie sicher, dass Sie dieses Projekt löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
       "deleteButton": "Löschen",
       "successWithName": "Projekt \"{{projectName}}\" erfolgreich gelöscht",
       "successWithoutName": "Projekt erfolgreich gelöscht",
-      "error": "Projekt konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+      "error": "Projekt konnte nicht gelöscht werden. Bitte versuche es erneut.",
       "ariaLabel": "{{projectName}} löschen"
     },
     "addProjectDialog": {
@@ -283,15 +453,24 @@
       "editTitle": "Projekt bearbeiten",
       "nameLabel": "Projektname",
       "namePlaceholder": "Projektname eingeben...",
+      "assistant": "Assistent",
+      "selectAssistant": "Assistent auswählen (optional)",
+      "noAssistant": "Kein Assistent",
+      "addAssistant": "Assistent hinzufügen",
       "createButton": "Erstellen",
       "updateButton": "Aktualisieren",
       "alreadyExists": "Projekt \"{{projectName}}\" existiert bereits",
       "createSuccess": "Projekt \"{{projectName}}\" erfolgreich erstellt",
-      "renameSuccess": "Projekt von \"{{oldName}}\" zu \"{{newName}}\" umbenannt"
+      "updateSuccess": "Projekt \"{{projectName}}\" erfolgreich aktualisiert"
     },
     "noConversationsIn": "Keine Gespräche in {{projectName}}",
     "conversationsIn": "Gespräche in {{projectName}}",
-    "conversationsDescription": "Klicken Sie auf ein Gespräch, um weiterzuchatten, oder starten Sie unten ein neues.",
+    "conversationsDescription": "Klicke auf eine Unterhaltung, um weiterzuchatten, oder starte unten eine neue.",
+    "conversation": "Unterhaltung",
+    "instructions": "Anweisungen",
+    "setup": "Einrichtung",
+    "instructionsDescription": "Ton und Stil der Antwort anpassen",
+    "manageInstructions": "Anweisungen verwalten",
     "thread": "Thread",
     "threads": "Threads",
     "updated": "Aktualisiert:",
@@ -300,20 +479,103 @@
     "update": "Aktualisieren",
     "searchProjects": "Projekte durchsuchen...",
     "noProjectsFound": "Keine Projekte gefunden",
-    "tryDifferentSearch": "Versuchen Sie einen anderen Suchbegriff",
-    "uploadingFiles": "Dateien werden verarbeitet…",
-    "processButton": "Hinzufügen",
+    "tryDifferentSearch": "Versuche einen anderen Suchbegriff",
     "viewProject": "Projekt ansehen",
     "sendMessageToStart": "Sende oben eine Nachricht, um eine zu beginnen."
   },
-  "errorDialog": {
-    "titleFallback": "Etwas ist schiefgelaufen",
-    "details": "Details"
+  "attachmentsIngestion": {
+    "title": "Wähle, wie Anhänge eingelesen werden",
+    "description": "Entscheide, ob diese Dateien direkt in den Chat eingefügt oder stattdessen als Einbettungen indexiert werden.",
+    "inline": "In den Chat einfügen",
+    "embeddings": "Einbettungen verwenden"
   },
+  "attachmentInjectedIndicator": "In den Chat eingefügt",
+  "attachmentEmbeddedIndicator": "Für RAG eingebettet",
+  "viewInjectedContent": "Eingefügten Inhalt anzeigen",
+  "injectedContentTitle": "Eingefügter Dateiinhalt",
   "toast": {
     "allThreadsUnfavorited": {
-      "title": "Alle Threads De-Favorisieren ",
-      "description": "Alle deine Threads wurden defavorisiert."
+      "title": "Alle Threads De-Favorisieren",
+      "description": "Alle Deine Threads wurden defavorisiert."
+    },
+    "deleteAllThreads": {
+      "title": "Alle Threads löschen",
+      "description": "Alle Deine Threads wurden permanent gelöscht."
+    },
+    "renameThread": {
+      "title": "Thread umbenennen",
+      "description": "Der Thread-Titel wurde zu „{{title}}“ umbenannt"
+    },
+    "deleteThread": {
+      "title": "Thread löschen",
+      "description": "Diese Unterhaltung wurde endgültig gelöscht."
+    },
+    "errorCopied": {
+      "title": "Erfolgreich kopiert",
+      "description": "Fehlerinformationen wurden in die Zwischenablage kopiert"
+    },
+    "errorCopyFailed": {
+      "title": "Kopieren fehlgeschlagen",
+      "description": "Fehlerinformationen konnten nicht in die Zwischenablage kopiert werden"
+    },
+    "editMessage": {
+      "title": "Nachricht bearbeiten",
+      "description": "Die Nachricht wurde erfolgreich bearbeitet. Bitte warte auf die Antwort des Modells."
+    },
+    "appUpdateDownloaded": {
+      "title": "App-Update heruntergeladen",
+      "description": "Das App-Update wurde erfolgreich heruntergeladen."
+    },
+    "appUpdateDownloadFailed": {
+      "title": "App-Update-Download fehlgeschlagen",
+      "description": "Das App-Update konnte nicht heruntergeladen werden. Bitte versuche es noch einmal."
+    },
+    "downloadComplete": {
+      "title": "Download abgeschlossen",
+      "description": "{{item}} wurde heruntergeladen"
+    },
+    "downloadCancelled": {
+      "title": "Download abgebrochen",
+      "description": "Der Download-Prozess wurde abgebrochen"
+    },
+    "downloadFailed": {
+      "title": "Download fehlgeschlagen",
+      "description": "{{item}} Download fehlgeschlagen",
+      "descriptionWithReason": "Download von {{item}} fehlgeschlagen: {{reason}}",
+      "reason": {
+        "dns": "der Servername konnte nicht aufgelöst werden",
+        "refused": "die Verbindung wurde abgelehnt",
+        "timeout": "die Verbindung hat das Zeitlimit überschritten",
+        "tls": "eine sichere Verbindung konnte nicht aufgebaut werden",
+        "proxy": "der Proxy war nicht erreichbar",
+        "unreachable": "der Server war nicht erreichbar"
+      }
+    },
+    "openSettings": "Einstellungen öffnen",
+    "openLogs": "Protokolle öffnen",
+    "downloadTokenRequired": {
+      "title": "Hugging-Face-Token erforderlich",
+      "description": "Dieses Modell braucht ein Hugging-Face-Zugriffstoken. Hinterlege Dein Token in den Einstellungen und versuche es erneut."
+    },
+    "downloadLicenseRequired": {
+      "title": "Modelllizenz auf Hugging Face akzeptieren",
+      "description": "Du musst die Lizenz des Modells auf seiner Hugging-Face-Seite akzeptieren, bevor Du es herunterladen kannst."
+    },
+    "downloadRateLimited": {
+      "title": "Von Hugging Face gedrosselt",
+      "description": "Du wurdest gedrosselt. Ein Token kann höhere Limits freischalten. Bitte versuche es später erneut."
+    },
+    "modelValidationStarted": {
+      "title": "Modell wird validiert",
+      "description": "Modell \"{{modelId}}\" erfolgreich heruntergeladen. Integrität wird überprüft..."
+    },
+    "modelValidationFailed": {
+      "title": "Modellvalidierung fehlgeschlagen",
+      "description": "Das heruntergeladene Modell \"{{modelId}}\" ist bei der Integritätsprüfung fehlgeschlagen und wurde entfernt. Die Datei könnte beschädigt oder manipuliert worden sein."
+    },
+    "downloadAndVerificationComplete": {
+      "title": "Download abgeschlossen",
+      "description": "Modell \"{{item}}\" erfolgreich heruntergeladen und verifiziert"
     },
     "projectCreated": {
       "title": "Projekt erstellt",
@@ -333,7 +595,7 @@
     },
     "projectDeleteFailed": {
       "title": "Löschen fehlgeschlagen",
-      "description": "Projekt konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+      "description": "Projekt konnte nicht gelöscht werden. Bitte versuche es erneut."
     },
     "threadAssignedToProject": {
       "title": "Thread zugewiesen",
@@ -345,96 +607,211 @@
     },
     "threadProjectMoveFailed": {
       "title": "Verschieben fehlgeschlagen",
-      "description": "Diese Unterhaltung konnte nicht verschoben werden. Ihre Sitzung ist nicht verfügbar."
+      "description": "Diese Unterhaltung konnte nicht verschoben werden. Deine Sitzung ist nicht verfügbar."
     },
-    "deleteAllThreads": {
-      "title": "Alle Threads löschen",
-      "description": "Alle deine Threads wurden permanent gelöscht."
+    "fileUploaded": {
+      "title": "Datei verarbeitet",
+      "description": "Die Datei wurde verarbeitet und erfolgreich indexiert"
     },
-    "renameThread": {
-      "title": "Thread umbenennen",
-      "description": "Thread Titel wurde umbenannt zu '{{title}}'"
+    "uploadFailed": {
+      "title": "Verarbeitung fehlgeschlagen",
+      "description": "Die Datei konnte nicht verarbeitet werden",
+      "subjectThisFile": "Diese Datei",
+      "pdfMalformedXref": "{{subject}} hat eine fehlerhafte PDF-Querverweistabelle und konnte nicht gelesen werden. Öffne die Datei in einem PDF-Betrachter und speichere sie neu (Datei → Drucken → Als PDF speichern), dann lade sie erneut hoch.",
+      "pdfScanned": "{{subject}} scheint ein gescanntes oder bildbasiertes PDF zu sein. OCR wird noch nicht unterstützt — bitte lade ein textbasiertes PDF hoch.",
+      "pdfEncrypted": "{{subject}} ist passwortgeschützt. Entferne das Passwort und versuche es erneut.",
+      "pdfUnsupportedFeature": "{{subject}} nutzt eine PDF-Funktion, die Jan noch nicht lesen kann (z. B. PostScript-Farb- oder Schattierungsfunktionen). Speichere die Datei erneut (Datei → Drucken → Als PDF speichern), um sie zu vereinfachen, und lade sie dann erneut hoch.",
+      "pdfGeneric": "{{subject}} konnte nicht als PDF gelesen werden. Die Datei ist möglicherweise beschädigt oder nutzt eine nicht unterstützte PDF-Funktion.",
+      "fileTooLarge": "{{subject}} ist zu groß. {{message}}.",
+      "unsupportedType": "Der Dateityp \"{{type}}\" wird nicht unterstützt.",
+      "ioError": "{{subject}} konnte nicht gelesen werden: {{message}}",
+      "parseGeneric": "{{subject}} konnte nicht gelesen werden: {{message}}",
+      "fallback": "{{subject}} konnte nicht verarbeitet werden."
     },
-    "deleteThread": {
-      "title": "Thread löschen",
-      "description": "This thread has been permanently deleted."
+    "fileDeleted": {
+      "title": "Datei gelöscht",
+      "description": "Die Datei wurde aus dem Projekt entfernt"
     },
-    "errorCopied": {
-      "title": "Erfolgreich kopiert",
-      "description": "Fehlerinformationen wurden in die Zwischenablage kopiert"
+    "deleteFailed": {
+      "title": "Löschen fehlgeschlagen",
+      "description": "Die Datei konnte nicht gelöscht werden"
     },
-    "errorCopyFailed": {
-      "title": "Kopieren fehlgeschlagen",
-      "description": "Fehlerinformationen konnten nicht in die Zwischenablage kopiert werden"
+    "fileAlreadyExists": {
+      "title": "Datei existiert bereits",
+      "description": "Die Datei ist diesem Projekt bereits angehängt"
     },
-    "editMessage": {
-      "title": "Nachricht bearbeiten",
-      "description": "Die Nachricht wurde erfolgreich bearbeitet. Bitte warte auf die Antwort des Models."
+    "unsupportedFileType": {
+      "title": "Nicht unterstützter Dateityp",
+      "description": "Die Dateiendung \".{{extension}}\" wird als Projektverweis nicht unterstützt."
     },
-    "appUpdateDownloaded": {
-      "title": "App Update heruntergeladen",
-      "description": "Das App-Update wurde erfolgreich heruntergeladen."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "App Update Download fehlgeschlagen",
-      "description": "Das App-Update konnte nicht heruntergeladen werden. Bitte versuche es noch einmal."
-    },
-    "downloadComplete": {
-      "title": "Download abgeschlossen",
-      "description": "{{item}} wurde heruntergeladen"
-    },
-    "downloadCancelled": {
-      "title": "Download abgebrochen",
-      "description": "Der Download-Prozess wurde abgebrochen"
-    },
-    "downloadFailed": {
-      "title": "Download fehlgeschlagen",
-      "description": "{{item}} Download fehlgeschlagen"
-    },
-    "modelValidationStarted": {
-      "title": "Modell wird validiert",
-      "description": "Modell \"{{modelId}}\" erfolgreich heruntergeladen. Integrität wird überprüft..."
-    },
-    "modelValidationFailed": {
-      "title": "Modellvalidierung fehlgeschlagen",
-      "description": "Das heruntergeladene Modell \"{{modelId}}\" ist bei der Integritätsprüfung fehlgeschlagen und wurde entfernt. Die Datei könnte beschädigt oder manipuliert worden sein."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Download abgeschlossen",
-      "description": "Modell \"{{item}}\" erfolgreich heruntergeladen und verifiziert"
+    "attachmentsDisabledInfo": {
+      "title": "Anhänge deaktiviert",
+      "description": "Anhänge sind in den Einstellungen deaktiviert"
     },
     "deleteAllChats": {
       "title": "Unterhaltungen gelöscht",
       "description": "Unterhaltungen außerhalb von Projekten wurden gelöscht. Projektunterhaltungen und Aufgaben wurden behalten."
     }
   },
-  "llamacppBusyOnExit": {
-    "title": "llama.cpp is still busy",
-    "description": "One or more models did not unload in time. Force-quitting will terminate llama.cpp and may interrupt active responses.",
-    "forceQuit": "Force quit",
-    "forcing": "Force quitting…",
-    "shuttingDown": "Shutting down…"
+  "errors": {
+    "fileTooLarge": "Datei zu groß",
+    "fileTooLargeDescription": "{{fileName}} überschreitet das Limit von {{maxFileSizeMB}} MB"
   },
-  "artifactsEmpty": "Noch nichts erstellt. Dateien, die in deinen Unterhaltungen entstehen, erscheinen hier.",
+  "files": {
+    "chunksCount": "{{count}} Abschnitte",
+    "title": "Dateien",
+    "empty": "Dateien, die Du anhängst, und Dateien, die der Agent erstellt, erscheinen hier.",
+    "a11y": "Dateien: {{count}}",
+    "attachments": "Anhänge",
+    "notImported": "nicht im Arbeitsbereich"
+  },
+  "llamacppBusyOnExit": {
+    "title": "llama.cpp ist noch beschäftigt",
+    "description": "Ein oder mehrere Modelle wurden nicht rechtzeitig entladen. Ein erzwungenes Beenden bricht llama.cpp ab.",
+    "forceQuit": "Erzwungen beenden",
+    "forcing": "Beenden wird erzwungen…",
+    "shuttingDown": "Wird beendet…"
+  },
+  "duration": {
+    "seconds": "{{count}} s",
+    "minutes": "{{count}} min",
+    "hours": "{{count}} h"
+  },
+  "collapse": "Einklappen",
+  "expand": "Ausklappen",
+  "todoPanelTitle": "Fortschritt",
+  "todoPanelEmpty": "Noch keine Aufgabenliste.",
+  "backgroundTasks": "Hintergrundaufgaben",
+  "subagentsRunning_one": "{{count}} Subagent läuft",
+  "subagentsRunning_other": "{{count}} Subagenten laufen",
+  "monitorsRunning_one": "{{count}} Monitor läuft",
+  "monitorsRunning_other": "{{count}} Monitore laufen",
+  "backgroundRunning_one": "{{count}} Hintergrundaufgabe läuft",
+  "backgroundRunning_other": "{{count}} Hintergrundaufgaben laufen",
+  "monitors": "Monitore",
+  "monitorPolling": "Abfrage läuft",
+  "monitorMatched": "Treffer",
+  "monitorTimedOut": "Zeitlimit erreicht",
+  "monitorStopped": "Gestoppt",
+  "monitorEnded": "Beendet",
+  "coworkWatching_one": "{{count}} Monitor wird überwacht…",
+  "coworkWatching_other": "{{count}} Monitore werden überwacht…",
+  "coworkWaitingBackground": "Warten auf Hintergrundaufgaben…",
+  "noBackgroundTasks": "Noch keine Hintergrundaufgaben.",
+  "running": "Läuft",
+  "queued": "In Warteschlange",
+  "waiting": "Wartet",
+  "finished": "Abgeschlossen",
+  "subagentPhase": "Phase {{phase}}",
+  "subagentWaiting": "wartet",
+  "viewTranscript": "Verlauf anzeigen",
+  "taskWorking": "Arbeitet…",
+  "taskNoOutput": "Der Subagent hat keine sichtbare Ausgabe erzeugt.",
+  "subagentToolUses_one": "{{count}} Tool-Aufruf",
+  "subagentToolUses_other": "{{count}} Tool-Aufrufe",
+  "artifactGroupCode": "Code",
+  "artifactGroupImage": "Bild",
+  "artifactGroupDocument": "Dokument",
+  "artifactGroupVideo": "Video",
+  "artifactGroupAudio": "Audio",
+  "artifactOpenPreview": "Vorschau öffnen",
+  "artifactOpenExternal": "Öffnen",
+  "artifactMoreActions": "Weitere Aktionen",
+  "artifactShowInFolder": "Im Ordner anzeigen",
+  "skillsUsedLabel": "Verwendete Skills",
+  "skillsUsed": "Verwendete Skills: {{skills}}",
+  "artifactsAll": "Alle",
+  "artifactsEmpty": "Noch nichts erstellt. Dateien, die in Deinen Unterhaltungen entstehen, erscheinen hier.",
+  "artifactsNoMatch": "Keine Artefakte passen zum Filter.",
+  "artifactsSearch": "Artefakte durchsuchen",
+  "artifactsShowMore": "{{count}} weitere anzeigen",
   "workspace": {
-    "chatFootnote": "Jan liest diesen Ordner frei und fragt dich vor jeder Änderung und jedem Befehl, der darin ausgeführt wird.",
-    "saveFailed": "Der Ordner für diesen Chat konnte nicht gespeichert werden"
+    "readsFrom": "Arbeitet in",
+    "writable": "lesen & schreiben",
+    "footnote": "Der Agent liest und bearbeitet diesen Ordner direkt. Prüfe im Diff-Bereich, was sich geändert hat.",
+    "chatFootnote": "Jan liest diesen Ordner frei und fragt Dich vor jeder Änderung und jedem Befehl, der darin ausgeführt wird.",
+    "footnoteEmpty": "Hänge einen Ordner an, damit der Agent an Deinem Projekt arbeiten kann. Er kann Dateien darin lesen und bearbeiten.",
+    "attach": "Ordner anhängen",
+    "change": "Ordner wechseln",
+    "detach": "Ordner lösen",
+    "open": "Öffnen",
+    "reveal": "Anzeigen",
+    "unavailable": "Arbeitsbereich nicht verfügbar",
+    "missing": "Der Arbeitsbereichsordner {{folder}} ist nicht mehr verfügbar. Wähle einen anderen Ordner.",
+    "openFailed": "Arbeitsbereich konnte nicht geöffnet werden",
+    "revealFailed": "Arbeitsbereich konnte nicht angezeigt werden",
+    "saveFailed": "Der Ordner für diesen Chat konnte nicht gespeichert werden",
+    "a11yWithFolder": "Projektordner {{folder}}, mit Lese- und Schreibzugriff angehängt. Ändern oder lösen.",
+    "a11yNoFolder": "Kein Projektordner angehängt. Hänge einen an."
+  },
+  "coworkEmpty": {
+    "title": "Woran arbeiten wir?",
+    "subtitleSandbox": "Gib Jan eine Aufgabe. Er liest und schreibt Dateien, führt Befehle aus und arbeitet die Schritte selbstständig ab.",
+    "subtitleFolder": "Gib Jan eine Aufgabe. Er arbeitet direkt in {{folder}}, liest und bearbeitet Dateien selbstständig.",
+    "try": "Zum Ausprobieren",
+    "sandbox": {
+      "first": "Schreibe ein Python-Skript, das Dateien nach ihrem Aufnahmedatum umbenennt",
+      "second": "Baue aus einer CSV, die ich einfüge, ein einseitiges Dashboard",
+      "third": "Entwirf eine README für ein Projekt, das ich Dir beschreibe"
+    },
+    "folder": {
+      "first": "Erkläre, wie {{folder}} aufgebaut ist",
+      "second": "Finde alle TODOs in {{folder}} und gruppiere sie nach Bereich",
+      "third": "Schreibe Tests für den Teil von {{folder}}, auf den ich Dich zeige"
+    }
+  },
+  "sandbox": {
+    "noTerminal": "Kein Terminal",
+    "a11y": "Das Ausführen von Befehlen ist abgeschaltet. Details.",
+    "title": "Das Ausführen von Befehlen ist abgeschaltet",
+    "body": "Jan lässt den Agenten Shell-Befehle nur ausführen, wenn Dein System sie einsperren kann. Hier ist keine Sandbox verfügbar, daher kann der Agent Dateien in seiner Sandbox lesen, schreiben und bearbeiten — aber nichts ausführen.",
+    "fixLinux": "Unter Linux kommt bubblewrap zum Einsatz. Installiere es und starte Jan neu.",
+    "fixMac": "macOS nutzt die eingebaute Sandbox unter /usr/bin/sandbox-exec. Starte Jan neu, sobald sie verfügbar ist.",
+    "fixWindows": "Windows nutzt AppContainer. Starte Jan neu, um es erneut zu versuchen.",
+    "recheck": "Erneut prüfen"
+  },
+  "planMode": {
+    "label": "Plan",
+    "tooltipOff": "Erst planen — der Agent liest und schlägt vor, ohne zu schreiben.",
+    "tooltipOn": "Planung läuft. Schalte dies aus, damit der Agent Dateien schreiben darf.",
+    "onAnnounce": "Plan-Modus an",
+    "placeholder": "Frage nach einem Plan. Der Agent ändert keine Dateien."
   },
   "budget": {
-    "stoppedTokens": "Angehalten: Diese Unterhaltung hat ihr Token-Budget erreicht."
+    "stoppedSteps": "Bei {{max}} Schritten gestoppt. Der Agent ist noch nicht fertig.",
+    "keepGoing": "Weitermachen",
+    "stoppedTokens": "Angehalten: Diese Unterhaltung hat ihr Token-Budget erreicht.",
+    "compact": "Verdichten",
+    "newSession": "Neue Sitzung"
   },
+  "run": {
+    "stopped": "Gestoppt.",
+    "failed": "Der Lauf wurde vorzeitig beendet.",
+    "tryAgain": "Erneut versuchen"
+  },
+  "modelNoTools": "{{model}} kann keine Tools aufrufen und daher nicht als Agent arbeiten. Wähle ein Modell mit Tool-Unterstützung.",
+  "coworkExtensionProvider": "Cowork kann nicht mit einem Anbieter aus einer Erweiterung arbeiten. Wähle ein anderes Modell oder nutze es in einem Chat.",
+  "askContinue": "Weiter",
+  "askNext": "Nächste Frage",
+  "askPageOf": "{{current}} von {{total}}",
+  "askPrev": "Vorherige Frage",
+  "askSkipped": "Übersprungen",
+  "askRecommended": "Empfohlen",
+  "askSelectedCount": "{{count}} ausgewählt",
+  "askSomethingElse": "Etwas anderes",
+  "submit": "Absenden",
   "coworkSync": {
     "journalUnreadableTitle": "Einige importierte Cowork-Unterhaltungen sind ausgeblendet",
-    "journalUnreadableDescription": "Jan kann seine Löschliste nicht lesen. Unterhaltungen aus einer älteren Version bleiben daher ausgeblendet, damit bereits gelöschte nicht wiederhergestellt werden, und das Löschen von Cowork-Unterhaltungen ist vorübergehend gesperrt. Ihre Daten sind unverändert. So stellen Sie den Normalzustand her: Beenden Sie Jan zuerst vollständig, denn Jan schreibt settings.json während der Laufzeit aus dem Speicher neu und würde Ihre Änderung rückgängig machen. Korrigieren oder entfernen Sie dann den Eintrag 'cowork_deleted_ids' in settings.json. Wenn Sie ihn entfernen, werden alle importierten Unterhaltungen wiederhergestellt, auch bereits gelöschte.",
+    "journalUnreadableDescription": "Jan kann seine Löschliste nicht lesen. Unterhaltungen aus einer älteren Version bleiben daher ausgeblendet, damit bereits gelöschte nicht wiederhergestellt werden, und das Löschen von Cowork-Unterhaltungen ist vorübergehend gesperrt. Deine Daten sind unverändert. So stellst Du den Normalzustand her: Beende Jan zuerst vollständig, denn Jan schreibt settings.json während der Laufzeit aus dem Speicher neu und würde Deine Änderung rückgängig machen. Korrigiere oder entferne dann den Eintrag 'cowork_deleted_ids' in settings.json. Wenn Du ihn entfernst, werden alle importierten Unterhaltungen wiederhergestellt, auch bereits gelöschte.",
     "missingThreadTitle": "Eine Cowork-Unterhaltung konnte nicht gespeichert werden",
-    "missingThreadDescription": "Der gespeicherte Thread fehlt, daher werden Änderungen nicht mehr gespeichert. Sie können ihn weiterhin lesen, exportieren oder löschen.",
+    "missingThreadDescription": "Der gespeicherte Thread fehlt, daher werden Änderungen nicht mehr gespeichert. Du kannst ihn weiterhin lesen, exportieren oder löschen.",
     "writeRefusedTitle": "Eine Cowork-Unterhaltung kann nicht gespeichert werden",
-    "writeRefusedDescription": "Jan kann diese Unterhaltung nicht unter ihrer aktuellen ID speichern, daher werden Änderungen nicht gespeichert. Sie können sie weiterhin lesen, exportieren oder löschen.",
+    "writeRefusedDescription": "Jan kann diese Unterhaltung nicht unter ihrer aktuellen ID speichern, daher werden Änderungen nicht gespeichert. Du kannst sie weiterhin lesen, exportieren oder löschen.",
     "closeFailedTitle": "Jan konnte nicht alles speichern und bleibt daher geöffnet",
-    "closeFailedDescription": "Ihre letzten Änderungen befinden sich noch im Arbeitsspeicher. Schließen Sie das Fenster erneut, um das Speichern zu wiederholen.",
-    "closeForceDescription": "Das Speichern schlägt weiterhin fehl. Sie können ohne Speichern schließen; dabei gehen die Änderungen verloren, die nicht geschrieben werden konnten.",
+    "closeFailedDescription": "Deine letzten Änderungen befinden sich noch im Arbeitsspeicher. Schließe das Fenster erneut, um das Speichern zu wiederholen.",
+    "closeForceDescription": "Das Speichern schlägt weiterhin fehl. Du kannst ohne Speichern schließen; dabei gehen die Änderungen verloren, die nicht geschrieben werden konnten.",
     "closeAnyway": "Ohne Speichern schließen",
-    "quitFailedDescription": "Ihre letzten Änderungen befinden sich noch im Arbeitsspeicher. Beenden Sie Jan erneut, um das Speichern zu wiederholen.",
+    "quitFailedDescription": "Deine letzten Änderungen befinden sich noch im Arbeitsspeicher. Beende Jan erneut, um das Speichern zu wiederholen.",
     "quitAnyway": "Ohne Speichern beenden"
   },
   "messageWrites": {
@@ -448,11 +825,6 @@
     "retry": "Erneut versuchen"
   },
   "agentSettings": "Agent",
-  "artifacts": "Artefakte",
-  "skills": "Skills",
-  "coworkSessionUnavailable": "Diese Unterhaltung hat noch nichts anzuzeigen.",
-  "deleteSessionTitle": "Sitzung löschen?",
-  "deleteSessionBody": "„{{title}}“ und das zugehörige Protokoll werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
   "sidebar": {
     "more": "Mehr",
     "toggle": "Seitenleiste ein- oder ausblenden",
@@ -465,7 +837,7 @@
     "allTools": "Alle Tools",
     "samplingParameters": "Sampling-Parameter",
     "openAssistantSettings": "Assistenteneinstellungen öffnen",
-    "samplingSaveFailed": "Die Sampling-Parameter konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    "samplingSaveFailed": "Die Sampling-Parameter konnten nicht gespeichert werden. Bitte versuche es erneut.",
     "context": "Kontext: {{tokens}}"
   },
   "modelPicker": {
@@ -504,7 +876,7 @@
     "addFolderAction": "Ordner hinzufügen"
   },
   "conversationScope": {
-    "folderSelectModel": "Wähle ein Modell mit Werkzeugunterstützung, bevor du Ordnerzugriff hinzufügst.",
+    "folderSelectModel": "Wähle ein Modell mit Werkzeugunterstützung, bevor Du Ordnerzugriff hinzufügst.",
     "folderUnsupported": "Dieses Modell kann keine Werkzeuge nutzen, daher lässt sich kein Ordner hinzufügen. Normales Chatten funktioniert weiterhin.",
     "removeProject": "Projektauswahl entfernen",
     "temporary": "Ein temporärer Chat behält keinen Ordnerzugriff."
@@ -525,7 +897,7 @@
     "noProgress": "Schritte erscheinen, sobald Jan arbeitet.",
     "noFiles": "Dateien erscheinen hier."
   },
-  "artifactsLibraryDescription": "Dateien aus all deinen Unterhaltungen an einem Ort.",
+  "artifactsLibraryDescription": "Dateien aus all Deinen Unterhaltungen an einem Ort.",
   "artifactsLibraryCount_one": "{{count}} Datei",
   "artifactsLibraryCount_other": "{{count}} Dateien",
   "artifactsLibraryFilter": "Nach Dateityp filtern",
@@ -533,15 +905,15 @@
   "coworkNotice": {
     "not-imported": {
       "title": "Diese Aufgabe konnte nicht importiert werden",
-      "body": "Jan konnte diese Aufgabe nicht aus der vorherigen Version übernehmen und hat es nicht weiter versucht. Es ist nichts verloren gegangen: Das Original bleibt erhalten. Sie können es erneut versuchen oder die Aufgabe in eine Datei exportieren."
+      "body": "Jan konnte diese Aufgabe nicht aus der vorherigen Version übernehmen und hat es nicht weiter versucht. Es ist nichts verloren gegangen: Das Original bleibt erhalten. Du kannst es erneut versuchen oder die Aufgabe in eine Datei exportieren."
     },
     "id-collision": {
       "title": "Diese Aufgabe konnte nicht importiert werden",
-      "body": "Eine andere Unterhaltung verwendet bereits dieselbe ID. Deshalb wird diese Aufgabe schreibgeschützt angezeigt, und die andere Unterhaltung bleibt unverändert. Exportieren Sie die Aufgabe, um eine Kopie zu behalten."
+      "body": "Eine andere Unterhaltung verwendet bereits dieselbe ID. Deshalb wird diese Aufgabe schreibgeschützt angezeigt, und die andere Unterhaltung bleibt unverändert. Exportiere die Aufgabe, um eine Kopie zu behalten."
     },
     "missing-sidecar": {
       "title": "Der Verlauf dieser Aufgabe fehlt",
-      "body": "Der gespeicherte Verlauf dieser Aufgabe wurde nicht gefunden. Deshalb wird sie schreibgeschützt angezeigt. Ihre Dateien auf dem Datenträger bleiben unverändert."
+      "body": "Der gespeicherte Verlauf dieser Aufgabe wurde nicht gefunden. Deshalb wird sie schreibgeschützt angezeigt. Deine Dateien auf dem Datenträger bleiben unverändert."
     },
     "unreadable-sidecar": {
       "title": "Der Verlauf dieser Aufgabe kann nicht gelesen werden",
@@ -549,7 +921,7 @@
     },
     "missing-thread": {
       "title": "Diese Aufgabe wurde aus dem Speicher entfernt",
-      "body": "Die Unterhaltung dieser Aufgabe ist nicht mehr auf dem Datenträger vorhanden. Angezeigt wird die Kopie, die sich noch im Arbeitsspeicher befindet. Exportieren Sie sie, um sie zu behalten."
+      "body": "Die Unterhaltung dieser Aufgabe ist nicht mehr auf dem Datenträger vorhanden. Angezeigt wird die Kopie, die sich noch im Arbeitsspeicher befindet. Exportiere sie, um sie zu behalten."
     },
     "reason": "Grund: {{reason}}",
     "retry": "Erneut versuchen",
@@ -567,12 +939,31 @@
       "show": "Ursprünglichen Ordner anzeigen"
     }
   },
-  "deleteThreadFailed": "Die Unterhaltung konnte nicht gelöscht werden. Sie wird nach einem Neustart möglicherweise wieder angezeigt.",
+  "deleteThreadFailed": "Die Unterhaltung konnte nicht gelöscht werden. Möglicherweise erscheint sie nach einem Neustart wieder.",
   "continueAsTask": {
     "action": "Als Aufgabe fortsetzen",
     "title": "Diesen Chat als Aufgabe fortsetzen?",
-    "description": "Jan behält diese Unterhaltung und setzt sie als Cowork-Aufgabe fort. Eine Aufgabe kann Werkzeuge ausführen, Dateien schreiben und Befehle in ihrem eigenen Arbeitsbereich ausführen, ohne bei jedem Schritt zu fragen. Sie kann nicht wieder in einen Chat umgewandelt werden.",
-    "descriptionFolder": "Jan behält diese Unterhaltung und setzt sie als Cowork-Aufgabe fort. Eine Aufgabe kann Dateien in {{folder}} bearbeiten und dort Befehle ausführen, ohne bei jeder Änderung zu fragen. Sie kann nicht wieder in einen Chat umgewandelt werden.",
+    "description": "Jan behält diese Unterhaltung und setzt sie als Cowork-Aufgabe fort. Eine Aufgabe kann Tools ausführen, Dateien schreiben und Befehle in ihrem eigenen Arbeitsbereich ausführen, ohne bei jedem Schritt zu fragen. Sie lässt sich nicht wieder in einen Chat umwandeln.",
+    "descriptionFolder": "Jan behält diese Unterhaltung und setzt sie als Cowork-Aufgabe fort. Eine Aufgabe kann Dateien in {{folder}} bearbeiten und dort Befehle ausführen, ohne bei jeder Änderung zu fragen. Sie lässt sich nicht wieder in einen Chat umwandeln.",
     "confirm": "Als Aufgabe fortsetzen"
+  },
+  "untitledThread": "Deine Unterhaltung",
+  "runNotification": {
+    "finish": {
+      "title": "Jan hat die Aufgabe abgeschlossen",
+      "body": "{{name}} ist bereit."
+    },
+    "error": {
+      "title": "Jans Aufgabe fehlgeschlagen",
+      "body": "{{name}} wurde mit einem Fehler beendet."
+    },
+    "approval": {
+      "title": "Jan braucht Deine Freigabe",
+      "body": "{{name}} wartet auf Deine Freigabe für einen Tool-Aufruf."
+    },
+    "cancel": {
+      "title": "Jans Aufgabe abgebrochen",
+      "body": "{{name}} wurde abgebrochen."
+    }
   }
 }

@@ -2,12 +2,37 @@
   "welcome": "Hi, wie geht es Dir?",
   "description": "Wie kann ich Dir heute helfen?",
   "temporaryChat": "Temporärer Chat",
-  "temporaryChatDescription": "Starte ein temporäres Gespräch, das nicht in deinem Chatverlauf gespeichert wird.",
+  "temporaryChatDescription": "Starte ein temporäres Gespräch, das nicht in Deinem Chatverlauf gespeichert wird.",
   "status": {
     "empty": "Keine Chats gefunden"
   },
   "sendMessage": "Nachricht senden",
   "newConversation": "Neue Konversation",
   "clearHistory": "Verlauf löschen",
-  "done": "Done"
+  "embeddings": {
+    "title": "Dokumente werden vorbereitet",
+    "description": "Die angehängten Dateien werden indexiert, damit sie durchsucht und zitiert werden können. Bei großen Dokumenten kann das einen Moment dauern."
+  },
+  "actions": {
+    "regenerate": "Antwort neu generieren",
+    "askAgain": "Erneut fragen",
+    "continue": "Weiter generieren",
+    "remember": "Das merken",
+    "rememberSaved": "Im Speicher gespeichert als \"{{name}}\"",
+    "rememberExists": "Bereits im Speicher als \"{{name}}\"",
+    "rememberFailed": "Konnte nicht im Speicher gespeichert werden"
+  },
+  "done": "Fertig",
+  "webSources": "{{count}} Quelle(n)",
+  "reasoning": {
+    "label": "Überlegt...",
+    "thinking": "Denkt nach",
+    "working": "Arbeitet...",
+    "showFullTimeline": "Vollständige Zeitleiste anzeigen",
+    "showCurrentStep": "Nur aktuellen Schritt anzeigen",
+    "thoughtForAWhile": "Für ein paar Sekunden nachgedacht",
+    "thoughtFor": "{{duration}} nachgedacht",
+    "workedForAWhile": "Für ein paar Sekunden gearbeitet",
+    "workedFor": "{{duration}} gearbeitet"
+  }
 }

@@ -1,6 +1,6 @@
 {
   "toolApproval": {
-    "needsApproval": "Dieses Werkzeug benötigt deine Genehmigung, bevor es ausgeführt wird.",
+    "needsApproval": "Dieses Werkzeug benötigt Deine Genehmigung, bevor es ausgeführt wird.",
     "deny": "Ablehnen",
     "allowOnce": "Einmal erlauben",
     "allowInThread": "In diesem Thread erlauben",

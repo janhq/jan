@@ -1,6 +1,19 @@
 {
   "addProvider": "Anbieter hinzufügen",
-  "addOpenAIProvider": "OpenAI Anbieter hinzufügen",
-  "enterNameForProvider": "Namen für Anbieter eingeben",
-  "nameLabel": "Name"
+  "addOpenAIProvider": "Benutzerdefinierten Anbieter hinzufügen",
+  "nameLabel": "Name",
+  "enterNameForProvider": "Anbietername (z. B. my-llm-server)",
+  "apiTypeLabel": "API-Format",
+  "apiTypeOpenAI": "OpenAI-kompatibel",
+  "apiTypeAnthropic": "Anthropic-kompatibel",
+  "baseUrlLabel": "Basis-URL",
+  "baseUrlPlaceholder": "https://dein-endpunkt/v1",
+  "baseUrlPlaceholderAnthropic": "https://api.anthropic.com/v1",
+  "apiKeyLabel": "API-Schlüssel",
+  "apiKeyPlaceholder": "API-Schlüssel einfügen",
+  "invalidBaseUrl": "Die Basis-URL muss eine gültige http(s)-URL sein",
+  "globalSettings": "Globale Einstellungen",
+  "stripReasoning": "Denkschritte aus dem Kontext entfernen",
+  "stripReasoningDesc": "Entfernt die Denkschritte früherer Turns, bevor der Verlauf erneut gesendet wird — bei allen Anbietern. Das verbessert die Wiederverwendung des KV-Caches bei lokalen Modellen, manche Modelle (z. B. neuere Qwen-Versionen) empfehlen aber, sie für besseres mehrstufiges Reasoning zu behalten.",
+  "providerAlreadyExists": "Ein Anbieter mit dem Namen {{name}} existiert bereits."
 }

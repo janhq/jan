@@ -1,8 +1,200 @@
 {
+  "commands": "Befehle",
+  "categorizedCommand": "{{category}}: {{title}}",
+  "commandFailed": "{{command}} ({{extension}}) ist fehlgeschlagen",
+  "moreActions": "Weitere Aktionen",
+  "extensionLabel": "Erweiterung: {{extension}}",
+  "statusItemTooltip": "Erweiterung: {{extension}} – {{text}}",
+  "settingSaveFailed": "{{setting}} konnte nicht gespeichert werden",
+  "activationFailed": "Starten fehlgeschlagen: {{error}}",
   "crashed": {
     "reason": "Gestoppt: {{error}}",
     "disabled": "Es ist innerhalb von 10 Minuten 3 Mal abgestürzt und bleibt aus, bis Jan neu gestartet wird.",
     "safeMode": "Installierte Erweiterungen haben den Start von Jan verhindert, daher ist jetzt der abgesicherte Modus aktiv.",
     "safeModeFailed": "Installierte Erweiterungen haben den Start von Jan verhindert, und der abgesicherte Modus konnte nicht aktiviert werden. Sie werden diesmal nicht geladen."
+  },
+  "state": {
+    "inactive": "Inaktiv",
+    "activating": "Startet",
+    "active": "Aktiv",
+    "failed": "Fehlgeschlagen",
+    "crashed": "Abgestürzt"
+  },
+  "development": "Entwicklung",
+  "unload": "Entladen",
+  "unloadFailed": "{{extension}} konnte nicht entladen werden: {{error}}",
+  "risk": {
+    "low": "Geringes Risiko",
+    "medium": "Mittleres Risiko",
+    "high": "Hohes Risiko"
+  },
+  "devLoad": {
+    "button": "Entpackte Erweiterung laden",
+    "title": "{{name}} aus einem Ordner laden?",
+    "description": "Diese Entwicklungs-Erweiterung läuft bis zum Neustart von Jan. Ihr wird alles gewährt, was sie anfordert:",
+    "proposals": "Angeforderte APIs: {{proposals}}",
+    "confirm": "Laden",
+    "readFailed": "{{file}} konnte nicht gelesen werden: {{error}}",
+    "invalidJson": "package.json ist kein gültiges JSON: {{error}}",
+    "invalidManifest": "Das Manifest ist ungültig: {{errors}}",
+    "invalidBundle": "{{file}} ist kein gültiges Erweiterungspaket: {{error}}",
+    "alreadyLoaded": "Eine Erweiterung mit der ID {{id}} ist bereits geladen"
+  },
+  "permissions": {
+    "uiNotify": {
+      "title": "Benachrichtigungen anzeigen",
+      "description": "Zeigt kurze Meldungen in der App, gekennzeichnet mit dem Namen der Erweiterung."
+    },
+    "network": {
+      "title": "Mit {{host}} verbinden",
+      "description": "Anfragen an diesen Host senden und die Antworten lesen.",
+      "localServers": "Schließt Server auf diesem Computer auf jedem Port ein: localhost und 127.0.0.1 über http oder https, andere lokale Adressen wie ::1 nur über https. Jans eigener lokaler API-Server ist immer gesperrt.",
+      "localPorts": "Umfasst jeden Port dieses Hosts über http oder https, außer Jans eigenem lokalem API-Server, der immer gesperrt ist."
+    },
+    "providers": {
+      "title": "Modellanbieter hinzufügen",
+      "description": "Fügt Modellanbieter hinzu, die in der Modellauswahl erscheinen. Antworten werden ohne Web-Bilder angezeigt, damit sie Jan nicht zu anderen Servern schicken können."
+    },
+    "tools": {
+      "title": "Tools für Modelle hinzufügen",
+      "description": "Fügt Tools hinzu, die Modelle im Chat aufrufen können. Jeder Aufruf fragt weiterhin nach Deiner Freigabe."
+    },
+    "conversationsRead": {
+      "title": "Deine Unterhaltungen lesen",
+      "description": "Liest Deine Unterhaltungen und die darin enthaltenen Nachrichten."
+    },
+    "conversationsWrite": {
+      "title": "Deine Unterhaltungen ändern",
+      "description": "Legt Unterhaltungen an und fügt ihnen Nachrichten hinzu. Hinzugefügte Nachrichten werden ohne Web-Bilder angezeigt, damit sie Jan nicht zu anderen Servern schicken können."
+    },
+    "chatHooks": {
+      "title": "Nachrichten vor dem Senden ändern",
+      "description": "Schreibt den Text Deiner Nachrichten um, bevor sie das Modell erreichen."
+    }
+  },
+  "cancel": "Abbrechen",
+  "noPermissions": "Sie fordert keine Berechtigungen an.",
+  "tabs": {
+    "installed": "Installiert",
+    "catalog": "Katalog"
+  },
+  "sections": {
+    "builtin": "Integriert",
+    "installed": "Installiert",
+    "development": "Für die Entwicklung geladen"
+  },
+  "noneInstalled": "Noch keine Erweiterungen installiert.",
+  "enable": "{{name}} aktivieren",
+  "details": {
+    "open": "Details",
+    "back": "Zurück zu den Erweiterungen",
+    "version": "Version {{version}}",
+    "rollback": "Auf {{version}} zurücksetzen",
+    "permissions": "Erteilte Berechtigungen",
+    "revoke": "Entziehen",
+    "settings": "Einstellungen",
+    "uninstall": "Deinstallieren",
+    "uninstallTitle": "{{name}} deinstallieren?",
+    "uninstallDescription": "Die Dateien werden von diesem Computer entfernt. Das lässt sich nicht rückgängig machen.",
+    "builtinFixed": "Integrierte Erweiterungen sind Teil von Jan und lassen sich weder deaktivieren noch deinstallieren.",
+    "notFound": "Diese Erweiterung ist nicht installiert."
+  },
+  "origin": {
+    "unverified": "Nicht bestätigt",
+    "unverifiedHint": "Diese Datei stammt nicht aus einem Index, den Du hinzugefügt hast. Installiere sie nur, wenn Du der Person vertraust, die sie Dir gegeben hat.",
+    "sha512": "SHA-512: {{hash}}",
+    "trustAuthor": "Ich vertraue dem Autor dieser Datei",
+    "fromSource": "Aus {{source}}",
+    "integrityChecked": "Integrität geprüft",
+    "integrityCheckedUnsigned": "Integrität geprüft (unsignierte Quelle)",
+    "verifiedBy": "Bestätigt durch {{source}}",
+    "unsignedSource": "Unsignierte Quelle",
+    "unsignedSourceHint": "Dieser Index hat keinen festgeschriebenen Signaturschlüssel, daher belegt nichts, wer diesen Eintrag veröffentlicht hat. Installiere ihn nur, wenn Du dem Index vertraust.",
+    "trustSource": "Ich vertraue dem Autor und diesem Index"
+  },
+  "install": {
+    "fromFile": "Aus Datei installieren...",
+    "bundleFilter": "Erweiterungspaket",
+    "title": "{{name}} installieren?",
+    "description": "Version {{version}} von {{publisher}}. Ihr werden diese Berechtigungen erteilt:",
+    "confirm": "Installieren",
+    "done": "{{name}} {{version}} installiert"
+  },
+  "update": {
+    "title": "{{name}} auf {{version}} aktualisieren?",
+    "description": "Du hast Version {{version}}. Bereits erteilte Berechtigungen bleiben erhalten.",
+    "confirm": "Aktualisieren",
+    "added": "Neue Berechtigungen",
+    "removed": "Nicht mehr nötig",
+    "nothingAdded": "Dieses Update fordert keine neuen Berechtigungen an."
+  },
+  "sourceChange": {
+    "indexWasIndex": "Dieses Update stammt aus {{next}}, aber {{name}} wurde aus {{previous}} installiert.",
+    "indexWasFile": "Dieses Update stammt aus {{next}}, aber {{name}} wurde aus der Datei {{file}} installiert.",
+    "fileWasIndex": "Dieses Update ist eine Datei von der Festplatte, aber {{name}} wurde aus {{previous}} installiert.",
+    "unsigned": "{{name}} wurde mit dem Signaturschlüssel von {{previous}} bestätigt, dieses Update ist aber nicht signiert."
+  },
+  "safeMode": {
+    "title": "Abgesicherter Modus",
+    "description": "Jan starten, ohne installierte Erweiterungen zu laden. Integrierte Erweiterungen laufen weiterhin.",
+    "banner": "Der abgesicherte Modus ist aktiv. Installierte Erweiterungen werden nicht geladen.",
+    "turnOff": "Abgesicherten Modus ausschalten"
+  },
+  "sources": {
+    "title": "Indexquellen",
+    "description": "Ein Index listet Erweiterungen, die Du installieren kannst. Füge nur Indizes hinzu, denen Du vertraust.",
+    "none": "Noch keine Quellen. Füge eine Index-URL hinzu, um ihre Erweiterungen zu durchsuchen.",
+    "url": "Index-URL",
+    "name": "Name",
+    "publicKey": "Öffentlicher Schlüssel (optional)",
+    "add": "Quelle hinzufügen",
+    "remove": "{{name}} entfernen",
+    "removeKeyed": {
+      "title": "{{name}} und den zugehörigen Signaturschlüssel entfernen?",
+      "description": "Der festgeschriebene Schlüssel wird mit entfernt. Wenn Du diesen Index später ohne Schlüssel erneut hinzufügst, werden seine Einträge nicht mehr per Signatur geprüft. Installierte Erweiterungen bleiben installiert. Festgeschriebener Schlüssel:",
+      "confirm": "Quelle entfernen"
+    },
+    "removedPin": {
+      "warning": "Dieser Index hatte beim Entfernen einen festgeschriebenen Signaturschlüssel. Ohne Schlüssel sind seine Einträge unsigniert. Füge ihn mit seinem Schlüssel erneut hinzu oder drücke erneut „Quelle hinzufügen“, um ohne Schlüssel fortzufahren.",
+      "key": "Zuvor festgeschriebener Schlüssel:"
+    },
+    "notice": {
+      "dropped": "Einige gespeicherte Quellen haben eine Prüfung nicht bestanden und wurden entfernt: {{sources}}. Die vorherige Datei wurde unter {{path}} aufbewahrt.",
+      "unreadable": "Die gespeicherten Quellen konnten nicht gelesen werden, daher wird keine aufgeführt. Die vorherige Datei wurde unter {{path}} aufbewahrt."
+    },
+    "keyPinned": "Signaturschlüssel festgeschrieben",
+    "unsignedHint": "Kein Signaturschlüssel festgeschrieben: Installationen aus diesem Index brauchen Deine ausdrückliche Zustimmung.",
+    "rotate": {
+      "offer": "Dieser Index kündigt einen neuen Signaturschlüssel an.",
+      "review": "Neuen Schlüssel prüfen",
+      "title": "Signaturschlüssel von {{name}} ändern?",
+      "description": "Der mit Deinem festgeschriebenen Schlüssel signierte Index nennt einen neuen Schlüssel, mit dem er künftig signiert wird. Nach Deiner Zustimmung werden nur noch mit dem neuen Schlüssel signierte Indizes akzeptiert. Stimme nur zu, wenn Du diesen Wechsel erwartet hast.",
+      "current": "Festgeschriebener Schlüssel",
+      "next": "Neuer Schlüssel",
+      "confirm": "Neuen Schlüssel festschreiben"
+    },
+    "errors": {
+      "invalidUrl": "Gib eine gültige URL ein.",
+      "notHttps": "Nur https-URLs sind erlaubt.",
+      "credentials": "Die URL darf keinen Benutzernamen und kein Passwort enthalten.",
+      "required": "Gib einen Namen ein.",
+      "invalidKey": "Gib einen öffentlichen ed25519-Schlüssel in base64 ein."
+    }
+  },
+  "catalog": {
+    "loading": "Katalog wird geladen...",
+    "empty": "Dieser Index listet keine Erweiterungen.",
+    "by": "von {{publisher}}",
+    "install": "Installieren",
+    "update": "Auf {{version}} aktualisieren",
+    "installed": "Installiert",
+    "provenance": "Vom Index gemeldete Herkunft"
+  },
+  "errors": {
+    "list": "Die installierten Erweiterungen konnten nicht gelesen werden: {{error}}",
+    "stage": "Die Erweiterung konnte nicht geöffnet werden: {{error}}",
+    "install": "{{name}} konnte nicht installiert werden: {{error}}",
+    "change": "Die Änderung ist fehlgeschlagen: {{error}}",
+    "catalog": "{{source}} konnte nicht geladen werden: {{error}}"
   }
 }
