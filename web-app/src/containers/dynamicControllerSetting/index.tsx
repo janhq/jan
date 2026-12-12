@@ -44,7 +44,13 @@ export function DynamicControllerSetting({
   disabledReason,
   onChange,
 }: DynamicControllerProps) {
-  const control = renderControl(controllerType, controllerProps, className, onChange)
+  const control = renderControl(
+    controllerType,
+    controllerProps,
+    className,
+    onChange,
+    Boolean(disabledReason)
+  )
   if (!disabledReason) return control
   return (
     <div
@@ -61,7 +67,8 @@ function renderControl(
   controllerType: DynamicControllerProps['controllerType'],
   controllerProps: DynamicControllerProps['controllerProps'],
   className: string | undefined,
-  onChange: DynamicControllerProps['onChange']
+  onChange: DynamicControllerProps['onChange'],
+  disabled: boolean
 ) {
   if (controllerType === 'input') {
     const isNumeric =
@@ -122,6 +129,7 @@ function renderControl(
   } else if (controllerType === 'slider') {
     return (
       <SliderControl
+        disabled={disabled}
         value={[controllerProps.value as number]}
         min={controllerProps.min}
         max={controllerProps.max}

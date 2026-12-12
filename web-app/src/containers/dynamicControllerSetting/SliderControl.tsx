@@ -13,6 +13,7 @@ interface SliderControlProps {
   step?: number
   warnAbove?: number
   warnBelow?: number
+  disabled?: boolean
   id?: string
   onChange?: (value: SliderProps['defaultValue']) => void
 }
@@ -26,6 +27,7 @@ export function SliderControl({
   step = 1,
   warnAbove,
   warnBelow,
+  disabled = false,
   onChange,
 }: SliderControlProps) {
   const initialValue =
@@ -49,15 +51,15 @@ export function SliderControl({
   }, [value])
 
   const handleValueChange = (newValue: SliderProps['defaultValue']) => {
-    if (newValue) {
-      setCurrentValue(newValue)
-      setInputValue(newValue[0].toString())
-      setInputNumber(newValue[0])
-      onChange?.(newValue)
-    }
+    if (disabled || !newValue) return
+    setCurrentValue(newValue)
+    setInputValue(newValue[0].toString())
+    setInputNumber(newValue[0])
+    onChange?.(newValue)
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return
     const v = e.target.value
     setInputValue(v)
     const parsed = parseFloat(v)
@@ -81,6 +83,7 @@ export function SliderControl({
             min={min}
             max={max}
             step={step}
+            disabled={disabled}
             value={currentValue}
             onValueChange={handleValueChange}
             className={`flex-1 **:[[role=slider]]:h-4 **:[[role=slider]]:w-4 ${
@@ -101,6 +104,7 @@ export function SliderControl({
               : 'text-foreground'
           }`}
           value={inputValue}
+          disabled={disabled}
           onChange={handleInputChange}
         />
       </div>
