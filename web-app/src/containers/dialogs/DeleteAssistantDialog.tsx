@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   Dialog,
@@ -27,7 +27,18 @@ export function DeleteAssistantDialog({
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
+  const session = useRef(0)
+
+  useEffect(() => {
+    if (!open) {
+      // A parent can close the dialog while a deletion is still pending.
+      session.current++
+      setError(null)
+    }
+  }, [open])
+
   const handleConfirm = async () => {
+    const startedIn = session.current
     if (savingRef.current) return
     savingRef.current = true
     setSaving(true)
@@ -35,7 +46,9 @@ export function DeleteAssistantDialog({
     try {
       await onConfirm()
     } catch (error) {
-      setError(error instanceof Error ? error.message : t('common:error'))
+      if (startedIn === session.current) {
+        setError(error instanceof Error ? error.message : t('common:error'))
+      }
     } finally {
       savingRef.current = false
       setSaving(false)
