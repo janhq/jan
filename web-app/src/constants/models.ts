@@ -135,6 +135,15 @@ export const providerModels = {
     supportsToolCalls: true,
     supportsN: true,
   },
+  logits: {
+    models: ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214', 'logits/deepseek-v4.1-flash-abliterated', 'moonshotai/kimi-k3.1-pro', 'logits/kimi-k3.1-pro-abliterated'],
+    supportsCompletion: true,
+    supportsStreaming: ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214', 'logits/deepseek-v4.1-flash-abliterated', 'moonshotai/kimi-k3.1-pro', 'logits/kimi-k3.1-pro-abliterated'],
+    supportsJSON: ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214', 'logits/deepseek-v4.1-flash-abliterated'],
+    supportsImages: ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214', 'logits/deepseek-v4.1-flash-abliterated', 'moonshotai/kimi-k3.1-pro', 'logits/kimi-k3.1-pro-abliterated'],
+    supportsToolCalls: ['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4.1-flash-1214', 'logits/deepseek-v4.1-flash-abliterated', 'moonshotai/kimi-k3.1-pro', 'logits/kimi-k3.1-pro-abliterated'],
+    supportsN: true,
+  },
   'openai-compatible': {
     models: true,
     supportsCompletion: true,
