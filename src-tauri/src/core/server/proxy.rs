@@ -553,11 +553,57 @@ pub(crate) fn transform_openai_response_to_anthropic(
         "model": response.get("model").unwrap_or(&serde_json::json!("")).clone(),
         "stop_reason": stop_reason,
         "stop_sequence": serde_json::Value::Null,
-        "usage": response.get("usage").cloned().unwrap_or(serde_json::json!({
+        "usage": openai_usage_to_anthropic(response.get("usage")).unwrap_or(serde_json::json!({
             "input_tokens": 0,
             "output_tokens": 0
         }))
     })
+}
+
+/// Map a chat/completions `usage` object onto the Anthropic `/messages` shape.
+///
+/// chat/completions reports `prompt_tokens` / `completion_tokens`, with any
+/// cache read folded into `prompt_tokens` and repeated in
+/// `prompt_tokens_details.cached_tokens`. Anthropic reports `input_tokens`
+/// *excluding* the cached prefix, plus `cache_read_input_tokens` and
+/// `output_tokens`. A client such as Claude Code sizes the conversation from
+/// these fields, so passing the chat names through leaves it reading nothing.
+/// A usage object that is already Anthropic-shaped is returned as is; None when
+/// the upstream reported no usage at all.
+pub(crate) fn openai_usage_to_anthropic(
+    usage: Option<&serde_json::Value>,
+) -> Option<serde_json::Value> {
+    let usage = usage.filter(|u| u.is_object())?;
+    if usage.get("input_tokens").is_some() || usage.get("output_tokens").is_some() {
+        return Some(usage.clone());
+    }
+    let count = |v: Option<&serde_json::Value>| v.and_then(|n| n.as_u64());
+    let prompt = count(usage.get("prompt_tokens"));
+    let completion = count(usage.get("completion_tokens"));
+    if prompt.is_none() && completion.is_none() {
+        return None;
+    }
+    let cache_read = count(
+        usage
+            .get("prompt_tokens_details")
+            .and_then(|d| d.get("cached_tokens")),
+    );
+    let cache_write = count(usage.get("cache_creation_input_tokens"));
+    let input = prompt
+        .unwrap_or(0)
+        .saturating_sub(cache_read.unwrap_or(0))
+        .saturating_sub(cache_write.unwrap_or(0));
+    let mut out = serde_json::json!({
+        "input_tokens": input,
+        "output_tokens": completion.unwrap_or(0),
+    });
+    if let Some(read) = cache_read {
+        out["cache_read_input_tokens"] = serde_json::json!(read);
+    }
+    if let Some(write) = cache_write {
+        out["cache_creation_input_tokens"] = serde_json::json!(write);
+    }
+    Some(out)
 }
 
 /// Configuration for the proxy server
@@ -2761,6 +2807,12 @@ async fn transform_and_forward_stream<S>(
     let mut text_block_index: Option<usize> = None;
     let mut tool_blocks: HashMap<usize, usize> = HashMap::new(); // OAI tool index -> Anthropic block index
     let mut next_block_index: usize = 0;
+    let mut saw_tool = false;
+    // Set once the upstream reports a finish_reason. The closing events wait
+    // for `[DONE]` (or the end of the stream) rather than going out right away,
+    // because chat/completions sends its `usage` in a later chunk.
+    let mut pending_stop: Option<String> = None;
+    let mut reported_usage: Option<serde_json::Value> = None;
 
     while let Some(chunk_result) = stream.next().await {
         match chunk_result {
@@ -2792,28 +2844,17 @@ async fn transform_and_forward_stream<S>(
                             }
                         }
 
-                        let stop_reason = if tool_blocks.is_empty() {
-                            "end_turn"
-                        } else {
-                            "tool_use"
-                        };
-                        let output_tokens = accumulated_content.split_whitespace().count() as u64;
-
-                        let delta_event = serde_json::json!({
-                            "type": "message_delta",
-                            "delta": {
-                                "stop_reason": stop_reason,
-                                "stop_sequence": serde_json::Value::Null
-                            },
-                            "usage": { "output_tokens": output_tokens }
+                        let stop_reason = pending_stop.take().unwrap_or_else(|| {
+                            if saw_tool { "tool_use" } else { "end_turn" }.to_string()
                         });
-                        if sender.send_data(sse_event(&delta_event)).await.is_err() {
-                            return;
-                        }
-
-                        let final_stop = serde_json::json!({"type": "message_stop"});
-                        if sender.send_data(sse_event(&final_stop)).await.is_err() {
-                            return;
+                        for event in anthropic_message_end_events(
+                            &stop_reason,
+                            reported_usage.as_ref(),
+                            &accumulated_content,
+                        ) {
+                            if sender.send_data(sse_event(&event)).await.is_err() {
+                                return;
+                            }
                         }
                         log::debug!("Sent Anthropic final events");
                         return;
@@ -2823,6 +2864,16 @@ async fn transform_and_forward_stream<S>(
                         Ok(v) => v,
                         Err(_) => continue,
                     };
+
+                    // chat/completions reports usage on the last chunk, which has
+                    // an empty `choices` (OpenAI `include_usage`) or rides along
+                    // with the finish_reason (llama.cpp and others).
+                    if let Some(usage) = openai_usage_to_anthropic(json_chunk.get("usage")) {
+                        reported_usage = Some(usage);
+                    }
+                    if pending_stop.is_some() {
+                        continue;
+                    }
 
                     let choice = json_chunk
                         .get("choices")
@@ -2931,6 +2982,7 @@ async fn transform_and_forward_stream<S>(
                                 let idx = next_block_index;
                                 next_block_index += 1;
                                 tool_blocks.insert(tc_index, idx);
+                                saw_tool = true;
 
                                 let block_start = serde_json::json!({
                                     "type": "content_block_start",
@@ -2985,7 +3037,8 @@ async fn transform_and_forward_stream<S>(
                             }
                         }
                         // Close all tool blocks
-                        let mut tool_indices: Vec<usize> = tool_blocks.values().copied().collect();
+                        let mut tool_indices: Vec<usize> =
+                            tool_blocks.drain().map(|(_, idx)| idx).collect();
                         tool_indices.sort();
                         for idx in tool_indices {
                             let stop = serde_json::json!(
@@ -3005,25 +3058,7 @@ async fn transform_and_forward_stream<S>(
                             "tool_calls" => "tool_use",
                             _ => reason,
                         };
-                        let output_tokens = accumulated_content.split_whitespace().count() as u64;
-
-                        let delta_event = serde_json::json!({
-                            "type": "message_delta",
-                            "delta": {
-                                "stop_reason": stop_reason,
-                                "stop_sequence": serde_json::Value::Null
-                            },
-                            "usage": { "output_tokens": output_tokens }
-                        });
-                        if sender.send_data(sse_event(&delta_event)).await.is_err() {
-                            return;
-                        }
-
-                        let final_stop = serde_json::json!({"type": "message_stop"});
-                        if sender.send_data(sse_event(&final_stop)).await.is_err() {
-                            return;
-                        }
-                        return;
+                        pending_stop = Some(stop_reason.to_string());
                     }
                 }
             }
@@ -3033,7 +3068,47 @@ async fn transform_and_forward_stream<S>(
             }
         }
     }
+    // The upstream finished the message but closed without `[DONE]`.
+    if let Some(stop_reason) = pending_stop {
+        for event in anthropic_message_end_events(
+            &stop_reason,
+            reported_usage.as_ref(),
+            &accumulated_content,
+        ) {
+            if sender.send_data(sse_event(&event)).await.is_err() {
+                return;
+            }
+        }
+    }
     log::debug!("Streaming complete (Anthropic format)");
+}
+
+/// The `message_delta` + `message_stop` pair that ends an Anthropic stream.
+///
+/// `usage` is what the upstream reported, already in the Anthropic shape. Only
+/// when it reported nothing does the output count fall back to a word count of
+/// the streamed text, which is a rough stand-in and carries no input figure.
+fn anthropic_message_end_events(
+    stop_reason: &str,
+    usage: Option<&serde_json::Value>,
+    accumulated_content: &str,
+) -> [serde_json::Value; 2] {
+    let usage = usage.cloned().unwrap_or_else(|| {
+        serde_json::json!({
+            "output_tokens": accumulated_content.split_whitespace().count() as u64
+        })
+    });
+    [
+        serde_json::json!({
+            "type": "message_delta",
+            "delta": {
+                "stop_reason": stop_reason,
+                "stop_sequence": serde_json::Value::Null
+            },
+            "usage": usage
+        }),
+        serde_json::json!({"type": "message_stop"}),
+    ]
 }
 
 /// Forward non-streaming OpenAI response as Anthropic /messages response
@@ -3077,8 +3152,114 @@ async fn forward_non_streaming(
 
 #[cfg(test)]
 mod tests {
-    use super::{is_insecure_public_bind, map_bind_error};
+    use super::{
+        body_channel, is_insecure_public_bind, map_bind_error, transform_and_forward_stream,
+    };
+    use http_body_util::BodyExt;
+    use hyper::body::Bytes;
     use std::net::SocketAddr;
+
+    /// Runs `chunks` through the `/messages` fallback stream and returns the
+    /// Anthropic events it emitted, in order.
+    async fn anthropic_events(chunks: &[&str]) -> Vec<serde_json::Value> {
+        let stream = futures_util::stream::iter(
+            chunks
+                .iter()
+                .map(|c| Ok::<Bytes, reqwest::Error>(Bytes::from(c.to_string())))
+                .collect::<Vec<_>>(),
+        );
+        let (sender, body) = body_channel();
+        let task = tokio::spawn(async move {
+            transform_and_forward_stream(stream, sender, "/messages").await;
+        });
+        let bytes = body.collect().await.unwrap().to_bytes();
+        task.await.unwrap();
+        String::from_utf8(bytes.to_vec())
+            .unwrap()
+            .lines()
+            .filter_map(|l| l.strip_prefix("data: "))
+            .map(|d| serde_json::from_str(d).unwrap())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn messages_fallback_stream_reports_upstream_usage() {
+        // OpenAI `include_usage` shape: the usage rides on a final chunk with
+        // empty `choices`, after the finish_reason chunk.
+        let events = anthropic_events(&[
+            "data: {\"id\":\"c1\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hello there\"},\"finish_reason\":null}]}\n\n",
+            "data: {\"id\":\"c1\",\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+            "data: {\"id\":\"c1\",\"model\":\"m\",\"choices\":[],\"usage\":{\"prompt_tokens\":1200,\"completion_tokens\":9,\"total_tokens\":1209,\"prompt_tokens_details\":{\"cached_tokens\":1000}}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let types: Vec<&str> = events.iter().map(|e| e["type"].as_str().unwrap()).collect();
+        assert_eq!(
+            types,
+            [
+                "message_start",
+                "content_block_start",
+                "content_block_delta",
+                "content_block_stop",
+                "message_delta",
+                "message_stop"
+            ]
+        );
+        let delta = &events[4];
+        assert_eq!(delta["delta"]["stop_reason"], "end_turn");
+        assert_eq!(delta["usage"]["input_tokens"], 200);
+        assert_eq!(delta["usage"]["cache_read_input_tokens"], 1000);
+        assert_eq!(delta["usage"]["output_tokens"], 9);
+    }
+
+    #[tokio::test]
+    async fn messages_fallback_stream_reads_usage_on_the_finish_chunk() {
+        // llama.cpp-style: usage on the same chunk as the finish_reason, and the
+        // stream closes without `[DONE]`.
+        let events = anthropic_events(&[
+            "data: {\"id\":\"c2\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"ls\",\"arguments\":\"{}\"}}]},\"finish_reason\":null}]}\n\n",
+            "data: {\"id\":\"c2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":50,\"completion_tokens\":12}}\n\n",
+        ])
+        .await;
+        let types: Vec<&str> = events.iter().map(|e| e["type"].as_str().unwrap()).collect();
+        assert_eq!(
+            types,
+            [
+                "message_start",
+                "content_block_start",
+                "content_block_delta",
+                "content_block_stop",
+                "message_delta",
+                "message_stop"
+            ]
+        );
+        assert_eq!(events[4]["delta"]["stop_reason"], "tool_use");
+        assert_eq!(events[4]["usage"]["input_tokens"], 50);
+        assert_eq!(events[4]["usage"]["output_tokens"], 12);
+    }
+
+    #[tokio::test]
+    async fn messages_fallback_stream_estimates_output_without_usage() {
+        let events = anthropic_events(&[
+            "data: {\"id\":\"c3\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"one two three\"},\"finish_reason\":null}]}\n\n",
+            "data: {\"id\":\"c3\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let delta = events
+            .iter()
+            .find(|e| e["type"] == "message_delta")
+            .unwrap();
+        assert_eq!(delta["delta"]["stop_reason"], "max_tokens");
+        assert_eq!(delta["usage"], serde_json::json!({"output_tokens": 3}));
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| e["type"] == "message_stop")
+                .count(),
+            1
+        );
+    }
 
     #[test]
     fn loopback_hosts_need_no_key() {
