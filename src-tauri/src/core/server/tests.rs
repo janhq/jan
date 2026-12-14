@@ -868,6 +868,44 @@ mod server_tests {
     }
 
     #[test]
+    fn transform_openai_response_to_anthropic_maps_usage_fields() {
+        let resp = json!({
+            "id": "x",
+            "model": "gpt-4",
+            "choices": [{
+                "message": {"role": "assistant", "content": "hi"},
+                "finish_reason": "stop"
+            }],
+            "usage": {
+                "prompt_tokens": 1200,
+                "completion_tokens": 9,
+                "total_tokens": 1209,
+                "prompt_tokens_details": {"cached_tokens": 1000}
+            }
+        });
+        let out = proxy::transform_openai_response_to_anthropic(&resp);
+        assert_eq!(
+            out["usage"],
+            json!({
+                "input_tokens": 200,
+                "output_tokens": 9,
+                "cache_read_input_tokens": 1000
+            })
+        );
+
+        // No cache figure reported: the whole prompt is input.
+        let resp = json!({
+            "choices": [{"message": {"content": "hi"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 30, "completion_tokens": 4, "total_tokens": 34}
+        });
+        let out = proxy::transform_openai_response_to_anthropic(&resp);
+        assert_eq!(
+            out["usage"],
+            json!({"input_tokens": 30, "output_tokens": 4})
+        );
+    }
+
+    #[test]
     fn transform_openai_response_finish_reason_length_maps_max_tokens() {
         let resp = json!({
             "choices": [{
