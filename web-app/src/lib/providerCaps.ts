@@ -91,6 +91,13 @@ const MINIMAX: ProviderCaps = {
   maybe: new Set(),
 }
 
+// The DeepSeek models on Logits accept penalties and top_k; the Kimi models
+// do not list them, so both stay in `maybe`.
+const LOGITS: ProviderCaps = {
+  supported: set(),
+  maybe: new Set(['penalties', 'top_k']),
+}
+
 const LLAMACPP: ProviderCaps = {
   supported: set(
     'penalties',
@@ -159,6 +166,7 @@ const BUILTIN_CAPS: Record<string, ProviderCaps> = {
   huggingface: HUGGINGFACE,
   nvidia: NVIDIA,
   minimax: MINIMAX,
+  logits: LOGITS,
   llamacpp: LLAMACPP,
   mlx: MLX,
 }

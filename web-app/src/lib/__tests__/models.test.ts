@@ -47,6 +47,7 @@ describe('defaultModel', () => {
   it('returns first model for known providers', () => {
     expect(defaultModel('anthropic')).toBe('claude-sonnet-4-5')
     expect(defaultModel('mistral')).toBe('mistral-large-2411')
+    expect(defaultModel('logits')).toBe('deepseek/deepseek-v4.1-flash')
   })
 
   it('handles empty string provider', () => {
@@ -328,6 +329,15 @@ describe('getModelCapabilities', () => {
     const capabilities = getModelCapabilities('mistral', 'mistral-nemo-2407')
     expect(capabilities).not.toContain(ModelCapabilities.TOOLS)
     expect(capabilities).toContain(ModelCapabilities.COMPLETION)
+  })
+
+  it('reports tools and vision for Logits models', () => {
+    const capabilities = getModelCapabilities(
+      'logits',
+      'moonshotai/kimi-k3.1-pro'
+    )
+    expect(capabilities).toContain(ModelCapabilities.TOOLS)
+    expect(capabilities).toContain(ModelCapabilities.VISION)
   })
 
   it('includes vision capability when model supports it', () => {
