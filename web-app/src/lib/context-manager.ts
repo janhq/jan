@@ -112,6 +112,12 @@ export interface TrimResult {
   messages: UIMessage[]
   trimmedCount: number
   compactedSummary?: string
+  /**
+   * Set when auto-compact had to drop older messages without a usable summary
+   * (the summary call failed, came back empty, was cut off by the output
+   * limit, or did not fit in the context budget). Callers should tell the user.
+   */
+  compactFailure?: string
 }
 
 /**
@@ -235,12 +241,23 @@ export async function compactMessages(
       : conversationText
 
   try {
-    const { text: summary } = await generateText({
+    const { text, finishReason } = await generateText({
       model,
       system: COMPACT_SYSTEM_PROMPT,
       prompt: `Summarize this conversation excerpt:\n\n${truncated}`,
       maxOutputTokens: summaryOutputTokens,
     })
+
+    const summary = text.trim()
+    if (!summary) {
+      throw new Error('summary was empty')
+    }
+    // A summary cut off by the output limit ends mid-sentence and can drop the
+    // decisions or action items it was about to list; don't present it to the
+    // model as the full earlier conversation.
+    if (finishReason === 'length') {
+      throw new Error('summary was cut off by the output token limit')
+    }
 
     // Inject the summary as a system message so models treat it as context
     // rather than as a user turn (which could confuse turn-taking logic).
@@ -262,6 +279,12 @@ export async function compactMessages(
     const merged = [summaryMessage, ...trimResult.messages]
     const refit = trimMessages(merged, config, systemPromptTokens)
 
+    // The re-trim drops from the front, so the summary itself can be the
+    // first thing to go. Don't report a summary the model will never see.
+    if (refit.messages[0] !== summaryMessage) {
+      throw new Error('summary did not fit in the context budget')
+    }
+
     return {
       messages: refit.messages,
       trimmedCount: trimResult.trimmedCount + refit.trimmedCount,
@@ -269,6 +292,9 @@ export async function compactMessages(
     }
   } catch (error) {
     console.warn('Auto-compact summarization failed, falling back to trim:', error)
-    return trimResult
+    return {
+      ...trimResult,
+      compactFailure: error instanceof Error ? error.message : String(error),
+    }
   }
 }
