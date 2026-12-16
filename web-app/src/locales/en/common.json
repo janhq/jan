@@ -867,7 +867,9 @@
       "high": "High",
       "xhigh": "Very high",
       "unlimited": "Unlimited"
-    }
+    },
+    "effortChanged": "{{control}}: {{value}}",
+    "noReasoningControl": "The selected model has no reasoning setting"
   },
   "homeMode": {
     "addToProject": "Add to a project",

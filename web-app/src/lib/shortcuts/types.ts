@@ -11,6 +11,8 @@ export enum ShortcutAction {
   GO_TO_SETTINGS = 'goSettings',
   SEARCH = 'search',
   SWITCH_ASSISTANT = 'switchAssistant',
+  SWITCH_MODEL = 'switchModel',
+  CYCLE_REASONING = 'cycleReasoning',
   ZOOM_IN = 'zoomIn',
   ZOOM_OUT = 'zoomOut',
 }

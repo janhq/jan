@@ -141,6 +141,18 @@ function Shortcuts() {
                   <ShortcutLabel action={ShortcutAction.SWITCH_ASSISTANT} />
                 }
               />
+              <CardItem
+                title={t('settings:shortcuts.switchModel')}
+                description={t('settings:shortcuts.switchModelDesc')}
+                actions={<ShortcutLabel action={ShortcutAction.SWITCH_MODEL} />}
+              />
+              <CardItem
+                title={t('settings:shortcuts.cycleReasoning')}
+                description={t('settings:shortcuts.cycleReasoningDesc')}
+                actions={
+                  <ShortcutLabel action={ShortcutAction.CYCLE_REASONING} />
+                }
+              />
             </Card>
 
             {/* Navigation */}
