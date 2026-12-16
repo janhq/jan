@@ -34,6 +34,20 @@ export const PlatformShortcuts: ShortcutMap = {
   // Switch assistant - opens the chat input assistant switcher
   [ShortcutAction.SWITCH_ASSISTANT]: { key: 'j', usePlatformMetaKey: true },
 
+  // Switch model - opens the composer model picker with its search focused
+  [ShortcutAction.SWITCH_MODEL]: {
+    key: 'm',
+    usePlatformMetaKey: true,
+    shiftKey: true,
+  },
+
+  // Cycle reasoning - steps the selected model's reasoning effort/mode
+  [ShortcutAction.CYCLE_REASONING]: {
+    key: 'e',
+    usePlatformMetaKey: true,
+    shiftKey: true,
+  },
+
   // Zoom shortcuts - same on both platforms (standard shortcuts)
   [ShortcutAction.ZOOM_IN]: {
     key: '+',

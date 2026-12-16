@@ -2815,6 +2815,7 @@ const ChatInput = memo(function ChatInput({
                     model={model}
                     useLastUsedModel={initialMessage}
                     onModelChange={onModelChange}
+                    onReturnFocus={() => textareaRef.current?.focus()}
                     className="min-w-0 @max-[520px]/composer:max-w-full shrink"
                   />
 

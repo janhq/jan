@@ -9,6 +9,12 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { useAssistantSwitcher } from '@/hooks/useAssistantSwitcher'
 import { useMessageZoom } from '@/hooks/useMessageZoom'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
+import {
+  useComposerModelPicker,
+  cycleComposerEffort,
+} from '@/hooks/useComposerModelPicker'
+import { useTranslation } from '@/i18n/react-i18next-compat'
+import { toast } from 'sonner'
 
 export function KeyboardShortcutsProvider() {
   // The overlay on narrow windows and the docked sidebar toggle differently.
@@ -16,6 +22,7 @@ export function KeyboardShortcutsProvider() {
   const { setOpen: setSearchOpen } = useSearchDialog()
   const { setOpen: setProjectDialogOpen } = useProjectDialog()
   const router = useRouter()
+  const { t } = useTranslation()
 
   // Get shortcut specs from centralized configuration
   const sidebarShortcut = PlatformShortcuts[ShortcutAction.TOGGLE_SIDEBAR]
@@ -25,6 +32,9 @@ export function KeyboardShortcutsProvider() {
   const searchShortcut = PlatformShortcuts[ShortcutAction.SEARCH]
   const switchAssistantShortcut =
     PlatformShortcuts[ShortcutAction.SWITCH_ASSISTANT]
+  const switchModelShortcut = PlatformShortcuts[ShortcutAction.SWITCH_MODEL]
+  const cycleReasoningShortcut =
+    PlatformShortcuts[ShortcutAction.CYCLE_REASONING]
 
   // Toggle Sidebar
   useKeyboardShortcut({
@@ -81,6 +91,38 @@ export function KeyboardShortcutsProvider() {
     ...switchAssistantShortcut,
     callback: () => {
       useAssistantSwitcher.getState().cycleHandler?.()
+    },
+  })
+
+  // Switch Model — open the composer model picker with its search focused
+  useKeyboardShortcut({
+    ...switchModelShortcut,
+    callback: () => {
+      const picker = useComposerModelPicker.getState()
+      if (picker.actions) picker.toggle()
+    },
+  })
+
+  // Cycle Reasoning — step the selected model's reasoning effort/mode
+  useKeyboardShortcut({
+    ...cycleReasoningShortcut,
+    callback: () => {
+      if (!useComposerModelPicker.getState().actions) return
+      const group = cycleComposerEffort()
+      if (!group) {
+        toast.info(t('common:modelPicker.noReasoningControl'), {
+          id: 'cycle-reasoning',
+        })
+        return
+      }
+      const choice = group.choices.find((c) => c.value === group.value)
+      toast.info(
+        t('common:modelPicker.effortChanged', {
+          control: group.label,
+          value: choice?.label ?? t('common:modelPicker.effort.default'),
+        }),
+        { id: 'cycle-reasoning' }
+      )
     },
   })
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { DropdownMenu, DropdownMenuItem, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu'
 import { DropdownMenu as MenuPrimitive } from 'radix-ui'
@@ -12,14 +12,23 @@ import { getModelDisplayName, getProviderTitle, cn } from '@/lib/utils'
 import { providerHasRemoteApiKeys } from '@/lib/provider-api-keys'
 import { predefinedProviders } from '@/constants/providers'
 import { localStorageKey } from '@/constants/localStorage'
+import { isMac, PlatformShortcuts, ShortcutAction } from '@/lib/shortcuts'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { getLastUsedModel } from '@/utils/getModelToStart'
+import {
+  useComposerModelPicker,
+  type ComposerEffortGroup,
+  type ComposerModelPickerActions,
+} from '@/hooks/useComposerModelPicker'
 
 interface ComposerModelPickerProps {
   model?: ThreadModel
   useLastUsedModel?: boolean
   onModelChange?: (model: ThreadModel) => void
+  /** Where focus goes once the picker or its settings sheet closes, usually
+   * the composer's text input. Defaults to the picker's trigger. */
+  onReturnFocus?: () => void
   className?: string
   disabled?: boolean
 }
@@ -87,16 +96,29 @@ export function getComposerEffortChoices(providerId: string, model: Model | null
   }
 }
 
+/** The picker's own global shortcuts (toggle it, cycle reasoning). The search
+ * box and result rows keep other keys from the composer, but these must still
+ * reach the window-level shortcut handler. */
+function isPickerShortcut(event: ReactKeyboardEvent) {
+  return [ShortcutAction.SWITCH_MODEL, ShortcutAction.CYCLE_REASONING].some((action) => {
+    const spec = PlatformShortcuts[action]
+    return event.key.toLowerCase() === spec.key.toLowerCase() &&
+      event.metaKey === isMac && event.ctrlKey === !isMac &&
+      event.shiftKey === !!spec.shiftKey && event.altKey === !!spec.altKey
+  })
+}
+
 /** A real Radix submenu: pointer grace areas, roving focus, typeahead, and
  * ArrowRight/Left behavior stays with the shared menu primitives. Escape
  * closes this submenu before the always-open inline footer/root picker. */
-function ReasoningSubmenu({ t, label, accessibleLabel, value, choices, onChange }: {
+function ReasoningSubmenu({ t, label, accessibleLabel, value, choices, onChange, onPointerLeave }: {
   t: Translate
   label: string
   accessibleLabel: string
   value: string
   choices: ComposerEffortChoice[]
   onChange: (value: string | undefined) => void
+  onPointerLeave?: (event: ReactPointerEvent) => void
 }) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLDivElement>(null)
@@ -104,7 +126,7 @@ function ReasoningSubmenu({ t, label, accessibleLabel, value, choices, onChange 
   const options = [{ value: '', label: defaultLabel }, ...choices]
   return (
     <DropdownMenuSub open={open} onOpenChange={setOpen}>
-      <DropdownMenuSubTrigger ref={triggerRef} aria-label={accessibleLabel} className="min-h-8 rounded-lg px-2.5 py-1.5 [&>svg:last-child]:ml-0">
+      <DropdownMenuSubTrigger ref={triggerRef} aria-label={accessibleLabel} onPointerLeave={onPointerLeave} className="min-h-8 rounded-lg px-2.5 py-1.5 [&>svg:last-child]:ml-0">
         <Brain className="size-4 text-muted-foreground" />
         <span>{label}</span>
         <span className="flex-1 text-right text-muted-foreground">{options.find((choice) => choice.value === value)?.label ?? defaultLabel}</span>
@@ -133,7 +155,7 @@ function ReasoningSubmenu({ t, label, accessibleLabel, value, choices, onChange 
 }
 
 export default function ComposerModelPicker({
-  model, useLastUsedModel = false, onModelChange, className, disabled,
+  model, useLastUsedModel = false, onModelChange, onReturnFocus, className, disabled,
 }: ComposerModelPickerProps) {
   const { t } = useTranslation()
   const {
@@ -143,13 +165,24 @@ export default function ComposerModelPicker({
   const updateCurrentThreadModel = useThreads((state) => state.updateCurrentThreadModel)
   const serviceHub = useServiceHub()
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
+  // Shared so the global shortcut can open this picker.
+  const open = useComposerModelPicker((state) => state.open)
+  const setOpen = useComposerModelPicker((state) => state.setOpen)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const initialized = useRef<string | undefined>(undefined)
+  // A click elsewhere closes the picker; focus then stays where it went.
+  const interactedOutside = useRef(false)
+  const returnFocus = () => (onReturnFocus ? onReturnFocus() : triggerRef.current?.focus())
+  // Radix moves focus to the footer menu when the pointer leaves one of its
+  // items. When the picker opens from the keyboard under a resting pointer, its
+  // opening animation slides items past it; keep focus in the search box then.
+  const keepSearchFocus = (event: ReactPointerEvent) => {
+    if (document.activeElement === searchRef.current) event.preventDefault()
+  }
 
   const resultsId = useId()
   const footerRef = useRef<HTMLDivElement>(null)
@@ -158,6 +191,11 @@ export default function ComposerModelPicker({
   // Its public API does not expose open autofocus; restore search after mount.
   useEffect(() => {
     if (!open) return
+    interactedOutside.current = false
+    // Start every opening from a clean search, however it was opened
+    // (trigger click or shortcut).
+    setQuery('')
+    setActiveIndex(0)
     const frame = requestAnimationFrame(() => searchRef.current?.focus())
     return () => cancelAnimationFrame(frame)
   }, [open])
@@ -256,6 +294,44 @@ export default function ComposerModelPicker({
     setOpen(false)
   }
 
+  // The reasoning controls the footer shows, primary first: local models lead
+  // with their auto/on/off mode, everything else with its effort level.
+  const effortGroups = (): ComposerEffortGroup[] => {
+    const groups: ComposerEffortGroup[] = []
+    if (localReasoning) groups.push({
+      settingKey: 'reasoning',
+      label: t('common:modelPicker.reasoning'),
+      value: ['auto', 'on', 'off'].includes(String(reasoningValue)) ? String(reasoningValue) : '',
+      choices: ['auto', 'on', 'off'].map((value) => ({ value, label: effortLabel(t, value, value[0].toUpperCase() + value.slice(1)) })),
+    })
+    if (effort) groups.push({
+      settingKey: effort.settingKey,
+      label: localReasoning ? t('common:modelPicker.thinkingBudget') : t('common:modelPicker.reasoning'),
+      value: activeChoice?.value ?? '',
+      choices: effort.choices.map((choice) => ({ value: choice.value, label: effortLabel(t, choice.value, choice.label) })),
+    })
+    return groups
+  }
+
+  // Expose this picker's own actions (read through a ref, so always current)
+  // to the global shortcuts while it is mounted.
+  const actionsRef = useRef<ComposerModelPickerActions>(null!)
+  actionsRef.current = {
+    effortGroups,
+    setEffort: (settingKey, value) => setEffort(value, settingKey as 'reasoning' | 'thinking_budget_tokens'),
+  }
+  useEffect(() => {
+    const getActions = () => actionsRef.current
+    useComposerModelPicker.getState().setActions(getActions)
+    return () => {
+      const store = useComposerModelPicker.getState()
+      if (store.actions === getActions) {
+        store.setActions(null)
+        store.setOpen(false)
+      }
+    }
+  }, [])
+
   const results = available.flatMap((p) => p.models.map((m) => ({ provider: p, model: m })))
     .filter(({ provider: p, model: m }) => {
       const text = `${getModelDisplayName(m)} ${m.id} ${p.provider} ${getProviderTitle(p.provider)}`.toLowerCase()
@@ -273,10 +349,7 @@ export default function ComposerModelPicker({
 
   return (
     <>
-      <Popover open={open} onOpenChange={(next) => {
-        setOpen(next)
-        if (next) { setQuery(''); setActiveIndex(0) }
-      }}>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button ref={triggerRef} type="button" disabled={disabled} aria-label={t('common:modelPicker.triggerLabel', { name: selectedModel ? getModelDisplayName(selectedModel) : t('common:modelPicker.none') })} data-testid="model-selector-trigger" title={displayName}
             className={cn('inline-flex h-8 min-w-0 max-w-64 @max-[520px]/composer:max-w-full @max-[520px]/composer:shrink @max-[520px]/composer:px-2 overflow-hidden items-center gap-1.5 rounded-full border border-border/60 bg-background px-4 text-sm text-muted-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.06] dark:text-foreground/85 dark:shadow-none transition-colors hover:bg-muted/50 hover:text-foreground dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)}>
@@ -290,7 +363,12 @@ export default function ComposerModelPicker({
         </PopoverTrigger>
         <PopoverContent aria-label={t('common:modelPicker.dialogLabel')} align="end" side="top" sideOffset={8} collisionPadding={12} className="flex max-h-[min(var(--radix-popover-content-available-height,calc(100dvh-24px)),calc(100dvh-24px))] w-[336px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl p-0 shadow-lg"
           onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus() }}
-          onCloseAutoFocus={(event) => { if (settingsOpen) event.preventDefault() }}>
+          onInteractOutside={() => { interactedOutside.current = true }}
+          onCloseAutoFocus={(event) => {
+            // The settings sheet takes focus itself; a click elsewhere keeps it.
+            if (settingsOpen || interactedOutside.current) { if (settingsOpen) event.preventDefault(); return }
+            if (onReturnFocus) { event.preventDefault(); onReturnFocus() }
+          }}>
           <div className="shrink-0 border-b px-3 py-2">
             <div className="flex items-center gap-2">
               <Search className="size-4 shrink-0 text-muted-foreground" />
@@ -299,7 +377,7 @@ export default function ComposerModelPicker({
                 value={query} placeholder={t('common:modelPicker.searchPlaceholder')} className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
                 onChange={(e) => { setQuery(e.target.value); setActiveIndex(0) }}
                 onKeyDown={(e) => {
-                  if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation()
+                  if (e.key !== 'Escape' && e.key !== 'Tab' && !isPickerShortcut(e)) e.stopPropagation()
                   if (e.nativeEvent.isComposing) return
                   if (e.key === 'Tab' && !e.shiftKey) {
                     const first = footerRef.current?.querySelector<HTMLElement>('[role="menuitem"]')
@@ -324,7 +402,7 @@ export default function ComposerModelPicker({
             {results.map(({ provider: p, model: m }, index) => {
               const selected = p.provider === selectedProvider && m.id === selectedModel?.id
               return <button type="button" role="option" tabIndex={-1} aria-selected={selected} id={`${resultsId}-${index}`} key={`${p.provider}/${m.id}`}
-                onKeyDown={(e) => { if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation() }}
+                onKeyDown={(e) => { if (e.key !== 'Escape' && e.key !== 'Tab' && !isPickerShortcut(e)) e.stopPropagation() }}
                 data-testid={`model-option-${m.id}`} onMouseEnter={() => setActiveIndex(index)} onClick={() => select(p.provider, m.id)}
                 className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring', activeIndex === index && 'bg-muted', selected && 'font-medium')}>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm" title={m.id}>{getModelDisplayName(m)}</span><span className="block text-[11px] leading-4 font-normal text-muted-foreground">{getProviderTitle(p.provider)}</span></span>
@@ -351,18 +429,18 @@ export default function ComposerModelPicker({
                   else if (!event.shiftKey && index < rows.length - 1) rows[index + 1]?.focus()
                   else setOpen(false)
                 }}>
-            {localReasoning && <ReasoningSubmenu t={t} label={t('common:modelPicker.reasoning')} accessibleLabel={t('common:modelPicker.reasoningMode')}
+            {localReasoning && <ReasoningSubmenu t={t} onPointerLeave={keepSearchFocus} label={t('common:modelPicker.reasoning')} accessibleLabel={t('common:modelPicker.reasoningMode')}
               value={['auto', 'on', 'off'].includes(String(reasoningValue)) ? String(reasoningValue) : ''}
               choices={['auto', 'on', 'off'].map((value) => ({ value, label: effortLabel(t, value, value[0].toUpperCase() + value.slice(1)) }))}
               onChange={(value) => setEffort(value, 'reasoning')} />}
-            {effort && <ReasoningSubmenu t={t} label={localReasoning ? t('common:modelPicker.thinkingBudget') : t('common:modelPicker.reasoning')} accessibleLabel={t('common:modelPicker.reasoningEffort')}
+            {effort && <ReasoningSubmenu t={t} onPointerLeave={keepSearchFocus} label={localReasoning ? t('common:modelPicker.thinkingBudget') : t('common:modelPicker.reasoning')} accessibleLabel={t('common:modelPicker.reasoningEffort')}
               value={activeChoice?.value ?? ''}
               choices={effort.choices.map((choice) => ({ ...choice, label: effortLabel(t, choice.value, choice.label) }))}
               onChange={(value) => setEffort(value)} />}
-            {provider && selectedModel?.settings && <DropdownMenuItem className="min-h-8 rounded-lg px-2.5 py-1.5" onSelect={() => { setOpen(false); setSettingsOpen(true) }}>
+            {provider && selectedModel?.settings && <DropdownMenuItem className="min-h-8 rounded-lg px-2.5 py-1.5" onPointerLeave={keepSearchFocus} onSelect={() => { setOpen(false); setSettingsOpen(true) }}>
               <Settings2 className="size-4 text-muted-foreground" /><span>{t('common:modelPicker.modelSettings')}</span>
             </DropdownMenuItem>}
-            <DropdownMenuItem className="min-h-8 rounded-lg px-2.5 py-1.5" onSelect={() => { setOpen(false); navigate({ to: route.settings.model_providers }) }}>
+            <DropdownMenuItem className="min-h-8 rounded-lg px-2.5 py-1.5" onPointerLeave={keepSearchFocus} onSelect={() => { setOpen(false); navigate({ to: route.settings.model_providers }) }}>
               <SlidersHorizontal className="size-4 text-muted-foreground" /><span className="flex-1">{t('common:modelPicker.manageModels')}</span><ChevronRight className="size-4 text-muted-foreground" />
             </DropdownMenuItem>
               </MenuPrimitive.Content>
@@ -370,7 +448,7 @@ export default function ComposerModelPicker({
           </div>
         </PopoverContent>
       </Popover>
-      {provider && selectedModel?.settings && <ModelSettingSheet model={selectedModel} provider={provider} open={settingsOpen} onOpenChange={setSettingsOpen} onCloseAutoFocus={(event) => { event.preventDefault(); triggerRef.current?.focus() }} />}
+      {provider && selectedModel?.settings && <ModelSettingSheet model={selectedModel} provider={provider} open={settingsOpen} onOpenChange={setSettingsOpen} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus() }} />}
     </>
   )
 }

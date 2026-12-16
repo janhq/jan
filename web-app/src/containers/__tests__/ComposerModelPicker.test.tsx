@@ -4,6 +4,9 @@ import type { ReactElement } from 'react'
 import userEvent from '@testing-library/user-event'
 import { localStorageKey } from '@/constants/localStorage'
 import ComposerModelPicker, { getComposerEffortChoices } from '../ComposerModelPicker'
+import { act } from '@testing-library/react'
+import { cycleComposerEffort, useComposerModelPicker } from '@/hooks/useComposerModelPicker'
+import { isMac } from '@/lib/shortcuts'
 
 const mocks = vi.hoisted(() => ({ select: vi.fn(), update: vi.fn(), thread: vi.fn(), navigate: vi.fn(), state: {} as Record<string, unknown> }))
 vi.mock('@/hooks/useModelProvider', () => ({ useModelProvider: () => mocks.state }))
@@ -392,4 +395,112 @@ describe('ComposerModelPicker', () => {
     expect(mocks.thread).not.toHaveBeenCalled()
   })
 
+})
+
+describe('ComposerModelPicker shared actions', () => {
+  it('opens from the shared store with the search focused', async () => {
+    render(<ComposerModelPicker />)
+    expect(screen.queryByRole('dialog', { name: 'Choose a model' })).toBeNull()
+    act(() => useComposerModelPicker.getState().setOpen(true))
+    const search = await screen.findByRole('combobox', { name: 'Search models or providers' })
+    await waitFor(() => expect(document.activeElement).toBe(search))
+  })
+
+  it('cycles the primary effort from the default through each choice', () => {
+    render(<ComposerModelPicker />)
+    const group = cycleComposerEffort()
+    expect(group).toMatchObject({ settingKey: 'thinking_budget_tokens', value: 'low' })
+    const settings = mocks.update.mock.calls[0][1].models[0].settings
+    expect(settings.thinking_budget_tokens.controller_props.value).toBe('low')
+  })
+
+  it('wraps from the last choice back to the default', () => {
+    const selected: Model = { id: 'gpt-5.2', settings: { thinking_budget_tokens: { key: 'thinking_budget_tokens', title: '', description: '', controller_type: 'dropdown', controller_props: { value: 'xhigh' } } } }
+    setup(selected)
+    render(<ComposerModelPicker />)
+    expect(cycleComposerEffort()?.value).toBe('')
+    expect(mocks.update.mock.calls[0][1].models[0].settings.thinking_budget_tokens).toBeUndefined()
+  })
+
+  it('reports no control for models without reasoning, and unregisters on unmount', () => {
+    setup(model('gpt-4o'))
+    const { unmount } = render(<ComposerModelPicker />)
+    expect(cycleComposerEffort()).toBeUndefined()
+    expect(mocks.update).not.toHaveBeenCalled()
+    unmount()
+    expect(useComposerModelPicker.getState().actions).toBeNull()
+  })
+
+  it('keeps the search focused when the pointer leaves a footer item it never chose', async () => {
+    setup({ id: 'gpt-5.2', settings: {} })
+    render(<ComposerModelPicker />)
+    act(() => useComposerModelPicker.getState().setOpen(true))
+    const search = await screen.findByRole('combobox', { name: 'Search models or providers' })
+    await waitFor(() => expect(document.activeElement).toBe(search))
+    // The opening animation slides footer items past a resting mouse pointer.
+    // jsdom has no PointerEvent: React derives pointer-leave from a mouse
+    // pointerout, which Radix only handles for pointerType "mouse".
+    for (const item of [screen.getByRole('menuitem', { name: 'Reasoning effort' }), screen.getByRole('menuitem', { name: 'Manage models' })]) {
+      const event = new MouseEvent('pointerout', { bubbles: true, cancelable: true, relatedTarget: document.body })
+      Object.defineProperty(event, 'pointerType', { value: 'mouse' })
+      act(() => { item.dispatchEvent(event) })
+      expect(document.activeElement).toBe(search)
+    }
+  })
+
+  it('lets only its own shortcuts through the search box and result rows', async () => {
+    render(<ComposerModelPicker />)
+    act(() => useComposerModelPicker.getState().setOpen(true))
+    const search = await screen.findByRole('combobox', { name: 'Search models or providers' })
+    const reached: string[] = []
+    const listener = (event: KeyboardEvent) => reached.push(event.key)
+    window.addEventListener('keydown', listener)
+    const platform = { ctrlKey: !isMac, metaKey: isMac, shiftKey: true }
+    for (const target of [search, screen.getByTestId('model-option-other')]) {
+      fireEvent.keyDown(target, { key: 'M', ...platform })
+      fireEvent.keyDown(target, { key: 'E', ...platform })
+      fireEvent.keyDown(target, { key: 'a' })
+      fireEvent.keyDown(target, { key: 'K', ctrlKey: !isMac, metaKey: isMac })
+    }
+    window.removeEventListener('keydown', listener)
+    expect(reached).toEqual(['M', 'E', 'M', 'E'])
+  })
+
+  it('returns focus to the composer after choosing a model', async () => {
+    const onReturnFocus = vi.fn()
+    renderPicker(<ComposerModelPicker onReturnFocus={onReturnFocus} />)
+    fireEvent.click(screen.getByTestId('model-option-other'))
+    await waitFor(() => expect(onReturnFocus).toHaveBeenCalled())
+  })
+
+  it('returns focus to the composer when closed with Escape', async () => {
+    const onReturnFocus = vi.fn()
+    renderPicker(<ComposerModelPicker onReturnFocus={onReturnFocus} />)
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search models or providers' }), { key: 'Escape' })
+    await waitFor(() => expect(onReturnFocus).toHaveBeenCalled())
+  })
+
+  it('returns focus to the composer after closing model settings', async () => {
+    const onReturnFocus = vi.fn()
+    setup({ id: 'gpt-5.2', settings: {} })
+    renderPicker(<ComposerModelPicker onReturnFocus={onReturnFocus} />)
+    fireEvent.click(screen.getByText('Model settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Close settings' }))
+    expect(onReturnFocus).toHaveBeenCalled()
+  })
+
+  it('leaves focus alone when closed by a click elsewhere', async () => {
+    // No reasoning footer: its always-open menu layer keeps outside clicks.
+    setup(model('gpt-4o'))
+    const onReturnFocus = vi.fn()
+    render(<div><button>elsewhere</button><ComposerModelPicker onReturnFocus={onReturnFocus} /></div>)
+    fireEvent.click(screen.getByTestId('model-selector-trigger'))
+    const elsewhere = screen.getByRole('button', { name: 'elsewhere' })
+    // Radix attaches its outside-pointer listener on the next tick.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    fireEvent.pointerDown(elsewhere)
+    fireEvent.click(elsewhere)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose a model' })).toBeNull())
+    expect(onReturnFocus).not.toHaveBeenCalled()
+  })
 })
