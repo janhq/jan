@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { MockLanguageModelV3 } from 'ai/test'
 import type { UIMessage } from '@ai-sdk/react'
 import {
   estimateTokens,
@@ -311,6 +312,104 @@ describe('compactMessages', () => {
     expect(result.messages.length).toBeGreaterThan(0)
     // No summary generated on fallback
     expect(result.compactedSummary).toBeUndefined()
+  })
+})
+
+describe('compactMessages summary validation', () => {
+  const config: ContextManagerConfig = {
+    maxContextTokens: 200,
+    maxOutputTokens: 50,
+    autoCompact: true,
+  }
+
+  const overflowing = () => [
+    makeMessage('1', 'user', 'A'.repeat(500)),
+    makeMessage('2', 'assistant', 'B'.repeat(500)),
+    makeMessage('3', 'user', 'C'.repeat(100)),
+  ]
+
+  function summaryModel(text: string, finish: 'stop' | 'length' = 'stop') {
+    return new MockLanguageModelV3({
+      doGenerate: async () => ({
+        content: text ? [{ type: 'text' as const, text }] : [],
+        finishReason: {
+          unified: finish,
+          raw: finish === 'length' ? 'length' : 'stop',
+        },
+        usage: {
+          inputTokens: {
+            total: 1,
+            noCache: 1,
+            cacheRead: undefined,
+            cacheWrite: undefined,
+          },
+          outputTokens: { total: 1, text: 1, reasoning: undefined },
+        },
+        warnings: [],
+      }),
+    })
+  }
+
+  it('prepends a complete summary to the kept messages', async () => {
+    const result = await compactMessages(
+      overflowing(),
+      config,
+      summaryModel('- user sent A, assistant sent B')
+    )
+
+    expect(result.compactFailure).toBeUndefined()
+    expect(result.compactedSummary).toBe('- user sent A, assistant sent B')
+    expect(result.messages[0].role).toBe('system')
+    expect(result.messages.at(-1)?.id).toBe('3')
+  })
+
+  it('reports a failure when the summary request throws', async () => {
+    const model = new MockLanguageModelV3({
+      doGenerate: async () => {
+        throw new Error('HTTP 400')
+      },
+    })
+    const result = await compactMessages(overflowing(), config, model)
+
+    expect(result.trimmedCount).toBeGreaterThan(0)
+    expect(result.compactedSummary).toBeUndefined()
+    expect(result.compactFailure).toContain('HTTP 400')
+  })
+
+  it('rejects a summary cut off by the output token limit', async () => {
+    const result = await compactMessages(
+      overflowing(),
+      config,
+      summaryModel('- user sent A, assist', 'length')
+    )
+
+    expect(result.compactedSummary).toBeUndefined()
+    expect(result.compactFailure).toMatch(/cut off/)
+    expect(result.messages.some((m) => m.role === 'system')).toBe(false)
+  })
+
+  it('rejects an empty summary', async () => {
+    const result = await compactMessages(
+      overflowing(),
+      config,
+      summaryModel('  \n ')
+    )
+
+    expect(result.compactedSummary).toBeUndefined()
+    expect(result.compactFailure).toMatch(/empty/)
+    expect(result.messages.some((m) => m.role === 'system')).toBe(false)
+  })
+
+  it('does not report a summary that the re-trim dropped', async () => {
+    const result = await compactMessages(
+      overflowing(),
+      config,
+      summaryModel('S'.repeat(2000))
+    )
+
+    expect(result.messages.some((m) => m.role === 'system')).toBe(false)
+    expect(result.compactedSummary).toBeUndefined()
+    expect(result.compactFailure).toMatch(/did not fit/)
   })
 })
 

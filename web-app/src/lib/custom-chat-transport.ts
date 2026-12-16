@@ -80,6 +80,7 @@ import { PING_OPEN } from '@/lib/coworkPing'
 import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
+import { toast } from 'sonner'
 
 export type TokenUsageCallback = (
   usage: LanguageModelUsage,
@@ -1660,6 +1661,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           systemPromptTokens
         )
         effectiveMessages = compactResult.messages
+        if (compactResult.compactFailure) {
+          toast.warning('Auto compact could not summarize earlier messages', {
+            description: `${compactResult.trimmedCount} older messages were left out of this request without a summary (${compactResult.compactFailure}).`,
+          })
+        }
         if (compactResult.trimmedCount > 0) {
           console.debug(
             `[context-manager] Compacted ${compactResult.trimmedCount} messages` +

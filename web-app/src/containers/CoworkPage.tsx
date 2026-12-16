@@ -1191,6 +1191,12 @@ export function CoworkPage() {
     try {
       const model = await ModelFactory.createModel(selectedModel.id, provider)
       const result = await compactMessages(msgs, MANUAL_COMPACT_CONFIG, model)
+      if (result.compactFailure) {
+        toast.error(
+          t('common:cmdCompactFailed', { error: result.compactFailure })
+        )
+        return
+      }
       if (result.trimmedCount === 0 || !result.compactedSummary) {
         toast(t('common:cmdNothingToCompact'))
         return
