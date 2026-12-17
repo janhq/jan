@@ -9,7 +9,7 @@ expression: render_snapshot(buf)
 |                                                                        |
 |                                                                        |
 |                                                                        |
-|                                                                        |
+|› fan out                                                               |
 |                                                                        |
 |╭ permission required (1 of 2) ────────────────────────────────────────╮|
 |│ subagent scout is asking:                                            │|
@@ -27,6 +27,11 @@ expression: render_snapshot(buf)
  0 14..29 fg=#E5C07B
  0 55..57 fg=#56B6C2
  0 57..66 fg=#56B6C2 mod=BOLD
+ 5 0..72 bg=#282C3A
+ 6 0..2 fg=#56B6C2 bg=#282C3A mod=BOLD
+ 6 2..9 fg=#E9ECF2 bg=#282C3A mod=BOLD
+ 6 9..72 bg=#282C3A
+ 7 0..72 bg=#282C3A
  8 0..1 fg=#E5C07B
  8 1..31 fg=Black bg=#E5C07B mod=BOLD
  8 31..72 fg=#E5C07B
