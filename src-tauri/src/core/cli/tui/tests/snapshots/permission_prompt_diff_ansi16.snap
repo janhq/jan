@@ -9,7 +9,7 @@ expression: render_snapshot(buf)
 |                                                                      |
 |                                                                      |
 |                                                                      |
-|                                                                      |
+|› rename it                                                           |
 |                                                                      |
 |╭ permission required ───────────────────────────────────────────────╮|
 |│ edit wants write                                                   │|
@@ -31,6 +31,11 @@ expression: render_snapshot(buf)
  0 14..29 fg=Yellow
  0 55..57 fg=Cyan
  0 57..66 fg=Cyan mod=BOLD
+ 5 0..70 bg=Black
+ 6 0..2 fg=Cyan bg=Black mod=BOLD
+ 6 2..11 fg=#E9ECF2 bg=Black mod=BOLD
+ 6 11..70 bg=Black
+ 7 0..70 bg=Black
  8 0..1 fg=Yellow
  8 1..22 fg=Black bg=Yellow mod=BOLD
  8 22..70 fg=Yellow

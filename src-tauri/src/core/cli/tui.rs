@@ -25321,7 +25321,12 @@ fn draw(f: &mut Frame, app: &mut App) {
 
     // TOP border only: the rule under the transcript is now its own row below
     // the todo HUD (see the layout above), not this block's bottom border.
-    let inner_h = chunks[1].height.saturating_sub(1);
+    // A queued permission request or `ask` docks over the bottom of the body
+    // (`draw_queued_prompt`). Shrink the transcript's viewport by the rows it
+    // covers, so the pinned tail -- the reasoning the request is anchored in --
+    // ends above the prompt instead of being hidden under it until answered.
+    let body_area = transcript_area_above_prompt(app, chunks[1], chunks[2]);
+    let inner_h = body_area.height.saturating_sub(1);
     layout.pin(inner_h);
     let max_back = layout.content_h.saturating_sub(inner_h);
     if let Some(target) = layout.reveal_at {
@@ -25388,7 +25393,7 @@ fn draw(f: &mut Frame, app: &mut App) {
     let body = Paragraph::new(visible)
         .wrap(Wrap { trim: false })
         .block(Block::default().borders(Borders::TOP));
-    f.render_widget(body.scroll((offset, 0)), chunks[1]);
+    f.render_widget(body.scroll((offset, 0)), body_area);
     // The anchor is a screen cell, so content moving under it has to move it
     // too, or an auto-scrolled drag would keep re-selecting the same rows.
     if let Some(sel) = app.selection.as_mut().filter(|s| s.dragging) {
@@ -25398,7 +25403,7 @@ fn draw(f: &mut Frame, app: &mut App) {
             sel.moved = true;
         }
     }
-    app.transcript_rect = chunks[1];
+    app.transcript_rect = body_area;
     app.last_scroll = scroll;
     app.row_index = row_index;
 
@@ -25593,6 +25598,30 @@ fn draw(f: &mut Frame, app: &mut App) {
 /// view and the picker path: the prompt's keys work under a picker too, so it
 /// has to be seen there, above all over a subagent's detail, where the user
 /// may be typing when it lands.
+/// Rows the docked prompt `draw_queued_prompt` would draw at `width` (the
+/// front ask, else the front permission request), before clamping to the body.
+fn queued_prompt_height(app: &App, width: u16) -> Option<u16> {
+    if let Some(ask) = app.ask_queue.front() {
+        return Some(ask.box_height(width));
+    }
+    let pending = app.pending()?;
+    let inner_w = panel_inner_width(width);
+    let detail_rows = pending.detail_lines(inner_w).len() as u16;
+    let diff_rows = pending.diff_preview(inner_w).len() as u16;
+    Some(pending.options().len() as u16 + detail_rows + diff_rows + 2)
+}
+
+/// The part of `body` left visible above a queued prompt docked over the
+/// input (all of `body` when nothing is queued). The prompt grows upward from
+/// `input.y`, so only the rows it reaches past the dock rows are lost.
+fn transcript_area_above_prompt(app: &App, body: Rect, input: Rect) -> Rect {
+    let Some(height) = queued_prompt_height(app, input.width) else {
+        return body;
+    };
+    let top = input.y.saturating_sub(height.min(body.height)).max(body.y);
+    Rect { height: body.height.min(top - body.y), ..body }
+}
+
 fn draw_queued_prompt(f: &mut Frame, app: &mut App, input: Rect, body: Rect) -> bool {
     let over_detail = app.agent_detail_open();
     // A prompt's pause over the detail starts when the user can see it there
@@ -25647,10 +25676,9 @@ fn draw_queued_prompt(f: &mut Frame, app: &mut App, input: Rect, body: Rect) -> 
     let Some(pending) = app.pending() else {
         return false;
     };
-    let inner_w = panel_inner_width(input.width);
-    let detail_rows = pending.detail_lines(inner_w).len() as u16;
-    let diff_rows = pending.diff_preview(inner_w).len() as u16;
-    let height = (pending.options().len() as u16 + detail_rows + diff_rows + 2).min(body.height);
+    let height = queued_prompt_height(app, input.width)
+        .unwrap_or_default()
+        .min(body.height);
     let y = input.y.saturating_sub(height).max(body.y);
     let rect = Rect { x: input.x, y, width: input.width, height };
     draw_permission(f, rect, pending, app.pending_queue.len(), over_detail);
@@ -32242,6 +32270,42 @@ fn a() {}
         for (w, h) in sizes {
             render_rows(&mut app, w, h);
         }
+    }
+
+    /// #9827: the permission prompt docks over the bottom of the transcript, so
+    /// the latest output -- the reasoning the request is anchored in -- has to
+    /// stay visible above it rather than being hidden until the prompt is
+    /// answered. Same for an `ask`, which docks the same way.
+    #[test]
+    fn queued_prompt_does_not_hide_the_transcript_tail() {
+        let mut app = test_app();
+        app.submit_user("go".into());
+        let mut text: String = (0..60).map(|n| format!("filler line {n}\n\n")).collect();
+        text.push_str("Confirmed: need to edit main.rs next.");
+        app.apply(StreamEvent::Token { text });
+        app.transcript.settle(false);
+        let tail = "Confirmed: need to edit main.rs next.";
+        let shown = |app: &mut App| render_rows(app, 80, 24).join("\n").contains(tail);
+        assert!(shown(&mut app), "tail visible with no prompt");
+
+        let mut p = pending(true);
+        p.diff = Some("@@ edit 1/1 @@\n-old line of code\n+new line of code".into());
+        p.path = Some("src/main.rs".into());
+        app.pending_queue.push_back(p);
+        let rows = render_rows(&mut app, 80, 24);
+        let screen = rows.join("\n");
+        assert!(screen.contains("permission required"), "prompt drawn: {screen}");
+        let tail_row = rows.iter().position(|r| r.contains(tail));
+        let prompt_row = rows.iter().position(|r| r.contains("permission required"));
+        assert!(
+            matches!((tail_row, prompt_row), (Some(t), Some(p)) if t < p),
+            "tail stays above the permission prompt: {screen}"
+        );
+        // Scrolled back, the view stays where the user put it.
+        app.scrollback = 5;
+        assert!(!shown(&mut app));
+        app.scrollback = 0;
+        assert!(shown(&mut app));
     }
 
     #[test]
