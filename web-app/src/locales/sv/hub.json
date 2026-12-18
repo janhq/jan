@@ -1,0 +1,19 @@
+{
+  "sortNewest": "Nyaste",
+  "sortMostDownloaded": "Mest nedladdade",
+  "newChat": "Ny chatt",
+  "download": "Ladda ner",
+  "downloadFailed": "Det gick inte att starta nedladdningen",
+  "downloaded": "Nedladdad",
+  "loadingModels": "Laddar modeller...",
+  "noModels": "Inga modeller hittades",
+  "by": "Av",
+  "downloads": "Nedladdningar",
+  "variants": "Varianter",
+  "showVariants": "Visa varianter",
+  "useModel": "Använd den här modellen",
+  "downloadModel": "Ladda ner modell",
+  "tools": "Verktyg",
+  "searchPlaceholder": "Sök efter modeller på Hugging Face...",
+  "resumeUnavailable": "Det går inte att återuppta nedladdningen. Starta den igen."
+}

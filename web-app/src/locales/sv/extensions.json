@@ -1,0 +1,200 @@
+{
+  "commands": "Kommandon",
+  "categorizedCommand": "{{category}}: {{title}}",
+  "commandFailed": "{{command}} ({{extension}}) misslyckades",
+  "moreActions": "Fler åtgärder",
+  "extensionLabel": "Tillägg: {{extension}}",
+  "statusItemTooltip": "Tillägg: {{extension}} – {{text}}",
+  "settingSaveFailed": "Det gick inte att spara {{setting}}",
+  "activationFailed": "Det gick inte att starta: {{error}}",
+  "crashed": {
+    "reason": "Stoppat: {{error}}",
+    "disabled": "Det kraschade 3 gånger på 10 minuter och förblir avstängt tills Jan startas om.",
+    "safeMode": "Installerade tillägg hindrade Jan från att starta, så felsäkert läge är nu aktiverat.",
+    "safeModeFailed": "Installerade tillägg hindrade Jan från att starta och felsäkert läge kunde inte aktiveras. Tilläggen läses inte in den här gången."
+  },
+  "state": {
+    "inactive": "Inaktivt",
+    "activating": "Startar",
+    "active": "Aktivt",
+    "failed": "Misslyckades",
+    "crashed": "Kraschade"
+  },
+  "development": "Utveckling",
+  "unload": "Ladda ur",
+  "unloadFailed": "Det gick inte att ladda ur {{extension}}: {{error}}",
+  "risk": {
+    "low": "Låg risk",
+    "medium": "Medelhög risk",
+    "high": "Hög risk"
+  },
+  "devLoad": {
+    "button": "Läs in uppackat",
+    "title": "Läsa in {{name}} från en mapp?",
+    "description": "Det här utvecklingstillägget körs tills Jan startas om. Det beviljas allt det begär:",
+    "proposals": "Föreslagna API:er: {{proposals}}",
+    "confirm": "Läs in",
+    "readFailed": "Det gick inte att läsa {{file}}: {{error}}",
+    "invalidJson": "package.json är inte giltig JSON: {{error}}",
+    "invalidManifest": "Manifestet är ogiltigt: {{errors}}",
+    "invalidBundle": "{{file}} är inte ett giltigt tilläggspaket: {{error}}",
+    "alreadyLoaded": "Ett tillägg med ID:t {{id}} är redan inläst"
+  },
+  "permissions": {
+    "uiNotify": {
+      "title": "Visa aviseringar",
+      "description": "Visa korta meddelanden i appen, märkta med tilläggets namn."
+    },
+    "network": {
+      "title": "Anslut till {{host}}",
+      "description": "Skicka förfrågningar till den här värden och läs svaren.",
+      "localServers": "Omfattar servrar på den här datorn på valfri port: localhost och 127.0.0.1 via http eller https, samt andra lokala adresser som ::1 enbart via https. Den lokala API-servern i Jan är alltid blockerad.",
+      "localPorts": "Omfattar alla portar på den här värden via http eller https, utom den lokala API-servern i Jan, som alltid är blockerad."
+    },
+    "providers": {
+      "title": "Lägg till modelleverantörer",
+      "description": "Lägger till modelleverantörer som visas i modellväljaren. Svar visas utan webbilder så att de inte kan få Jan att kontakta andra servrar."
+    },
+    "tools": {
+      "title": "Lägg till verktyg för modeller",
+      "description": "Lägger till verktyg som modeller kan anropa under en chatt. Varje anrop kräver fortfarande ditt godkännande."
+    },
+    "conversationsRead": {
+      "title": "Läs dina konversationer",
+      "description": "Läs dina trådar och meddelandena i dem."
+    },
+    "conversationsWrite": {
+      "title": "Ändra dina konversationer",
+      "description": "Skapa trådar och lägg till meddelanden i dem. Meddelanden som läggs till visas utan webbilder så att de inte kan få Jan att kontakta andra servrar."
+    },
+    "chatHooks": {
+      "title": "Ändra meddelanden innan de skickas",
+      "description": "Skriv om texten i dina meddelanden innan de når modellen."
+    }
+  },
+  "cancel": "Avbryt",
+  "noPermissions": "Det begär inga behörigheter.",
+  "tabs": {
+    "installed": "Installerade",
+    "catalog": "Katalog"
+  },
+  "sections": {
+    "builtin": "Inbyggda",
+    "installed": "Installerade",
+    "development": "Inlästa för utveckling"
+  },
+  "noneInstalled": "Inga tillägg installerade ännu.",
+  "enable": "Aktivera {{name}}",
+  "details": {
+    "open": "Detaljer",
+    "back": "Tillbaka till tillägg",
+    "version": "Version {{version}}",
+    "rollback": "Återgå till {{version}}",
+    "permissions": "Beviljade behörigheter",
+    "revoke": "Återkalla",
+    "settings": "Inställningar",
+    "uninstall": "Avinstallera",
+    "uninstallTitle": "Avinstallera {{name}}?",
+    "uninstallDescription": "Dess filer tas bort från den här datorn. Detta kan inte ångras.",
+    "builtinFixed": "Inbyggda tillägg är en del av Jan och kan inte inaktiveras eller avinstalleras.",
+    "notFound": "Det här tillägget är inte installerat."
+  },
+  "origin": {
+    "unverified": "Ej verifierat",
+    "unverifiedHint": "Den här filen kom inte från ett index som du har lagt till. Installera den bara om du litar på den som gav den till dig.",
+    "sha512": "SHA-512: {{hash}}",
+    "trustAuthor": "Jag litar på utgivaren av den här filen",
+    "fromSource": "Från {{source}}",
+    "integrityChecked": "Integritetskontrollerat",
+    "integrityCheckedUnsigned": "Integritetskontrollerat (osignerad källa)",
+    "verifiedBy": "Verifierat av {{source}}",
+    "unsignedSource": "Osignerad källa",
+    "unsignedSourceHint": "Det här indexet har ingen fäst signeringsnyckel, så ingenting bevisar vem som har publicerat listningen. Installera bara om du litar på indexet.",
+    "trustSource": "Jag litar på utgivaren och det här indexet"
+  },
+  "install": {
+    "fromFile": "Installera från fil...",
+    "bundleFilter": "Tilläggspaket",
+    "title": "Installera {{name}}?",
+    "description": "Version {{version}} av {{publisher}}. Det kommer att beviljas följande behörigheter:",
+    "confirm": "Installera",
+    "done": "{{name}} {{version}} installerat"
+  },
+  "update": {
+    "title": "Uppdatera {{name}} till {{version}}?",
+    "description": "Du har version {{version}}. Behörigheter som du redan har beviljat behålls.",
+    "confirm": "Uppdatera",
+    "added": "Nya behörigheter",
+    "removed": "Behövs inte längre",
+    "nothingAdded": "Den här uppdateringen begär inga nya behörigheter."
+  },
+  "sourceChange": {
+    "indexWasIndex": "Den här uppdateringen kommer från {{next}}, men {{name}} installerades från {{previous}}.",
+    "indexWasFile": "Den här uppdateringen kommer från {{next}}, men {{name}} installerades från filen {{file}}.",
+    "fileWasIndex": "Den här uppdateringen är en fil från disk, men {{name}} installerades från {{previous}}.",
+    "unsigned": "{{name}} verifierades med signeringsnyckeln för {{previous}}, men den här uppdateringen är inte signerad."
+  },
+  "safeMode": {
+    "title": "Felsäkert läge",
+    "description": "Starta Jan utan att läsa in några installerade tillägg. Inbyggda tillägg körs fortfarande.",
+    "banner": "Felsäkert läge är på. Installerade tillägg läses inte in.",
+    "turnOff": "Stäng av felsäkert läge"
+  },
+  "sources": {
+    "title": "Indexkällor",
+    "description": "Ett index listar tillägg som du kan installera. Lägg bara till index som du litar på.",
+    "none": "Inga källor ännu. Lägg till en index-URL för att bläddra bland dess tillägg.",
+    "url": "Index-URL",
+    "name": "Namn",
+    "publicKey": "Publik nyckel (valfritt)",
+    "add": "Lägg till källa",
+    "remove": "Ta bort {{name}}",
+    "removeKeyed": {
+      "title": "Ta bort {{name}} och dess signeringsnyckel?",
+      "description": "Den fästa nyckeln glöms bort samtidigt. Om du lägger till det här indexet igen utan nyckeln signaturkontrolleras inte dess listningar längre. Installerade tillägg förblir installerade. Fäst nyckel:",
+      "confirm": "Ta bort källa"
+    },
+    "removedPin": {
+      "warning": "Det här indexet hade en fäst signeringsnyckel när du tog bort det. Utan nyckel är dess listningar osignerade. Lägg till det igen med nyckeln, eller tryck på Lägg till källa igen för att fortsätta utan.",
+      "key": "Tidigare fäst nyckel:"
+    },
+    "notice": {
+      "dropped": "Vissa sparade källor klarade inte en kontroll och togs bort: {{sources}}. Den tidigare filen behölls på {{path}}.",
+      "unreadable": "De sparade källorna kunde inte läsas, så inga visas. Den tidigare filen behölls på {{path}}."
+    },
+    "keyPinned": "Signeringsnyckel fäst",
+    "unsignedHint": "Ingen signeringsnyckel fäst: installationer från det här indexet kräver ditt uttryckliga förtroende.",
+    "rotate": {
+      "offer": "Det här indexet meddelar en ny signeringsnyckel.",
+      "review": "Granska ny nyckel",
+      "title": "Byta signeringsnyckel för {{name}}?",
+      "description": "Indexet, som är signerat med den nyckel du har fäst, anger en ny nyckel som det kommer att signeras med framöver. När du har godkänt litar appen enbart på index signerade med den nya nyckeln. Godkänn bara om du förväntade dig den här ändringen.",
+      "current": "Fäst nyckel",
+      "next": "Ny nyckel",
+      "confirm": "Fäst den nya nyckeln"
+    },
+    "errors": {
+      "invalidUrl": "Ange en giltig URL.",
+      "notHttps": "Endast https-URL:er är tillåtna.",
+      "credentials": "URL:en får inte innehålla användarnamn eller lösenord.",
+      "required": "Ange ett namn.",
+      "invalidKey": "Ange en publik ed25519-nyckel i base64."
+    }
+  },
+  "catalog": {
+    "loading": "Laddar katalogen...",
+    "empty": "Det här indexet listar inga tillägg.",
+    "by": "av {{publisher}}",
+    "install": "Installera",
+    "update": "Uppdatera till {{version}}",
+    "installed": "Installerat",
+    "provenance": "Härkomst rapporterad av källan"
+  },
+  "errors": {
+    "list": "Det gick inte att läsa de installerade tilläggen: {{error}}",
+    "stage": "Det gick inte att öppna tillägget: {{error}}",
+    "install": "Det gick inte att installera {{name}}: {{error}}",
+    "change": "Ändringen misslyckades: {{error}}",
+    "catalog": "Det gick inte att läsa in {{source}}: {{error}}"
+  }
+}

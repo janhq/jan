@@ -1,0 +1,38 @@
+{
+  "welcome": "Hej, hur mår du?",
+  "description": "Hur kan jag hjälpa dig idag?",
+  "temporaryChat": "Tillfällig chatt",
+  "temporaryChatDescription": "Starta en tillfällig konversation som inte sparas i din chatthistorik.",
+  "status": {
+    "empty": "Inga chattar hittades"
+  },
+  "sendMessage": "Skicka meddelande",
+  "newConversation": "Ny konversation",
+  "clearHistory": "Rensa historik",
+  "embeddings": {
+    "title": "Förbereder dina dokument",
+    "description": "Indexerar de bifogade filerna så att de kan sökas igenom och citeras. Det kan ta en stund för stora dokument."
+  },
+  "actions": {
+    "regenerate": "Generera svar på nytt",
+    "askAgain": "Fråga igen",
+    "continue": "Fortsätt generera",
+    "remember": "Kom ihåg detta",
+    "rememberSaved": "Sparat i minnet som \"{{name}}\"",
+    "rememberExists": "Finns redan i minnet som \"{{name}}\"",
+    "rememberFailed": "Det gick inte att spara i minnet"
+  },
+  "done": "Klar",
+  "webSources": "Källor: {{count}}",
+  "reasoning": {
+    "label": "Resonerar...",
+    "thinking": "Tänker",
+    "working": "Arbetar...",
+    "showFullTimeline": "Visa hela tidslinjen",
+    "showCurrentStep": "Visa endast aktuellt steg",
+    "thoughtForAWhile": "Tänkte i några sekunder",
+    "thoughtFor": "Tänkte i {{duration}}",
+    "workedForAWhile": "Arbetade i några sekunder",
+    "workedFor": "Arbetade i {{duration}}"
+  }
+}
