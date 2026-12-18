@@ -1,0 +1,10 @@
+{
+  "newVersion": "Ny version {{version}}",
+  "updateAvailable": "Uppdatering tillgänglig",
+  "nightlyBuild": "Nightly-version",
+  "showReleaseNotes": "Visa versionsinformation",
+  "hideReleaseNotes": "Dölj versionsinformation",
+  "remindMeLater": "Påminn mig senare",
+  "downloading": "Laddar ner...",
+  "updateNow": "Uppdatera nu"
+}

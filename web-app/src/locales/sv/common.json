@@ -1,0 +1,969 @@
+{
+  "htmlArtifact": {
+    "code": "Kod",
+    "preview": "Förhandsgranskning",
+    "previewStreaming": "Tillgänglig när genereringen är klar",
+    "unresolvedAssets_one": "1 resurshänvisning kan inte läsas in i förhandsgranskningen. Relativa sökvägar har ingen bas-URL att utgå från.",
+    "unresolvedAssets_other": "{{count}} resurshänvisningar kan inte läsas in i förhandsgranskningen. Relativa sökvägar har ingen bas-URL att utgå från."
+  },
+  "assistants": "Assistenter",
+  "hardware": "Maskinvara",
+  "mcp-servers": "MCP-servrar",
+  "local_api_server": "Lokal API-server",
+  "remote_access": "Fjärråtkomst",
+  "integrations": "Integrationer",
+  "experimental": "Experimentellt",
+  "claude_code": "Claude Code",
+  "https_proxy": "HTTPS-proxy",
+  "web_search": "Webbsökning",
+  "shell": "Terminal",
+  "browse": "Webbläsare",
+  "moreControls": "Fler kontroller",
+  "starting": "Startar...",
+  "activeSuffix": " (aktiv)",
+  "extensions": "Tillägg",
+  "attachments": "Bilagor",
+  "general": "Allmänt",
+  "settings": "Inställningar",
+  "modelProviders": "Modelleverantörer",
+  "localProviders": "Lokala",
+  "remoteProviders": "Fjärr",
+  "manageProviders": "Hantera leverantörer",
+  "hiddenProviders": "Inaktiverade: {{count}}",
+  "hideProvider": "Dölj leverantör",
+  "showProvider": "Visa leverantör",
+  "interface": "Gränssnitt",
+  "appearance": "Utseende",
+  "privacy": "Integritet",
+  "keyboardShortcuts": "Kortkommandon",
+  "home": "Hem",
+  "cowork": "Cowork",
+  "newSession": "Ny session",
+  "artifacts": "Artefakter",
+  "customize": "Anpassa",
+  "local": "Lokal",
+  "selectFolder": "Välj mapp",
+  "selectModel": "Välj en modell först",
+  "commands": "Kommandon",
+  "cmdHelp": "Lista tillgängliga kommandon",
+  "cmdClear": "Rensa den här sessionen",
+  "cmdModels": "Byt aktiv modell",
+  "cmdModelsHint": "Skriv /models och välj sedan en modell från listan",
+  "cmdModelSwitched": "Bytte till {{name}}",
+  "cmdUnknown": "Okänt kommando: {{name}}. Prova /help",
+  "cmdBusy": "Det går inte att göra medan agenten körs",
+  "cmdCompact": "Komprimera sessionens kontext till en sammanfattning",
+  "cmdCompacted": "Komprimerade {{before}} -> {{after}} meddelanden",
+  "cmdNothingToCompact": "Inget att komprimera ännu",
+  "cmdCompactFailed": "Komprimeringen misslyckades: {{error}}",
+  "cmdPlan": "Växla planeringsläge (skrivskyddat: agenten föreslår utan att skriva)",
+  "cmdPlanOn": "Planeringsläge på: agenten läser och föreslår utan att skriva",
+  "cmdPlanOff": "Planeringsläge av: normal körning",
+  "cmdTodo": "Öppna förloppspanelen",
+  "cmdTasks": "Öppna panelen för bakgrundsuppgifter",
+  "cmdInit": "Analysera projektet och skriv färdigheter och minne",
+  "cmdInitRunning": "Analyserar det här projektet",
+  "skills": "Färdigheter",
+  "skillsInContext": "Färdigheter tillgängliga för agenten i den här körningen",
+  "skillsTitle": "Hantera färdigheter",
+  "skillsScopeProject": "Färdigheter för {{folder}}",
+  "skillsScopeGlobal": "Globala färdigheter, tillgängliga i alla sessioner",
+  "skillsScopeMerged": "Färdigheter för {{folder}}, plus de globala färdigheter som delas mellan alla sessioner",
+  "skillOriginFolder": "mapp",
+  "skillOriginGlobal": "global",
+  "skillsEmpty": "Inga färdigheter ännu",
+  "skillsPickOrNew": "Välj en färdighet att redigera, eller skapa en ny.",
+  "skillNew": "Ny färdighet",
+  "skillDelete": "Ta bort färdighet",
+  "skillSave": "Spara",
+  "skillSaved": "Färdighet sparad",
+  "skillNameRequired": "Färdighetsnamn är obligatoriskt",
+  "skillNamePlaceholder": "min-fardighet",
+  "skillContentPlaceholder": "Beskriv den återanvändbara rutinen i Markdown…",
+  "skillHubImport": "Importera från hubben",
+  "skillHubTitle": "Färdighetshubb från Anthropic",
+  "skillHubEmpty": "Inga färdigheter hittades i hubben",
+  "skillImport": "Importera",
+  "skillReimport": "Importera igen",
+  "skillImported": "Importerade {{name}}",
+  "sessions": "Sessioner",
+  "coworkSessionUnavailable": "Den här konversationen har inget att visa ännu.",
+  "deleteSessionTitle": "Ta bort session?",
+  "deleteSessionBody": "\"{{title}}\" och dess transkription tas bort permanent. Detta kan inte ångras.",
+  "newChat": "Ny chatt",
+  "newAgentChat": "Ny agentchatt",
+  "chats": "Chattar",
+  "favorites": "Favoriter",
+  "recents": "Senaste",
+  "hub": "Hubb",
+  "helpSupport": "Hjälp och support",
+  "helpUsImproveJan": "Hjälp oss förbättra Jan",
+  "analyticsConsentDetail": "Vi samlar in anonym data för att förstå hur funktioner används. Dina chattar och personuppgifter spåras aldrig. Du kan ändra detta när som helst under Inställningar > Integritet.",
+  "analyticsConsentQuestion": "Vill du hjälpa oss att förbättra Jan?",
+  "unstarAll": "Ta bort alla stjärnor",
+  "unstar": "Ta bort stjärna",
+  "deleteAll": "Ta bort alla",
+  "star": "Stjärnmarkera",
+  "rename": "Byt namn",
+  "delete": "Ta bort",
+  "copied": "Kopierat!",
+  "dataFolder": "Datamapp",
+  "others": "Övrigt",
+  "language": "Språk",
+  "login": "Logga in",
+  "loginWith": "Logga in med {{provider}}",
+  "loginFailed": "Inloggningen misslyckades",
+  "logout": "Logga ut",
+  "loggingOut": "Loggar ut...",
+  "loggedOut": "Utloggad",
+  "logoutFailed": "Utloggningen misslyckades",
+  "profile": "Profil",
+  "reset": "Återställ",
+  "search": "Sök",
+  "searchThreads": "Sök i trådar...",
+  "toNavigate": "för att navigera",
+  "toSelect": "för att välja",
+  "toClose": "för att stänga",
+  "clearRecent": "Rensa",
+  "name": "Namn",
+  "cancel": "Avbryt",
+  "dismiss": "Stäng",
+  "create": "Skapa",
+  "save": "Spara",
+  "edit": "Redigera",
+  "copy": "Kopiera",
+  "back": "Tillbaka",
+  "close": "Stäng",
+  "done": "Klar",
+  "next": "Nästa",
+  "finish": "Slutför",
+  "skip": "Hoppa över",
+  "allow": "Tillåt",
+  "deny": "Neka",
+  "start": "Starta",
+  "stop": "Stoppa",
+  "preview": {
+    "loading": "Öppnar…",
+    "unsupported": "Jan kan inte visa den här filtypen. Öppna den för att visa den i en annan app.",
+    "outside": "Den här filen finns inte längre i sessionsarbetsytan.",
+    "tooLarge": "För stor för att förhandsgranska. Öppna den för att visa den i en annan app.",
+    "reload": "Ladda om",
+    "allowNetwork": "Tillåt nätverk",
+    "unsandboxed": "Kör utan sandlåda: sparad data och lokala filer fungerar",
+    "unresolvedRefs_one": "1 fil som den här sidan länkar till kan inte läsas in i förhandsgranskningen. Öppna den i en webbläsare för att se den.",
+    "unresolvedRefs_other": "{{count}} filer som den här sidan länkar till kan inte läsas in i förhandsgranskningen. Öppna den i en webbläsare för att se den.",
+    "externalRefs_one": "1 resurs som den här sidan hämtar från webben är blockerad. Slå på \"Tillåt nätverk\" för att läsa in den.",
+    "externalRefs_other": "{{count}} resurser som den här sidan hämtar från webben är blockerade. Slå på \"Tillåt nätverk\" för att läsa in dem.",
+    "scriptErrors_one": "Sidan rapporterade ett fel: {{message}}",
+    "scriptErrors_other": "Sidan rapporterade {{count}} fel. Första: {{message}}"
+  },
+  "changes": {
+    "title": "Agentändringar",
+    "empty": "Filer som agenten skriver eller redigerar visas här.",
+    "a11y": "Agentändringar: antal filer {{files}}, tillagt {{additions}}, borttaget {{deletions}}"
+  },
+  "modelPanel": {
+    "title": "Modellinställningar",
+    "a11y": "Öppna modellinställningar"
+  },
+  "coworkSlash": {
+    "skillUnavailable": "Färdigheten '{{name}}' är inte tillgänglig",
+    "kind": {
+      "skill": "Färdighet",
+      "command": "Kommando",
+      "model": "Modell"
+    }
+  },
+  "compactWidth": "Kompakt bredd",
+  "fullWidth": "Full bredd",
+  "dark": "Mörkt",
+  "light": "Ljust",
+  "system": "System",
+  "auto": "Auto",
+  "english": "Engelska",
+  "medium": "Medel",
+  "newThread": "Ny tråd",
+  "noResultsFound": "Inga resultat hittades",
+  "noThreadsYet": "Inga trådar ännu",
+  "noThreadsYetDesc": "Starta en ny konversation för att se din trådhistorik här.",
+  "downloads": "Nedladdningar",
+  "downloading": "Laddar ner",
+  "uploadingAttachments": "Laddar upp bilagor…",
+  "cancelDownload": "Avbryt nedladdning",
+  "downloadCancelled": "Nedladdning avbruten",
+  "downloadComplete": "Nedladdning klar",
+  "thinking": "Tänker...",
+  "thought": "Tanke",
+  "callingTool": "Anropar verktyg",
+  "completed": "Slutfört",
+  "image": "Bild",
+  "vision": "Bildförståelse",
+  "multimodal": "Multimodal",
+  "embeddings": "Inbäddningar",
+  "tools": "Verktyg",
+  "webSearch": "Webbsökning",
+  "reasoning": "Resonemang",
+  "proactive": "Proaktiv",
+  "selectAModel": "Välj en modell",
+  "noToolsAvailable": "Inga verktyg tillgängliga",
+  "noModelsFoundFor": "Inga modeller hittades för \"{{searchValue}}\"",
+  "failedToLoadModels": "Det gick inte att läsa in modeller",
+  "noModels": "Inga modeller hittades",
+  "noAssistant": "Ingen assistent",
+  "customAvatar": "Anpassad avatar",
+  "editAssistant": "Redigera assistent",
+  "jan": "Jan",
+  "metadata": "Metadata",
+  "regenerate": "Generera på nytt",
+  "threadImage": "Trådbild",
+  "editMessage": "Redigera meddelande",
+  "deleteMessage": "Ta bort meddelande",
+  "deleteThread": "Ta bort tråd",
+  "renameThread": "Byt namn på tråd",
+  "threadTitle": "Trådrubrik",
+  "deleteAllThreads": "Ta bort alla trådar",
+  "allThreadsUnfavorited": "Alla trådar borttagna från favoriter",
+  "deleteAllThreadsConfirm": "Vill du ta bort alla trådar? Den här åtgärden kan inte ångras.",
+  "addProvider": "Lägg till leverantör",
+  "addOpenAIProvider": "Lägg till OpenAI-leverantör",
+  "enterNameForProvider": "Ange ett namn för din leverantör",
+  "providerAlreadyExists": "En leverantör med namnet \"{{name}}\" finns redan. Välj ett annat namn.",
+  "adjustFontSize": "Justera teckenstorlek",
+  "changeLanguage": "Byt språk",
+  "editTheme": "Redigera tema",
+  "editCodeBlockStyle": "Redigera kodblocksstil",
+  "editServerHost": "Redigera servervärd",
+  "pickColorWindowBackground": "Välj färg för fönsterbakgrund",
+  "pickColorAppMainView": "Välj färg för huvudvy",
+  "pickColorAppPrimary": "Välj färg för primärfärg",
+  "pickColorAppAccent": "Välj färg för accentfärg",
+  "pickColorAppDestructive": "Välj färg för destruktiv åtgärd",
+  "apiKeyRequired": "API-nyckel krävs",
+  "enterTrustedHosts": "Ange betrodda värdar",
+  "placeholder": {
+    "chatInput": "Fråga mig vad som helst..."
+  },
+  "confirm": "Bekräfta",
+  "continue": "Fortsätt",
+  "loading": "Laddar...",
+  "settingUpJan": "Startar Jan…",
+  "registeringExtensions": "Registrerar tillägg…",
+  "error": "Fel",
+  "success": "Klart",
+  "warning": "Varning",
+  "conversationNotAvailable": "Konversationen är inte tillgänglig",
+  "conversationNotAvailableDescription": "Konversationen du försöker öppna är inte tillgänglig eller har tagits bort.",
+  "temporaryChat": "Tillfällig chatt",
+  "temporaryChatTooltip": "Tillfälliga chattar visas inte i din historik",
+  "noResultsFoundDesc": "Vi hittade inga chattar som matchar din sökning. Prova ett annat sökord.",
+  "searchModels": "Sök modeller...",
+  "searchStyles": "Sök stilar...",
+  "createAssistant": "Skapa assistent",
+  "enterApiKey": "Ange API-nyckel",
+  "scrollToBottom": "Rulla längst ner",
+  "generateAiResponse": "Generera AI-svar",
+  "continueAiResponse": "Fortsätt AI-svaret",
+  "addModel": {
+    "title": "Lägg till modell",
+    "modelId": "Modell-ID",
+    "enterModelId": "Ange modell-ID",
+    "addModel": "Lägg till modell",
+    "description": "Lägg till en ny modell hos leverantören",
+    "exploreModels": "Se modellista från leverantören"
+  },
+  "mcpServers": {
+    "editServer": "Redigera server",
+    "addServer": "Lägg till server",
+    "serverName": "Servernamn",
+    "enterServerName": "Ange servernamn",
+    "command": "Kommando",
+    "enterCommand": "Ange kommando",
+    "arguments": "Argument",
+    "argument": "Argument {{index}}",
+    "envVars": "Miljövariabler",
+    "key": "Nyckel",
+    "value": "Värde",
+    "save": "Spara"
+  },
+  "deleteServer": {
+    "title": "Ta bort server",
+    "delete": "Ta bort"
+  },
+  "editJson": {
+    "errorParse": "Det gick inte att tolka JSON",
+    "errorPaste": "Det gick inte att klistra in JSON",
+    "errorFormat": "Ogiltigt JSON-format",
+    "titleAll": "Redigera konfiguration för alla servrar",
+    "placeholder": "Ange JSON-konfiguration...",
+    "save": "Spara"
+  },
+  "editModel": {
+    "title": "Redigera modell: {{modelId}}",
+    "description": "Konfigurera modellens funktioner genom att växla alternativen nedan.",
+    "capabilities": "Funktioner",
+    "tools": "Verktyg",
+    "vision": "Bildförståelse",
+    "embeddings": "Inbäddningar",
+    "notAvailable": "Inte tillgängligt ännu"
+  },
+  "outOfContextError": {
+    "truncateInput": "Korta ner indata",
+    "title": "Kontexten är full",
+    "description": "Den här chatten närmar sig AI-modellens minnesgräns, ungefär som en whiteboard som börjar bli full. Vi kan utöka minnesfönstret (kallat kontextstorlek) så att den kommer ihåg mer, men det kan använda mer av datorns minne. Vi kan också korta ner indata, vilket innebär att en del av chatthistoriken glöms bort för att ge plats åt nya meddelanden.",
+    "increaseContextSizeDescription": "Vill du öka kontextstorleken?",
+    "increaseContextSize": "Öka kontextstorlek"
+  },
+  "toolApproval": {
+    "title": "Begäran om verktygsbehörighet",
+    "description": "Assistenten vill använda <strong>{{toolName}}</strong>",
+    "securityNotice": "Tillåt bara verktyg som du litar på. Verktyg kan komma åt ditt system och din data.",
+    "deny": "Neka",
+    "allowOnce": "Tillåt en gång",
+    "alwaysAllow": "Tillåt alltid"
+  },
+  "deleteModel": {
+    "title": "Ta bort modell: {{modelId}}",
+    "description": "Vill du ta bort den här modellen? Den här åtgärden kan inte ångras.",
+    "success": "Modellen {{modelId}} har tagits bort permanent.",
+    "cancel": "Avbryt",
+    "delete": "Ta bort"
+  },
+  "deleteProvider": {
+    "title": "Ta bort leverantör",
+    "description": "Ta bort den här leverantören och alla dess modeller. Den här åtgärden kan inte ångras.",
+    "success": "Leverantören {{provider}} har tagits bort permanent.",
+    "confirmTitle": "Ta bort leverantör: {{provider}}",
+    "confirmDescription": "Vill du ta bort den här leverantören? Den här åtgärden kan inte ångras.",
+    "cancel": "Avbryt",
+    "delete": "Ta bort"
+  },
+  "modelSettings": {
+    "title": "Modellinställningar – {{modelId}}",
+    "description": "Konfigurera modellinställningar för att optimera prestanda och beteende.",
+    "nglDisabledByFit": "Automatisk anpassning väljer antal GPU-lager. Stäng av automatisk anpassning för att ställa in detta manuellt.",
+    "samplingDefaults": {
+      "title": "Standardparametrar för sampling",
+      "description": "Standardinställningar för sampling för den här modellen. Används om de inte åsidosätts av värden per assistent eller per begäran."
+    },
+    "specDraft": {
+      "section": "Spekulativ avkodning",
+      "enable": "Aktivera spekulativ avkodning",
+      "enableDescription": "Skapar utkast för flera tokens per steg och verifierar dem i ett svep, vilket snabbar upp genereringen. Använder modellens inbyggda MTP-huvuden eller utkastmodellen som laddats ner med den (MTP, Eagle3, DFlash eller DSpark).",
+      "nMax": "Max antal utkasttokens",
+      "nMaxDescription": "Maximalt antal tokens att skapa utkast för per steg. Standard 16.",
+      "nMin": "Minsta antal utkasttokens",
+      "nMinDescription": "Minsta antal tokens att skapa utkast för per steg. Standard 0.",
+      "pMin": "Minsta utkastssannolikhet",
+      "pMinDescription": "Minsta sannolikhet för girigt utkast (0–1). Standard 0,75.",
+      "probabilistic": "Probabilistisk utkastssampling",
+      "probabilisticDescription": "Sampla utkastet i stället för att ta dess mest sannolika token och låt modellen verifiera det med förkastningssampling. Av använder girigt utkast (standard).",
+      "nUbatch": "Batchstorlek för utkast",
+      "nUbatchDescription": "Fysisk batchstorlek för utkastkontexten. Sänk värdet för att spara VRAM. 0 använder modellens batchstorlek (standard)."
+    },
+    "templateKwargs": {
+      "section": "Alternativ för chattmall",
+      "description": "Extra alternativ som modellens chattmall godtar. Skickas som chat_template_kwargs vid varje begäran; lämna ett värde på standard för att låta mallen bestämma.",
+      "addCustom": "Lägg till anpassat alternativ",
+      "keyPlaceholder": "namn",
+      "valuePlaceholder": "värde",
+      "add": "Lägg till",
+      "cancel": "Avbryt",
+      "remove": "Ta bort"
+    }
+  },
+  "modelControls": {
+    "updateFailed": "Det gick inte att uppdatera modellinställningarna"
+  },
+  "dialogs": {
+    "changeDataFolder": {
+      "title": "Ändra plats för datamapp",
+      "description": "Vill du ändra plats för datamappen? All din data flyttas till den nya platsen och applikationen startas om.",
+      "currentLocation": "Nuvarande plats:",
+      "newLocation": "Ny plats:",
+      "cancel": "Avbryt",
+      "changeLocation": "Ändra plats"
+    },
+    "deleteAllThreadsInProject": {
+      "title": "Ta bort alla konversationer",
+      "description": "Samtliga konversationer ({{count}}) i \"{{projectName}}\" kommer att tas bort. Den här åtgärden kan inte ångras."
+    },
+    "deleteThread": {
+      "description": "Vill du ta bort den här tråden? Den här åtgärden kan inte ångras."
+    },
+    "editMessage": {
+      "title": "Redigera meddelande"
+    },
+    "messageMetadata": {
+      "title": "Meddelandemetadata"
+    },
+    "deleteAllChats": {
+      "title": "Ta bort konversationer utanför projekt",
+      "description": "Detta tar bort konversationer som inte ligger i ett projekt. Projektkonversationer, stjärnmarkerade konversationer och uppgifter behålls. Den här åtgärden kan inte ångras."
+    }
+  },
+  "errorDialog": {
+    "titleFallback": "Något gick fel",
+    "details": "Detaljer"
+  },
+  "missingDependenciesDialog": {
+    "title": "Saknade systembibliotek",
+    "description": "{{backend}} installerades men vissa nödvändiga systembibliotek kunde inte hittas. Den kan falla tillbaka till CPU eller inte fungera korrekt.",
+    "installLabel": "Installera följande för att åtgärda detta:",
+    "download": "Ladda ner",
+    "additionalLibraries": "Ytterligare saknade bibliotek:",
+    "missingLibraries": "Saknade bibliotek:",
+    "showRawLibraries": "Visa saknade biblioteksnamn ({{count}})"
+  },
+  "projects": {
+    "title": "Projekt",
+    "new": "Nytt projekt",
+    "addProject": "Lägg till projekt",
+    "addToProject": "Lägg till i projekt",
+    "removeFromProject": "Ta bort från projekt",
+    "createNewProject": "Skapa nytt projekt",
+    "editProject": "Redigera projekt",
+    "deleteProject": "Ta bort projekt",
+    "projectName": "Projektnamn",
+    "enterProjectName": "Ange projektnamn...",
+    "noProjectsAvailable": "Inga projekt tillgängliga",
+    "noProjectsYet": "Inga projekt ännu",
+    "noProjectsYetDesc": "Starta ett nytt projekt genom att klicka på knappen Lägg till projekt.",
+    "projectNotFound": "Projektet hittades inte",
+    "projectNotFoundDesc": "Projektet du letar efter finns inte eller har tagits bort.",
+    "selectAssistant": "Välj assistent",
+    "noAssistantAssigned": "Ingen assistent tilldelad det här projektet",
+    "files": "Filer",
+    "filesDescription": "Lägg till PDF-filer, dokument eller annan text att referera till i det här projektet.",
+    "uploadingFiles": "Bearbetar filer…",
+    "processButton": "Lägg till",
+    "deleteProjectDialog": {
+      "title": "Ta bort projekt",
+      "permanentDelete": "Detta tar permanent bort \"{{projectName}}\" och alla dess konversationer. Den här åtgärden kan inte ångras.",
+      "permanentDeleteWarning": "Den här åtgärden tar permanent bort ALLA trådar i projektet!",
+      "saveThreadsAdvice": "Om du vill spara trådar flyttar du dem till din trådlista eller ett annat projekt innan du tar bort projektet.",
+      "starredWarning": "Du har fortfarande stjärnmarkerade trådar i projektet.",
+      "deleteButton": "Ta bort",
+      "successWithName": "Projektet \"{{projectName}}\" togs bort",
+      "successWithoutName": "Projektet togs bort",
+      "error": "Det gick inte att ta bort projektet. Försök igen.",
+      "ariaLabel": "Ta bort {{projectName}}"
+    },
+    "addProjectDialog": {
+      "createTitle": "Skapa nytt projekt",
+      "editTitle": "Redigera projekt",
+      "nameLabel": "Projektnamn",
+      "namePlaceholder": "Ange projektnamn...",
+      "assistant": "Assistent",
+      "selectAssistant": "Välj en assistent (valfritt)",
+      "noAssistant": "Ingen assistent",
+      "addAssistant": "Lägg till assistent",
+      "createButton": "Skapa",
+      "updateButton": "Uppdatera",
+      "alreadyExists": "Projektet \"{{projectName}}\" finns redan",
+      "createSuccess": "Projektet \"{{projectName}}\" skapades",
+      "updateSuccess": "Projektet \"{{projectName}}\" uppdaterades"
+    },
+    "noConversationsIn": "Inga konversationer i {{projectName}}",
+    "conversationsIn": "Konversationer i {{projectName}}",
+    "conversationsDescription": "Klicka på en konversation för att fortsätta chatta, eller starta en ny nedan.",
+    "conversation": "Konversation",
+    "instructions": "Instruktioner",
+    "setup": "Konfiguration",
+    "instructionsDescription": "Anpassa ton och stil på svaren",
+    "manageInstructions": "Hantera instruktioner",
+    "thread": "tråd",
+    "threads": "trådar",
+    "updated": "Uppdaterad:",
+    "collapseProject": "Fäll ihop projekt",
+    "expandProject": "Fäll ut projekt",
+    "update": "Uppdatera",
+    "searchProjects": "Sök projekt...",
+    "noProjectsFound": "Inga projekt hittades",
+    "tryDifferentSearch": "Prova ett annat sökord",
+    "viewProject": "Visa projekt",
+    "sendMessageToStart": "Skicka ett meddelande ovan för att starta en."
+  },
+  "attachmentsIngestion": {
+    "title": "Välj hur bilagor ska bearbetas",
+    "description": "Välj om filerna ska infogas direkt i chatten eller indexeras som inbäddningar i stället.",
+    "inline": "Infoga i chatten",
+    "embeddings": "Använd inbäddningar"
+  },
+  "attachmentInjectedIndicator": "Infogad i chatten",
+  "attachmentEmbeddedIndicator": "Inbäddad för RAG",
+  "viewInjectedContent": "Visa infogat innehåll",
+  "injectedContentTitle": "Infogat filinnehåll",
+  "toast": {
+    "allThreadsUnfavorited": {
+      "title": "Alla trådar borttagna från favoriter",
+      "description": "Alla trådar har tagits bort från dina favoriter."
+    },
+    "deleteAllThreads": {
+      "title": "Ta bort alla trådar",
+      "description": "Alla trådar har tagits bort permanent."
+    },
+    "renameThread": {
+      "title": "Byt namn på tråd",
+      "description": "Trådrubriken har ändrats till '{{title}}'"
+    },
+    "deleteThread": {
+      "title": "Ta bort tråd",
+      "description": "Den här tråden har tagits bort permanent."
+    },
+    "errorCopied": {
+      "title": "Kopierat",
+      "description": "Felinformationen kopierades till urklipp"
+    },
+    "errorCopyFailed": {
+      "title": "Kunde inte kopiera",
+      "description": "Det gick inte att kopiera felinformationen till urklipp"
+    },
+    "editMessage": {
+      "title": "Redigera meddelande",
+      "description": "Meddelandet redigerades. Vänta på att modellen svarar."
+    },
+    "appUpdateDownloaded": {
+      "title": "Appuppdatering nedladdad",
+      "description": "Appuppdateringen har laddats ner."
+    },
+    "appUpdateDownloadFailed": {
+      "title": "Nedladdning av appuppdatering misslyckades",
+      "description": "Det gick inte att ladda ner appuppdateringen. Försök igen."
+    },
+    "downloadComplete": {
+      "title": "Nedladdning klar",
+      "description": "{{item}} har laddats ner"
+    },
+    "downloadCancelled": {
+      "title": "Nedladdning avbruten",
+      "description": "Nedladdningen avbröts"
+    },
+    "downloadFailed": {
+      "title": "Nedladdning misslyckades",
+      "description": "Nedladdningen av {{item}} misslyckades",
+      "descriptionWithReason": "Nedladdningen av {{item}} misslyckades: {{reason}}",
+      "reason": {
+        "dns": "servernamnet kunde inte slås upp",
+        "refused": "anslutningen nekades",
+        "timeout": "anslutningen löpte ut",
+        "tls": "en säker anslutning kunde inte upprättas",
+        "proxy": "proxyn kunde inte nås",
+        "unreachable": "servern kunde inte nås"
+      }
+    },
+    "openSettings": "Öppna inställningar",
+    "openLogs": "Öppna loggar",
+    "downloadTokenRequired": {
+      "title": "Hugging Face-token krävs",
+      "description": "Den här modellen kräver en åtkomsttoken för Hugging Face. Lägg till din token i Inställningar och försök igen."
+    },
+    "downloadLicenseRequired": {
+      "title": "Godkänn modellicensen på Hugging Face",
+      "description": "Du måste godkänna modellens licens på dess sida på Hugging Face innan du laddar ner."
+    },
+    "downloadRateLimited": {
+      "title": "Begränsad av Hugging Face",
+      "description": "Du har nått anropsgränsen. Om du lägger till en token kan gränsen höjas. Försök igen senare."
+    },
+    "modelValidationStarted": {
+      "title": "Validerar modell",
+      "description": "Laddade ner modellen \"{{modelId}}\". Verifierar integritet..."
+    },
+    "modelValidationFailed": {
+      "title": "Modellvalidering misslyckades",
+      "description": "Den nedladdade modellen \"{{modelId}}\" klarade inte integritetskontrollen och togs bort. Filen kan vara skadad eller manipulerad."
+    },
+    "downloadAndVerificationComplete": {
+      "title": "Nedladdning klar",
+      "description": "Modellen \"{{item}}\" laddades ner och verifierades"
+    },
+    "projectCreated": {
+      "title": "Projekt skapat",
+      "description": "Projektet \"{{projectName}}\" skapades"
+    },
+    "projectRenamed": {
+      "title": "Projektet bytte namn",
+      "description": "Projektet bytte namn från \"{{oldName}}\" till \"{{newName}}\""
+    },
+    "projectDeleted": {
+      "title": "Projekt borttaget",
+      "description": "Projektet \"{{projectName}}\" togs bort"
+    },
+    "projectAlreadyExists": {
+      "title": "Projektet finns redan",
+      "description": "Projektet \"{{projectName}}\" finns redan"
+    },
+    "projectDeleteFailed": {
+      "title": "Borttagning misslyckades",
+      "description": "Det gick inte att ta bort projektet. Försök igen."
+    },
+    "threadAssignedToProject": {
+      "title": "Tråd tilldelad",
+      "description": "Tråden lades till i \"{{projectName}}\""
+    },
+    "threadRemovedFromProject": {
+      "title": "Tråd borttagen",
+      "description": "Tråden togs bort från \"{{projectName}}\""
+    },
+    "threadProjectMoveFailed": {
+      "title": "Flytt misslyckades",
+      "description": "Den här konversationen kunde inte flyttas. Dess session är otillgänglig."
+    },
+    "fileUploaded": {
+      "title": "Fil bearbetad",
+      "description": "Filen har bearbetats och indexerats"
+    },
+    "uploadFailed": {
+      "title": "Bearbetning misslyckades",
+      "description": "Det gick inte att bearbeta filen",
+      "subjectThisFile": "Den här filen",
+      "pdfMalformedXref": "{{subject}} har en felaktig PDF-korsreferenstabell och kunde inte tolkas. Prova att öppna den i en PDF-läsare och spara om den (Arkiv → Skriv ut → Spara som PDF) och ladda sedan upp den igen.",
+      "pdfScanned": "{{subject}} verkar vara en skannad eller bildbaserad PDF. OCR stöds inte ännu – ladda upp en textbaserad PDF.",
+      "pdfEncrypted": "{{subject}} är lösenordsskyddad. Ta bort lösenordet och försök igen.",
+      "pdfUnsupportedFeature": "{{subject}} använder en PDF-funktion som Jan inte kan tolka ännu (t.ex. PostScript-funktioner för färg eller skuggning). Prova att spara om den (Arkiv → Skriv ut → Spara som PDF) för att platta till den och ladda sedan upp den igen.",
+      "pdfGeneric": "{{subject}} kunde inte tolkas som en PDF. Filen kan vara skadad eller använda en PDF-funktion som inte stöds.",
+      "fileTooLarge": "{{subject}} är för stor. {{message}}.",
+      "unsupportedType": "Filtypen \"{{type}}\" stöds inte.",
+      "ioError": "Kunde inte läsa {{subject}}: {{message}}",
+      "parseGeneric": "{{subject}} kunde inte tolkas: {{message}}",
+      "fallback": "Det gick inte att bearbeta {{subject}}."
+    },
+    "fileDeleted": {
+      "title": "Fil borttagen",
+      "description": "Filen har tagits bort från projektet"
+    },
+    "deleteFailed": {
+      "title": "Borttagning misslyckades",
+      "description": "Det gick inte att ta bort filen"
+    },
+    "fileAlreadyExists": {
+      "title": "Filen finns redan",
+      "description": "Filen är redan bifogad till det här projektet"
+    },
+    "unsupportedFileType": {
+      "title": "Filtypen stöds inte",
+      "description": "Filändelsen \".{{extension}}\" stöds inte som projektreferens."
+    },
+    "attachmentsDisabledInfo": {
+      "title": "Bilagor inaktiverade",
+      "description": "Bilagor är inaktiverade i Inställningar"
+    },
+    "deleteAllChats": {
+      "title": "Konversationer borttagna",
+      "description": "Konversationer utanför projekt togs bort. Projektkonversationer och uppgifter behölls."
+    }
+  },
+  "errors": {
+    "fileTooLarge": "Filen är för stor",
+    "fileTooLargeDescription": "{{fileName}} överskrider gränsen på {{maxFileSizeMB}} MB"
+  },
+  "files": {
+    "chunksCount": "{{count}} textblock",
+    "title": "Filer",
+    "empty": "Filer du bifogar och filer som agenten skapar visas här.",
+    "a11y": "Filer: {{count}}",
+    "attachments": "Bilagor",
+    "notImported": "inte i arbetsytan"
+  },
+  "llamacppBusyOnExit": {
+    "title": "llama.cpp är fortfarande upptagen",
+    "description": "En eller flera modeller hann inte laddas ur i tid. Tvingad avslutning stoppar llama.cpp och kan avbryta pågående svar.",
+    "forceQuit": "Tvinga avslut",
+    "forcing": "Tvingar avslut…",
+    "shuttingDown": "Stänger av…"
+  },
+  "duration": {
+    "seconds": "{{count}} s",
+    "minutes": "{{count}} min",
+    "hours": "{{count}} tim"
+  },
+  "collapse": "Fäll ihop",
+  "expand": "Fäll ut",
+  "todoPanelTitle": "Förlopp",
+  "todoPanelEmpty": "Ingen att göra-lista ännu.",
+  "backgroundTasks": "Bakgrundsuppgifter",
+  "subagentsRunning_one": "{{count}} underagent körs",
+  "subagentsRunning_other": "{{count}} underagenter körs",
+  "monitorsRunning_one": "{{count}} övervakare körs",
+  "monitorsRunning_other": "{{count}} övervakare körs",
+  "backgroundRunning_one": "{{count}} bakgrundsuppgift körs",
+  "backgroundRunning_other": "{{count}} bakgrundsuppgifter körs",
+  "monitors": "Övervakare",
+  "monitorPolling": "Bevakar",
+  "monitorMatched": "Matchad",
+  "monitorTimedOut": "Tidsgräns överskriden",
+  "monitorStopped": "Stoppad",
+  "monitorEnded": "Avslutad",
+  "coworkWatching_one": "Följer {{count}} övervakare…",
+  "coworkWatching_other": "Följer {{count}} övervakare…",
+  "coworkWaitingBackground": "Väntar på bakgrundsuppgifter…",
+  "noBackgroundTasks": "Inga bakgrundsuppgifter ännu.",
+  "running": "Körs",
+  "queued": "I kö",
+  "waiting": "Väntar",
+  "finished": "Slutförd",
+  "subagentPhase": "fas {{phase}}",
+  "subagentWaiting": "väntar",
+  "viewTranscript": "Visa transkription",
+  "taskWorking": "Arbetar…",
+  "taskNoOutput": "Underagenten gav ingen synlig utdata.",
+  "subagentToolUses_one": "{{count}} verktygsanrop",
+  "subagentToolUses_other": "{{count}} verktygsanrop",
+  "artifactGroupCode": "Kod",
+  "artifactGroupImage": "Bild",
+  "artifactGroupDocument": "Dokument",
+  "artifactGroupVideo": "Video",
+  "artifactGroupAudio": "Ljud",
+  "artifactOpenPreview": "Öppna förhandsgranskning",
+  "artifactOpenExternal": "Öppna",
+  "artifactMoreActions": "Fler åtgärder",
+  "artifactShowInFolder": "Visa i mapp",
+  "skillsUsedLabel": "Använda färdigheter",
+  "skillsUsed": "Använda färdigheter: {{skills}}",
+  "artifactsAll": "Alla",
+  "artifactsEmpty": "Inget skapat ännu. Filer som skapas i dina konversationer visas här.",
+  "artifactsNoMatch": "Inga artefakter matchar.",
+  "artifactsSearch": "Sök artefakter",
+  "artifactsShowMore": "Visa {{count}} till",
+  "workspace": {
+    "readsFrom": "Arbetar i",
+    "writable": "läs och skriv",
+    "footnote": "Agenten läser och redigerar den här mappen direkt. Granska ändringarna i diffpanelen.",
+    "chatFootnote": "Jan läser den här mappen fritt och frågar dig före varje redigering eller kommando som körs i den.",
+    "footnoteEmpty": "Bifoga en mapp för att låta agenten arbeta i ditt projekt. Den kan läsa och redigera filer i den.",
+    "attach": "Bifoga en mapp",
+    "change": "Byt mapp",
+    "detach": "Koppla bort mapp",
+    "open": "Öppna",
+    "reveal": "Visa i mapp",
+    "unavailable": "Arbetsytan är inte tillgänglig",
+    "missing": "Arbetsytans mapp {{folder}} är inte längre tillgänglig. Välj en annan mapp.",
+    "openFailed": "Det gick inte att öppna arbetsytan",
+    "revealFailed": "Det gick inte att visa arbetsytan",
+    "saveFailed": "Det gick inte att spara mappen för den här chatten",
+    "a11yWithFolder": "Projektmapp {{folder}}, bifogad med läs- och skrivrättigheter. Byt eller koppla bort den.",
+    "a11yNoFolder": "Ingen projektmapp bifogad. Bifoga en."
+  },
+  "coworkEmpty": {
+    "title": "Vad arbetar vi med?",
+    "subtitleSandbox": "Ge Jan en uppgift. Den läser och skriver filer, kör kommandon och arbetar sig igenom stegen på egen hand.",
+    "subtitleFolder": "Ge Jan en uppgift. Den arbetar direkt i {{folder}} och läser och redigerar filer på egen hand.",
+    "try": "Prova",
+    "sandbox": {
+      "first": "Skriv ett Python-skript som döper om filer efter datumet de togs",
+      "second": "Bygg en översiktssida från en CSV som jag klistrar in",
+      "third": "Skriv ett utkast till en README för ett projekt som jag beskriver för dig"
+    },
+    "folder": {
+      "first": "Förklara hur {{folder}} är uppbyggt",
+      "second": "Hitta alla TODO i {{folder}} och gruppera dem efter område",
+      "third": "Skriv tester för den del av {{folder}} som jag pekar ut"
+    }
+  },
+  "sandbox": {
+    "noTerminal": "Ingen terminal",
+    "a11y": "Körning av kommandon är avstängd. Detaljer.",
+    "title": "Körning av kommandon är avstängd",
+    "body": "Jan låter bara agenten köra skalkommandon när ditt system kan avgränsa dem. Ingen sandlåda är tillgänglig här, så agenten kan läsa, skriva och redigera filer i sin sandlåda – men inte köra något.",
+    "fixLinux": "Linux använder bubblewrap. Installera det och starta sedan om Jan.",
+    "fixMac": "macOS använder den inbyggda sandlådan på /usr/bin/sandbox-exec. Starta om Jan när den är tillgänglig.",
+    "fixWindows": "Windows använder AppContainer. Starta om Jan för att försöka igen.",
+    "recheck": "Kontrollera igen"
+  },
+  "planMode": {
+    "label": "Planera",
+    "tooltipOff": "Planera först – agenten läser och föreslår utan att skriva.",
+    "tooltipOn": "Planerar. Stäng av detta för att låta agenten skriva filer.",
+    "onAnnounce": "Planeringsläge på",
+    "placeholder": "Be om en plan. Agenten ändrar inga filer."
+  },
+  "budget": {
+    "stoppedSteps": "Stoppade vid {{max}} steg. Agenten är inte klar ännu.",
+    "keepGoing": "Fortsätt",
+    "stoppedTokens": "Stoppad – den här konversationen nådde sin tokenbudget.",
+    "compact": "Komprimera",
+    "newSession": "Ny session"
+  },
+  "run": {
+    "stopped": "Stoppad.",
+    "failed": "Körningen stoppade i förtid.",
+    "tryAgain": "Försök igen"
+  },
+  "modelNoTools": "{{model}} kan inte anropa verktyg och kan därför inte agera som agent. Välj en modell med stöd för verktygsanrop.",
+  "coworkExtensionProvider": "Cowork kan inte köras med en leverantör som lagts till av ett tillägg. Välj en annan modell eller använd den i en vanlig chatt.",
+  "askContinue": "Fortsätt",
+  "askNext": "Nästa fråga",
+  "askPageOf": "{{current}} av {{total}}",
+  "askPrev": "Föregående fråga",
+  "askSkipped": "Överhoppad",
+  "askRecommended": "Rekommenderas",
+  "askSelectedCount": "Valda: {{count}}",
+  "askSomethingElse": "Något annat",
+  "submit": "Skicka",
+  "coworkSync": {
+    "journalUnreadableTitle": "Vissa importerade Cowork-konversationer är dolda",
+    "journalUnreadableDescription": "Jan kan inte läsa sin borttagningslogg, så konversationer som importerats från en äldre version förblir dolda för att undvika risken att återställa konversationer du redan tagit bort, och borttagning av Cowork-konversationer är tillfälligt blockerad. Din data är orörd. Så återställer du: avsluta Jan helt först, eftersom Jan skriver om settings.json från minnet medan appen körs och annars skulle ångra din ändring. Åtgärda eller ta sedan bort posten 'cowork_deleted_ids' i settings.json. Om du tar bort den återställs alla importerade konversationer, inklusive sådana du tidigare tagit bort.",
+    "missingThreadTitle": "En Cowork-konversation kunde inte sparas",
+    "missingThreadDescription": "Dess lagrade tråd saknas, så ändringar sparas inte längre. Du kan fortfarande läsa, exportera eller ta bort den.",
+    "writeRefusedTitle": "En Cowork-konversation kan inte sparas",
+    "writeRefusedDescription": "Jan kan inte lagra den här konversationen under dess nuvarande ID, så ändringar sparas inte. Du kan fortfarande läsa, exportera eller ta bort den.",
+    "closeFailedTitle": "Jan kunde inte spara allt och förblev därför öppet",
+    "closeFailedDescription": "Dina senaste ändringar finns fortfarande i minnet. Stäng fönstret igen för att försöka spara på nytt.",
+    "closeForceDescription": "Sparandet fortsätter att misslyckas. Du kan stänga utan att spara, vilket innebär att ändringarna som inte kunde skrivas går förlorade.",
+    "closeAnyway": "Stäng utan att spara",
+    "quitFailedDescription": "Dina senaste ändringar finns fortfarande i minnet. Avsluta igen för att försöka spara på nytt.",
+    "quitAnyway": "Avsluta utan att spara"
+  },
+  "messageWrites": {
+    "failedTitle": "Vissa meddelanden kunde inte sparas",
+    "failedDescription": "Jan fortsätter försöka igen. Tills det lyckas finns de senaste meddelandena bara i det här fönstret.",
+    "retry": "Försök igen nu"
+  },
+  "threadRoute": {
+    "notReadyTitle": "Den här konversationen är inte redo ännu",
+    "notReadyDescription": "Jan kunde inte bekräfta om den här konversationen är en chatt eller en Cowork-uppgift. Försök igen, och starta om appen om problemet kvarstår.",
+    "retry": "Försök igen"
+  },
+  "agentSettings": "Agent",
+  "sidebar": {
+    "more": "Mer",
+    "toggle": "Växla sidopanel",
+    "navigation": "Navigering",
+    "navigationDescription": "Hoppa till chattar, projekt, artefakter, färdigheter och inställningar."
+  },
+  "composer": {
+    "addControls": "Lägg till bilagor och kontroller",
+    "assistant": "Assistent",
+    "allTools": "Alla verktyg",
+    "samplingParameters": "Samplingparametrar",
+    "openAssistantSettings": "Öppna assistentinställningar",
+    "samplingSaveFailed": "Det gick inte att spara samplingparametrarna. Försök igen.",
+    "context": "Kontext: {{tokens}}"
+  },
+  "modelPicker": {
+    "selectModel": "Välj en modell",
+    "none": "Ingen",
+    "triggerLabel": "Välj modell: {{name}}",
+    "dialogLabel": "Välj en modell",
+    "searchLabel": "Sök modeller eller leverantörer",
+    "searchPlaceholder": "Sök modeller eller leverantörer...",
+    "listLabel": "Modeller",
+    "noMatches": "Inga matchande modeller",
+    "noModels": "Inga modeller konfigurerade",
+    "optionsLabel": "Modellalternativ",
+    "reasoning": "Resonemang",
+    "reasoningMode": "Resonemangsläge",
+    "reasoningEffort": "Resonemangsnivå",
+    "thinkingBudget": "Tänkebudget",
+    "modelSettings": "Modellinställningar",
+    "manageModels": "Hantera modeller",
+    "effort": {
+      "default": "Standard",
+      "auto": "Auto",
+      "on": "På",
+      "off": "Av",
+      "low": "Låg",
+      "medium": "Medel",
+      "high": "Hög",
+      "xhigh": "Mycket hög",
+      "unlimited": "Obegränsad"
+    }
+  },
+  "homeMode": {
+    "addToProject": "Lägg till i ett projekt",
+    "newProject": "Nytt projekt",
+    "noProjects": "Inga projekt ännu",
+    "addFolderAction": "Lägg till mapp"
+  },
+  "conversationScope": {
+    "folderSelectModel": "Välj en modell med verktygsstöd innan du lägger till mappåtkomst.",
+    "folderUnsupported": "Den här modellen kan inte använda verktyg, så en mapp kan inte läggas till. Vanlig chatt fungerar fortfarande.",
+    "removeProject": "Ta bort projektval",
+    "temporary": "En tillfällig chatt behåller ingen mappåtkomst."
+  },
+  "skillDestination": "Spara nya färdigheter i",
+  "skillDestinationFolder": "Den här mappen",
+  "skillDestinationGlobal": "Globalt (alla konversationer)",
+  "overview": {
+    "title": "Konversationsöversikt",
+    "description": "Förlopp, filer och bakgrundsuppgifter för den här konversationen.",
+    "resize": "Ändra storlek på sidopanel",
+    "close": "Dölj konversationsöversikt",
+    "progress": "Förlopp",
+    "files": "Filer",
+    "backgroundTasks": "Bakgrundsuppgifter",
+    "monitorCount_one": "{{count}} övervakare",
+    "monitorCount_other": "{{count}} övervakare",
+    "noProgress": "Steg visas medan Jan arbetar.",
+    "noFiles": "Filer visas här."
+  },
+  "artifactsLibraryDescription": "Filer som skapats i dina konversationer, samlade på ett ställe.",
+  "artifactsLibraryCount_one": "{{count}} fil",
+  "artifactsLibraryCount_other": "{{count}} filer",
+  "artifactsLibraryFilter": "Filtrera efter filtyp",
+  "artifactsLibraryReset": "Rensa filter",
+  "coworkNotice": {
+    "not-imported": {
+      "title": "Den här uppgiften kunde inte importeras",
+      "body": "Jan kunde inte flytta över den här uppgiften från föregående version och avbröt försöket. Inget har gått förlorat: originalet finns kvar. Du kan försöka igen eller exportera uppgiften till en fil."
+    },
+    "id-collision": {
+      "title": "Den här uppgiften kunde inte importeras",
+      "body": "En annan konversation använder redan samma ID, så den här uppgiften visas skrivskyddad och den andra konversationen lämnas orörd. Exportera den för att behålla en kopia."
+    },
+    "missing-sidecar": {
+      "title": "Uppgiftens historik saknas",
+      "body": "Den sparade historiken för den här uppgiften kunde inte hittas, så den visas skrivskyddad. Dess filer på disken behålls som de är."
+    },
+    "unreadable-sidecar": {
+      "title": "Uppgiftens historik kan inte läsas",
+      "body": "Den sparade historiken för den här uppgiften är skadad eller från en nyare version av Jan, så den visas skrivskyddad och skrivs aldrig över."
+    },
+    "missing-thread": {
+      "title": "Den här uppgiften togs bort från lagringen",
+      "body": "Uppgiftens konversation finns inte längre på disken. Det som visas är kopian som fortfarande ligger i minnet – exportera den för att behålla den."
+    },
+    "reason": "Orsak: {{reason}}",
+    "retry": "Försök igen",
+    "retrying": "Försöker...",
+    "export": "Exportera",
+    "exported": "Uppgift exporterad",
+    "exportFailed": "Det gick inte att exportera uppgiften",
+    "imported": "Uppgift importerad",
+    "retryFailed": "Uppgiften kunde fortfarande inte importeras",
+    "revealFailed": "Det gick inte att öppna mappen",
+    "leftOut": {
+      "title": "Vissa filer kopierades inte",
+      "body_one": "{{count}} objekt från uppgiftens gamla mapp (en länk, eller en fil som Jan inte hade behörighet att läsa) kopierades inte. Ursprungsmappen är oförändrad.",
+      "body_other": "{{count}} objekt från uppgiftens gamla mapp (länkar, eller filer som Jan inte hade behörighet att läsa) kopierades inte. Ursprungsmappen är oförändrad.",
+      "show": "Visa ursprungsmapp"
+    }
+  },
+  "deleteThreadFailed": "Det gick inte att ta bort konversationen. Den kan komma tillbaka efter en omstart.",
+  "continueAsTask": {
+    "action": "Fortsätt som uppgift",
+    "title": "Fortsätta chatten som en uppgift?",
+    "description": "Jan behåller konversationen och fortsätter den som en Cowork-uppgift. En uppgift kan köra verktyg, skriva filer och köra kommandon i sin egen arbetsyta utan att fråga vid varje steg. Du kan inte byta tillbaka den till en chatt.",
+    "descriptionFolder": "Jan behåller konversationen och fortsätter den som en Cowork-uppgift. En uppgift kan redigera filer och köra kommandon i {{folder}} utan att fråga vid varje ändring. Du kan inte byta tillbaka den till en chatt.",
+    "confirm": "Fortsätt som uppgift"
+  },
+  "untitledThread": "Din konversation",
+  "runNotification": {
+    "finish": {
+      "title": "Jan slutförde uppgiften",
+      "body": "{{name}} är klar."
+    },
+    "error": {
+      "title": "Uppgift i Jan misslyckades",
+      "body": "{{name}} stoppade med ett fel."
+    },
+    "approval": {
+      "title": "Jan behöver ditt godkännande",
+      "body": "{{name}} väntar på att du godkänner ett verktygsanrop."
+    },
+    "cancel": {
+      "title": "Uppgift i Jan avbröts",
+      "body": "{{name}} avbröts."
+    }
+  }
+}
