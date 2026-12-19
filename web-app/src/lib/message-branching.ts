@@ -151,6 +151,21 @@ export const withActiveChild = (
   metadata: { ...(m.metadata ?? {}), activeChildId: childId },
 })
 
+/** Link both sides of a new user turn, leaving legacy threads linear. */
+export const planUserTurn = (
+  messages: ThreadMessage[],
+  userMessage: ThreadMessage,
+  activeRootId?: string
+) => {
+  if (!hasBranching(messages)) return { userMessage, assistantParentId: null }
+
+  const path = computeActivePath(messages, activeRootId)
+  return {
+    userMessage: withParentId(userMessage, path[path.length - 1]?.id ?? null),
+    assistantParentId: userMessage.id,
+  }
+}
+
 /**
  * Assign `parentId` along a linear path so the tree is well-formed before the
  * first fork. Returns only the messages that need a write (empty if already
