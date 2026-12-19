@@ -530,6 +530,7 @@ vi.mock('@/hooks/useWebSearchConfig', async (importOriginal) => ({
 // Import component AFTER mocks
 // -----------------------------------------------------------------------------
 import { Route } from '../$threadId'
+import { backfillParentIds, withActiveChild } from '@/lib/message-branching'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useToolCallRuntime } from '@/hooks/useToolCallRuntime'
 import { useMessageErrors } from '@/stores/message-errors'
@@ -904,6 +905,42 @@ describe('ThreadDetail route', () => {
     expect(h.messagesState.deleteMessage).not.toHaveBeenCalled()
     expect(h.messagesState.updateMessage).toHaveBeenCalled()
     expect(h.mockRegenerate).toHaveBeenCalledWith({ messageId: 'a1' })
+  })
+
+  it('links queued text and its reply to the branch active at dequeue', () => {
+    const [user, first] = backfillParentIds(h.messagesState.getMessages())
+    h.messagesState.getMessages.mockReturnValue([user, first])
+    h.chatState.status = 'streaming'
+    const { rerender } = renderComponent()
+    h.messageQueueState.dequeue.mockReturnValueOnce({ text: 'follow-up' })
+
+    // Regenerate finishes before the queue drains.
+    h.messagesState.getMessages.mockReturnValue([
+      withActiveChild(user, 'a2'),
+      first,
+      { ...first, id: 'a2' },
+    ])
+    h.chatState.status = 'ready'
+    const Component = Route.component as React.ComponentType
+    rerender(<Component />)
+
+    // The store mock still ends at a2, so onFinish must use the pending parent.
+    act(() => {
+      const parts = [{ type: 'text', text: 'reply' }]
+      ;(h as any).capturedOnFinish({
+        message: { id: 'b', role: 'assistant', parts },
+        isAbort: false,
+      })
+    })
+    const [[queued], [reply]] = h.messagesState.addMessage.mock.calls
+    expect(queued.metadata.parentId).toBe('a2')
+    expect(reply.metadata.parentId).toBe(queued.id)
+    expect(h.attachmentsState.getAttachments).not.toHaveBeenCalled()
+    expect(h.mockSendMessage).toHaveBeenCalledWith({
+      id: queued.id,
+      parts: [{ type: 'text', text: 'follow-up' }],
+      metadata: queued.metadata,
+    })
   })
 
   it('edit on a user message forks a new version and regenerates', () => {

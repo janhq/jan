@@ -10,7 +10,9 @@ import {
   backfillParentIds,
   makeSibling,
   withActiveChild,
+  withParentId,
   repairDetachedAssistants,
+  planUserTurn,
   planContinuation,
   activePathTokens,
 } from '../message-branching'
@@ -122,6 +124,35 @@ describe('message-branching', () => {
     const m = [a1, a2]
     expect(ids(computeActivePath(m))).toEqual(['a2'])
     expect(ids(computeActivePath(m, 'a1'))).toEqual(['a1'])
+  })
+
+  describe('planUserTurn', () => {
+    it('preserves a linear thread across a queued follow-up and reload', () => {
+      const messages = [msg('u', 'user', 'hi'), msg('a1', 'assistant', 'first')]
+      const turn = planUserTurn(messages, msg('q', 'user', 'follow-up'))
+      expect(turn.assistantParentId).toBeNull()
+      const saved = [...messages, turn.userMessage, msg('b', 'assistant', 'ok')]
+      const reloaded = JSON.parse(JSON.stringify(saved))
+      expect(hasBranching(reloaded)).toBe(false)
+      expect(ids(computeActivePath(reloaded))).toEqual(['u', 'a1', 'q', 'b'])
+    })
+
+    it('keeps the queued turn under the regenerated reply after reload', () => {
+      const messages = [
+        msg('u', 'user', 'hi', { parentId: null, activeChildId: 'a2' }),
+        msg('a1', 'assistant', 'first', { parentId: 'u' }),
+        msg('a2', 'assistant', 'retry', { parentId: 'u' }),
+        msg('other', 'user', 'inactive root', { parentId: null }),
+      ]
+      const turn = planUserTurn(messages, msg('q', 'user', 'follow-up'), 'u')
+      const saved = [
+        ...messages,
+        turn.userMessage,
+        withParentId(msg('b', 'assistant', 'reply'), turn.assistantParentId),
+      ]
+      const path = computeActivePath(JSON.parse(JSON.stringify(saved)), 'u')
+      expect(ids(path)).toEqual(['u', 'a2', 'q', 'b'])
+    })
   })
 
   describe('repairDetachedAssistants', () => {
