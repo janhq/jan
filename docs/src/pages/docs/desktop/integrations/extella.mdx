@@ -1,0 +1,79 @@
+---
+title: Extella
+description: Give a local model in Jan checked programs it can find and run through the Extella MCP server
+keywords: [Jan, Extella, MCP, Model Context Protocol, experts, local models, tools, integrations]
+---
+
+import { Steps, Callout } from 'nextra/components'
+
+# Extella
+
+[Extella](https://extella.ai) is an extensible software environment that connects AI models, software tools and devices into working systems. With Extella a small model gets frontier accuracy on exact tasks: a program that works is checked, saved once, then run again by name with new parameters, instead of the model writing the same logic each time.
+
+Extella exposes these programs (experts) through a remote MCP server at `https://api.extella.ai/mcp/`. Jan connects to it over HTTP, so a model running in Jan can search the saved programs, run one, and answer with its result.
+
+## Prerequisites
+
+- Jan 0.8.8 or later
+- An Extella account and a token tied to an agent: Extella app, **Library > System > Tokens**. The model sees only the programs saved under that agent.
+- The agent id of that token (shown next to the token in the Extella app)
+- If your programs read files on your computer, keep Extella Desktop running
+- A model with tool calling. We tested `qwen3.5-9b` served by LM Studio as a custom OpenAI-compatible provider in Jan.
+
+## Add the server
+
+<Steps>
+
+### Open Settings
+
+Go to **Settings** → **MCP Servers** and click **+ Add MCP Server**.
+
+### Configure
+
+- **Name**: `extella`
+- **Transport**: `HTTP`
+- **URL**: `https://api.extella.ai/mcp/`
+- **Headers**:
+  - `X-Auth-Token`: your Extella token
+  - `X-Agent-Id`: the agent id of that token
+  - `X-Profile-Id`: `default`
+
+### Enable
+
+Toggle the server on.
+
+</Steps>
+
+## Settings that matter
+
+- **Tool call timeout**: set it to `120`. A program run can take longer than the default 30 seconds; with 30 the call is cut off while the program is still working.
+- **Smart MCP tool routing**: turn it off when Extella is your only server, so the model always sees the Extella tools.
+- **Pick four tools**: in the chat box open the tools menu, choose **extella**, switch **All Tools** off, then switch on only these:
+
+| Tool | What it does |
+|---|---|
+| `search_experts` | Finds saved Extella programs for a task |
+| `get_expert` | Reads a program's description, parameters and code |
+| `run_expert` | Runs a program with parameters and returns its result |
+| `check_task` | Gets the result of a long run |
+
+The Extella server has more tools (rules, concepts, agents, profiles). Small models choose better from a short list.
+
+<Callout type="info">
+If Jan's built-in shell or web search is on, a small model may try them first for a task like "reconcile the files in this folder". Turn them off in the chat box when you want the model to use Extella.
+</Callout>
+
+## Try it
+
+Ask, with no mention of Extella:
+
+```
+Reconcile the fund in /path/to/fund
+```
+
+The model calls `search_experts`, picks the matching program, calls `run_expert` with the folder path, waits on `check_task` if the run is deferred, and answers with the program's result.
+
+## Resources
+
+- [Extella](https://extella.ai)
+- [Jan example in the Extella MCP repository](https://github.com/extella-ai/extella-mcp/tree/main/examples/jan)
