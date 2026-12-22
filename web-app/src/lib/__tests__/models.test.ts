@@ -47,6 +47,7 @@ describe('defaultModel', () => {
   it('returns first model for known providers', () => {
     expect(defaultModel('anthropic')).toBe('claude-sonnet-4-5')
     expect(defaultModel('mistral')).toBe('mistral-large-2411')
+    expect(defaultModel('uncensoredlabs')).toBe('deepseek-v4.1-flash-1214')
   })
 
   it('handles empty string provider', () => {
@@ -380,5 +381,28 @@ describe('getModelCapabilities', () => {
     expect(capabilities).toContain(ModelCapabilities.COMPLETION)
     expect(capabilities).toContain(ModelCapabilities.TOOLS)
     expect(capabilities).not.toContain(ModelCapabilities.VISION)
+  })
+
+  it('returns tools and vision capabilities for uncensoredlabs multimodal models', () => {
+    const capabilities = getModelCapabilities(
+      'uncensoredlabs',
+      'deepseek-v4.1-flash-1214-abliterated'
+    )
+    expect(capabilities).toEqual([
+      ModelCapabilities.COMPLETION,
+      ModelCapabilities.TOOLS,
+      ModelCapabilities.VISION,
+    ])
+  })
+
+  it('excludes vision for uncensoredlabs text-only models', () => {
+    const capabilities = getModelCapabilities(
+      'uncensoredlabs',
+      'glm-5.3-abliterated'
+    )
+    expect(capabilities).toEqual([
+      ModelCapabilities.COMPLETION,
+      ModelCapabilities.TOOLS,
+    ])
   })
 })
