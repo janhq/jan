@@ -102,6 +102,23 @@ export function estimateConversationTokens(
   )
 }
 
+const TOOL_RESPONSE_ONLY = /^<tool_response>[\s\S]*<\/tool_response>$/
+
+/**
+ * A "genuine" user query is a user-role message with non-empty text that isn't
+ * entirely a <tool_response> wrapper. Qwen3.5+ chat templates raise
+ * "No user query found in messages" when none survives, so the trimmer keeps
+ * the newest one and the transport refuses to send a window without any.
+ */
+export function isGenuineUserQuery(message: UIMessage): boolean {
+  if (message.role !== 'user') return false
+  const text = (message.parts ?? [])
+    .map((p) => (p.type === 'text' ? (p.text ?? '') : ''))
+    .join('')
+    .trim()
+  return text.length > 0 && !TOOL_RESPONSE_ONLY.test(text)
+}
+
 export interface ContextManagerConfig {
   maxContextTokens: number
   maxOutputTokens: number
@@ -121,7 +138,8 @@ export interface TrimResult {
  * 1. Always keep the system prompt (counted separately) and the most recent message
  * 2. Walk backwards from the newest message, accumulating tokens
  * 3. Drop the oldest messages that don't fit
- * 4. Never drop the first user message if it would leave no context
+ * 4. Never drop the newest user query: keep it with the newest messages after
+ *    it that still fit, so the window always holds the question being answered
  */
 export function trimMessages(
   messages: UIMessage[],
@@ -134,10 +152,9 @@ export function trimMessages(
     return { messages, trimmedCount: 0 }
   }
 
+  // A budget at or below zero still goes through the walk below: it keeps only
+  // the newest message, and the query step after it adds the question back.
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
-  if (inputBudget <= 0) {
-    return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
-  }
 
   // Estimate tokens for each message
   const estimates = messages.map((msg) => ({
@@ -161,6 +178,33 @@ export function trimMessages(
   // Ensure we always have at least the last message
   if (kept.length === 0 && messages.length > 0) {
     kept.push(messages[messages.length - 1])
+  }
+
+  // A window without a user query cannot be sent (see `hasGenuineUserQuery`),
+  // and the walk above stops short of it whenever one turn's own tool results
+  // outgrow the budget. Keep the newest query, then the newest messages after
+  // it that still fit beside it.
+  if (!kept.some(isGenuineUserQuery)) {
+    let queryIndex = -1
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (isGenuineUserQuery(messages[i])) {
+        queryIndex = i
+        break
+      }
+    }
+    if (queryIndex !== -1) {
+      const tail: UIMessage[] = []
+      let tailTokens = estimates[queryIndex].tokens
+      for (let i = estimates.length - 1; i > queryIndex; i--) {
+        const { message, tokens } = estimates[i]
+        if (tailTokens + tokens > inputBudget && tail.length > 0) {
+          break
+        }
+        tailTokens += tokens
+        tail.unshift(message)
+      }
+      kept.splice(0, kept.length, messages[queryIndex], ...tail)
+    }
   }
 
   return {
@@ -192,7 +236,7 @@ export async function compactMessages(
 
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
   if (inputBudget <= 0) {
-    return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
+    return trimMessages(messages, config, systemPromptTokens)
   }
 
   // First figure out which messages would be kept/dropped
@@ -202,7 +246,10 @@ export async function compactMessages(
     return trimResult
   }
 
-  const droppedMessages = messages.slice(0, trimResult.trimmedCount)
+  // Not always a prefix: the trimmer keeps the newest user query even when
+  // messages after it are dropped, and those must be summarized too.
+  const keptMessages = new Set(trimResult.messages)
+  const droppedMessages = messages.filter((m) => !keptMessages.has(m))
 
   // Build conversation text from dropped messages
   const conversationText = droppedMessages

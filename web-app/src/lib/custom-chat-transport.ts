@@ -61,6 +61,7 @@ import {
   trimMessages,
   compactMessages,
   estimateTokens,
+  isGenuineUserQuery,
   type ContextManagerConfig,
 } from './context-manager'
 import { mcpOrchestrator } from '@/lib/mcp-orchestrator'
@@ -771,24 +772,14 @@ export function isLocalChatServer(
   }
 }
 
-const TOOL_RESPONSE_ONLY = /^<tool_response>[\s\S]*<\/tool_response>$/
-
 /**
- * A "genuine" user query is a user-role message with non-empty text that isn't
- * entirely a <tool_response> wrapper. Qwen3.5+ chat templates raise
- * "No user query found in messages" when none survives — e.g. the user deletes
- * the only real user turn (leaving orphaned assistant/tool turns) or token
- * eviction drops it. Guard the send so we fail with a clear message instead.
+ * Whether any message is a genuine user query (see `isGenuineUserQuery`).
+ * Qwen3.5+ chat templates raise "No user query found in messages" when none
+ * survives — e.g. the user deletes the only real user turn (leaving orphaned
+ * assistant/tool turns). Guard the send so we fail with a clear message instead.
  */
 export function hasGenuineUserQuery(messages: UIMessage[]): boolean {
-  return messages.some((m) => {
-    if (m.role !== 'user') return false
-    const text = (m.parts ?? [])
-      .map((p) => (p.type === 'text' ? (p.text ?? '') : ''))
-      .join('')
-      .trim()
-    return text.length > 0 && !TOOL_RESPONSE_ONLY.test(text)
-  })
+  return messages.some(isGenuineUserQuery)
 }
 
 type ToolInputSchema = Record<string, unknown>
