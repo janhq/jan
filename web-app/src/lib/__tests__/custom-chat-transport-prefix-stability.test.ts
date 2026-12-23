@@ -380,6 +380,82 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
       expect(providersService.fetchModelContextWindows).toHaveBeenCalledTimes(1)
     })
 
+    it('learns the window from an overflow and retries within it', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 200_000,
+      })
+      h.assistantParameters = { max_context_tokens: 200_000 }
+      const overflow =
+        "This model's maximum context length is 4096 tokens. Please reduce the length of the messages."
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+
+      expect(transport.learnFromContextOverflow(overflow)).toBe(true)
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[1].messages as unknown[]).toHaveLength(1)
+
+      // Already within that window: the same overflow again is not retried.
+      expect(transport.learnFromContextOverflow(overflow)).toBe(false)
+    })
+
+    it('learns how far the estimate undercounts from an overflow', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = { max_context_tokens: 12_000 }
+      // Three ~2.7K-token messages the server counted as twice that.
+      const overflow =
+        "This model's maximum context length is 12000 tokens. However, your request has 16600 input tokens."
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+
+      expect(transport.learnFromContextOverflow(overflow)).toBe(true)
+      await drain(await send(transport, longHistory))
+      expect(
+        (streamTextCalls[1].messages as unknown[]).length
+      ).toBeLessThan(3)
+    })
+
+    it('does not retry an overflow of a chat that leaves context alone', async () => {
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(
+        transport.learnFromContextOverflow(
+          "This model's maximum context length is 4096 tokens."
+        )
+      ).toBe(false)
+    })
+
+    it('budgets by the usage the provider reported for the last turn', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = { max_context_tokens: 12_000 }
+      const billedTwice = [
+        longHistory[0],
+        {
+          ...longHistory[1],
+          metadata: { usage: { totalTokens: 11_000 } },
+        } as UIMessage,
+        longHistory[2],
+      ]
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, billedTwice))
+
+      // By estimate all three fit; billed at twice that, they do not.
+      expect(
+        (streamTextCalls[0].messages as unknown[]).length
+      ).toBeLessThan(3)
+      expect(JSON.stringify(streamTextCalls[0].messages)).toContain(
+        'latest-user'
+      )
+    })
+
     it('does not look the window up when the assistant leaves context alone', async () => {
       providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
 

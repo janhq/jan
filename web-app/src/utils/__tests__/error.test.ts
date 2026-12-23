@@ -4,6 +4,7 @@ import {
   isContextOverflowMessage,
   isLocalContextOverflowMessage,
   parseContextOverflow,
+  parseProviderContextOverflow,
 } from '../error'
 
 describe('error utilities', () => {
@@ -106,6 +107,43 @@ describe('error utilities', () => {
         )
       ).toBeNull()
       expect(parseContextOverflow('cuda error: out of memory')).toBeNull()
+    })
+  })
+
+  describe('parseProviderContextOverflow', () => {
+    it("reads vLLM's window and input tokens", () => {
+      expect(
+        parseProviderContextOverflow(
+          "This model's maximum context length is 131072 tokens. However, your request has 140123 input tokens. Please reduce the length of the input messages."
+        )
+      ).toEqual({ contextTokens: 131072, promptTokens: 140123 })
+    })
+
+    it('reads the OpenAI wording with the messages count', () => {
+      expect(
+        parseProviderContextOverflow(
+          "This model's maximum context length is 128000 tokens. However, you requested 140000 tokens (130000 in the messages, 10000 in the completion)."
+        )
+      ).toEqual({ contextTokens: 128000, promptTokens: 130000 })
+    })
+
+    it('reads the window alone when no prompt size is given', () => {
+      expect(
+        parseProviderContextOverflow(
+          "This model's maximum context length is 32768 tokens."
+        )
+      ).toEqual({ contextTokens: 32768 })
+    })
+
+    it('ignores other overflow wordings', () => {
+      expect(
+        parseProviderContextOverflow(
+          'request (12450 tokens) exceeds the available context size (11008 tokens)'
+        )
+      ).toBeNull()
+      expect(
+        parseProviderContextOverflow('prompt is too long: 210000 tokens > 200000 maximum')
+      ).toBeNull()
     })
   })
 })

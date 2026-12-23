@@ -43,6 +43,52 @@ export function deriveToolOutputCap(
 }
 
 /**
+ * A later result of a step is never handed less than this share of the
+ * per-result cap, so a step whose first results spent its allowance still
+ * shows the model what its remaining calls returned.
+ */
+const TOOL_STEP_MIN_SHARE_DIVISOR = 8
+
+/** Characters of text a tool result puts into the conversation. */
+export function toolOutputChars(output: unknown): number {
+  if (typeof output === 'string') return output.length
+  if (!Array.isArray(output)) return 0
+  let chars = 0
+  for (const item of output) {
+    const text = (item as { type?: unknown; text?: unknown } | null)
+    if (text?.type === 'text' && typeof text.text === 'string') {
+      chars += text.text.length
+    }
+  }
+  return chars
+}
+
+/**
+ * Character budget for the results of one step's tool calls.
+ *
+ * `deriveToolOutputCap` bounds each result, but a step that fans out to
+ * several calls (three pages fetched at once) adds them all to the history
+ * together, so the step shares the same allowance: each call is offered what
+ * the step has left, and never less than a small share of the cap.
+ */
+export function createToolStepBudget(contextWindowTokens: number | undefined) {
+  const cap = deriveToolOutputCap(contextWindowTokens)
+  let left = cap ?? 0
+  return {
+    /** The character cap for the next call, or `undefined` when the window
+     * is unknown and the user's configured cap alone applies. */
+    next(): number | undefined {
+      if (cap === undefined) return undefined
+      return Math.max(Math.floor(cap / TOOL_STEP_MIN_SHARE_DIVISOR), left)
+    },
+    /** Charge a finished call's result to the step. */
+    spend(output: unknown): void {
+      left = Math.max(0, left - toolOutputChars(output))
+    },
+  }
+}
+
+/**
  * What one tool-result image costs the model. Vision encoders turn an image
  * into a roughly fixed number of tokens, not one per base64 character, so
  * counting the characters would put a 1 MB screenshot at hundreds of thousands
@@ -90,6 +136,44 @@ export function estimateMessageTokens(message: UIMessage): number {
   const text = messageToText(message)
   // Add a small overhead per message for role/formatting tokens
   return estimateTokens(text) + 4
+}
+
+/**
+ * Most the estimate is scaled up by. The characters-per-token heuristic runs
+ * low on code, JSON and non-English text; past this the mismatch is more
+ * likely a usage report that does not describe the prompt (a provider summing
+ * the steps of a turn) than a tokenizer that dense.
+ */
+const MAX_TOKEN_CALIBRATION = 3
+
+/**
+ * How far the estimate undercounts this conversation, from the usage the
+ * provider reported for the newest completed turn: its prompt and reply
+ * against the estimate for the same messages. A turn is completed when a user
+ * message follows it, so the reply's tool results are all in the prompt that
+ * was billed. Never below 1, so a summary sent in place of older messages
+ * (which bills less than they estimate) cannot loosen the budget, and 1 when
+ * no turn reported usage.
+ */
+export function estimateCalibration(
+  messages: readonly UIMessage[],
+  overheadTokens: number = 0
+): number {
+  for (let i = messages.length - 2; i >= 0; i--) {
+    if (messages[i].role !== 'assistant' || messages[i + 1].role !== 'user') {
+      continue
+    }
+    const usage = (
+      messages[i].metadata as { usage?: { totalTokens?: unknown } } | undefined
+    )?.usage
+    const billed = usage?.totalTokens
+    if (typeof billed !== 'number' || billed <= 0) continue
+    const estimated =
+      estimateConversationTokens(messages.slice(0, i + 1)) + overheadTokens
+    if (estimated <= 0) return 1
+    return Math.min(MAX_TOKEN_CALIBRATION, Math.max(1, billed / estimated))
+  }
+  return 1
 }
 
 /** Tokens a whole conversation already occupies in the context window. */
@@ -152,14 +236,61 @@ export interface TrimResult {
   compactedSummary?: string
 }
 
+const isToolPart = (part: UIMessage['parts'][number]): boolean =>
+  part.type === 'dynamic-tool' || part.type.startsWith('tool-')
+
+/**
+ * Replaces a tool result cleared to fit the window. The call itself (its name
+ * and input) stays, so the model can see the work was done and does not run
+ * the same call again just to find out.
+ */
+export function clearedToolOutputNote(tokens: number): string {
+  return `[Tool result cleared to save context (about ${tokens} tokens). The call ran; repeat it only if its result is needed again.]`
+}
+
+/**
+ * Clear tool results, oldest first, until the messages fit `inputBudget` or
+ * none is left to clear. The newest message keeps its results: they are what
+ * the model is about to read. Returns the messages unchanged when they fit;
+ * a cleared message is a new object with the same id.
+ */
+function clearStaleToolOutputs(
+  messages: UIMessage[],
+  inputBudget: number
+): UIMessage[] {
+  let total = estimateConversationTokens(messages)
+  if (total <= inputBudget) return messages
+  const out = [...messages]
+  for (let i = 0; i < out.length - 1 && total > inputBudget; i++) {
+    const message = out[i]
+    if (!message.parts?.some(isToolPart)) continue
+    const before = estimateMessageTokens(message)
+    const parts = message.parts.map((part) => {
+      const tool = part as { state?: unknown; output?: unknown }
+      if (!isToolPart(part) || tool.state !== 'output-available') return part
+      if (typeof tool.output === 'string' && tool.output.startsWith('[Tool result cleared')) {
+        return part
+      }
+      const tokens = estimateTokens(JSON.stringify(tool.output ?? ''))
+      return { ...part, output: clearedToolOutputNote(tokens) } as typeof part
+    })
+    const cleared = { ...message, parts }
+    total += estimateMessageTokens(cleared) - before
+    out[i] = cleared
+  }
+  return out
+}
+
 /**
  * Trim messages to fit within the context budget.
  *
  * Strategy:
  * 1. Always keep the system prompt (counted separately) and the most recent message
- * 2. Walk backwards from the newest message, accumulating tokens
- * 3. Drop the oldest messages that don't fit
- * 4. Never drop the newest user query: keep it with the newest messages after
+ * 2. Clear older tool results first, leaving a note in their place: they are
+ *    the bulk of an agentic history, and the calls stay readable
+ * 3. Walk backwards from the newest message, accumulating tokens
+ * 4. Drop the oldest messages that don't fit
+ * 5. Never drop the newest user query: keep it with the newest messages after
  *    it that still fit, so the window always holds the question being answered
  */
 export function trimMessages(
@@ -176,6 +307,9 @@ export function trimMessages(
   // A budget at or below zero still goes through the walk below: it keeps only
   // the newest message, and the query step after it adds the question back.
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
+
+  const original = messages
+  messages = clearStaleToolOutputs(messages, inputBudget)
 
   // Estimate tokens for each message
   const estimates = messages.map((msg) => ({
@@ -230,7 +364,7 @@ export function trimMessages(
 
   return {
     messages: kept,
-    trimmedCount: messages.length - kept.length,
+    trimmedCount: original.length - kept.length,
   }
 }
 
@@ -269,8 +403,9 @@ export async function compactMessages(
 
   // Not always a prefix: the trimmer keeps the newest user query even when
   // messages after it are dropped, and those must be summarized too.
-  const keptMessages = new Set(trimResult.messages)
-  const droppedMessages = messages.filter((m) => !keptMessages.has(m))
+  // Matched by id: a kept message whose tool results were cleared is a copy.
+  const keptIds = new Set(trimResult.messages.map((m) => m.id))
+  const droppedMessages = messages.filter((m) => !keptIds.has(m.id))
 
   // Build conversation text from dropped messages
   const conversationText = droppedMessages

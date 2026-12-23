@@ -63,14 +63,19 @@ import {
   compactMessages,
   estimateTokens,
   estimateToolSchemaTokens,
+  estimateCalibration,
+  estimateConversationTokens,
   isGenuineUserQuery,
   type ContextManagerConfig,
 } from './context-manager'
 import {
   budgetContextWindow,
   compactionTriggerTokens,
+  learnContextWindow,
+  learnedContextWindow,
   reportedContextWindow,
 } from './model-window'
+import { parseProviderContextOverflow } from '@/utils/error'
 import { providerHasContextSetting } from './chatFinish'
 import { mcpOrchestrator } from '@/lib/mcp-orchestrator'
 import { isRouterModelSelectable } from '@/lib/mcp-router-model-filter'
@@ -906,6 +911,9 @@ function prependContinuationToUIStream(
   })
 }
 
+/** Most an overflow scales the estimate by (see `estimateCalibration`). */
+const MAX_OVERFLOW_CALIBRATION = 3
+
 export class CustomChatTransport implements ChatTransport<UIMessage> {
   public model: LanguageModel | null = null
   private routerModel: LanguageModel | null = null
@@ -1017,6 +1025,80 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   // (model-only / "None") uses no assistant params — matching the switcher.
   // Only off-thread (no threadId / thread not yet in store) do we fall back to
   // the global current assistant.
+  /**
+   * The budget the last request was trimmed to, kept so an overflow can be
+   * told apart from one the next request would repeat (see
+   * `learnFromContextOverflow`), and so the tool loop can size results to it.
+   */
+  private lastContextBudget:
+    | {
+        provider: ModelProvider
+        modelId: string
+        budgetTokens: number
+        promptEstimate: number
+        calibration: number
+      }
+    | undefined
+  /** How far an overflow showed the estimate undercounting this thread. */
+  private overflowCalibration = 1
+
+  /** The context window the last request was budgeted against, if any. */
+  getContextBudgetTokens(): number | undefined {
+    return this.lastContextBudget?.budgetTokens
+  }
+
+  /**
+   * Learn from a provider rejecting the last request as too long: the window
+   * it reports, and how far the estimate undercounted the prompt. True when
+   * either makes the next request smaller, so retrying it can succeed; a
+   * request whose budget was already within what the server said is not
+   * retried, which bounds the retries to what was learned.
+   */
+  learnFromContextOverflow(message: string): boolean {
+    const sent = this.lastContextBudget
+    const overflow = parseProviderContextOverflow(message)
+    if (!sent || !overflow) return false
+    this.lastContextBudget = undefined
+    let smaller = false
+    if (overflow.contextTokens < sent.budgetTokens) {
+      learnContextWindow(sent.provider, sent.modelId, overflow.contextTokens)
+      smaller = true
+    }
+    if (overflow.promptTokens && sent.promptEstimate > 0) {
+      // Capped like the usage calibration, and compared after the cap, so a
+      // prompt the cap cannot shrink further is not retried again.
+      const calibration = Math.min(
+        MAX_OVERFLOW_CALIBRATION,
+        overflow.promptTokens / sent.promptEstimate
+      )
+      if (calibration > sent.calibration * 1.05) {
+        this.overflowCalibration = calibration
+        smaller = true
+      }
+    }
+    return smaller
+  }
+
+  /**
+   * How this transport's thread manages its context: the assistant's Max
+   * Context Tokens, Auto Compact and Compaction Reserve Tokens.
+   */
+  protected contextPolicy(inferenceParams: Record<string, unknown>): {
+    configuredContextTokens: number
+    autoCompact: boolean
+    reserveTokens: number
+  } {
+    const toTokens = (raw: unknown) =>
+      typeof raw === 'number' ? raw : Number(raw) || 0
+    return {
+      configuredContextTokens: toTokens(inferenceParams.max_context_tokens),
+      autoCompact:
+        inferenceParams.auto_compact === true ||
+        inferenceParams.auto_compact === 'true',
+      reserveTokens: toTokens(inferenceParams.compaction_reserve_tokens),
+    }
+  }
+
   private getActiveInferenceParams(): Record<string, unknown> {
     const thread = this.threadId
       ? useThreads.getState().threads[this.threadId]
@@ -1609,10 +1691,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       return isNaN(n) ? undefined : n
     })()
 
-    const configuredContextTokens = (() => {
-      const raw = inferenceParams.max_context_tokens
-      return typeof raw === 'number' ? raw : (Number(raw) || 0)
-    })()
+    const {
+      configuredContextTokens,
+      autoCompact,
+      reserveTokens: compactionReserveTokens,
+    } = this.contextPolicy(inferenceParams)
     const contextShiftEnabled =
       providerId === 'llamacpp' &&
       provider.settings?.some(
@@ -1630,21 +1713,27 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         // The router has not loaded the model yet. Preserve the configured limit.
       }
     }
-    const autoCompact =
-      inferenceParams.auto_compact === true ||
-      inferenceParams.auto_compact === 'true'
     // A remote server fixes its window server-side: take it from the model's
-    // own setting, else from what the provider's listing reports. Looked up
-    // only when the assistant manages its context, so a chat that does not
-    // keeps sending its whole history as before.
+    // own setting, else from what the provider's listing reports, capped by
+    // what an overflow taught. Looked up only when the assistant manages its
+    // context, so a chat that does not keeps sending its whole history as
+    // before.
     const providersService = this.serviceHub?.providers?.()
+    const managesContext = configuredContextTokens > 0 || autoCompact
+    const isRemote = !providerHasContextSetting(providerId)
     const modelWindowTokens =
-      !providerHasContextSetting(providerId) &&
-      (configuredContextTokens > 0 || autoCompact)
-        ? (selectedModel?.context_window ??
-          (providersService
-            ? await reportedContextWindow(providersService, provider, modelId)
-            : undefined))
+      isRemote && managesContext
+        ? budgetContextWindow(
+            selectedModel?.context_window ??
+              (providersService
+                ? ((await reportedContextWindow(
+                    providersService,
+                    provider,
+                    modelId
+                  )) ?? 0)
+                : 0),
+            learnedContextWindow(provider, modelId)
+          ) || undefined
         : undefined
     const maxContextTokens = budgetContextWindow(
       effectiveContextWindow(
@@ -1654,10 +1743,6 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       ),
       modelWindowTokens
     )
-    const compactionReserveTokens = (() => {
-      const raw = inferenceParams.compaction_reserve_tokens
-      return typeof raw === 'number' ? raw : Number(raw) || 0
-    })()
 
     // Include tools only if we have tools loaded AND model supports them
     const hasTools = Object.keys(this.tools).length > 0
@@ -1665,26 +1750,38 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const shouldEnableTools = hasTools && modelSupportsTools
 
     let effectiveMessages = messagesToConvert
+    this.lastContextBudget = undefined
     if (maxContextTokens > 0) {
-      const contextConfig: ContextManagerConfig = {
-        maxContextTokens,
-        // The reply and the tool results of the turn need the headroom the
-        // compaction trigger leaves (see `compactionTriggerTokens`), not only
-        // the reply's own cap.
-        maxOutputTokens: Math.max(
-          maxOutputTokens ?? 2048,
-          maxContextTokens -
-            compactionTriggerTokens(maxContextTokens, compactionReserveTokens)
-        ),
-        autoCompact: !!autoCompact,
-      }
-
       // Context Shift only shifts llama.cpp's KV cache after generation starts.
       // Keep the submitted chat history under the live router context window first.
       // The tool definitions go out with the prompt and count against it too.
       const systemPromptTokens =
         (effectiveSystem ? estimateTokens(effectiveSystem) + 4 : 0) +
         (shouldEnableTools ? estimateToolSchemaTokens(this.tools) : 0)
+
+      // The budget is in real tokens and the trimmer counts estimated ones,
+      // so a remote budget is scaled by how far the estimate undercounts this
+      // thread: from the usage the provider reported, or an overflow. Local
+      // engines keep the estimate, as before.
+      const calibration = isRemote
+        ? Math.max(
+            estimateCalibration(messagesToConvert, systemPromptTokens),
+            this.overflowCalibration
+          )
+        : 1
+      const reserveTokens = Math.max(
+        maxOutputTokens ?? 2048,
+        // The reply and the tool results of the turn need the headroom the
+        // compaction trigger leaves (see `compactionTriggerTokens`), not only
+        // the reply's own cap.
+        maxContextTokens -
+          compactionTriggerTokens(maxContextTokens, compactionReserveTokens)
+      )
+      const contextConfig: ContextManagerConfig = {
+        maxContextTokens: Math.floor(maxContextTokens / calibration),
+        maxOutputTokens: Math.ceil(reserveTokens / calibration),
+        autoCompact: !!autoCompact,
+      }
       if (autoCompact && !contextShiftEnabled && this.model) {
         const compactResult = await compactMessages(
           messagesToConvert,
@@ -1710,6 +1807,16 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           console.debug(
             `[context-manager] Trimmed ${trimResult.trimmedCount} oldest messages to fit context budget`
           )
+        }
+      }
+      if (isRemote) {
+        this.lastContextBudget = {
+          provider,
+          modelId,
+          budgetTokens: maxContextTokens,
+          promptEstimate:
+            estimateConversationTokens(effectiveMessages) + systemPromptTokens,
+          calibration,
         }
       }
     }

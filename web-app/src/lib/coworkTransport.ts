@@ -158,6 +158,16 @@ export class CoworkChatTransport extends CustomChatTransport {
    */
   protected override assertSendable(): void {}
 
+  /**
+   * A run has no assistant of its own, so it compacts the way the agent does:
+   * always, at the agent's trigger within the model's window. Without this it
+   * took the chat's selected assistant, and with Auto Compact off there a long
+   * run grew until the server rejected it.
+   */
+  protected override contextPolicy() {
+    return { configuredContextTokens: 0, autoCompact: true, reserveTokens: 0 }
+  }
+
   override async refreshTools(): Promise<void> {
     // Frozen means frozen: once a run is under way the advertised set is fixed
     // even if the config changed, because rebuilding it would change the tool

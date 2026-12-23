@@ -36,7 +36,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { engineSlotsIdle } from '@janhq/tauri-plugin-llamacpp-api'
 import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import {
-  deriveToolOutputCap,
+  createToolStepBudget,
   estimateConversationTokens,
 } from '@/lib/context-manager'
 import { renderInstructions } from '@/lib/instructionTemplate'
@@ -708,6 +708,7 @@ function ThreadDetail() {
   const backendError = isLlamacppActive ? backendErrorRaw : undefined
 
   const handleContextSizeIncreaseRef = useRef<(() => void) | null>(null)
+  const handleRegenerateRef = useRef<(() => void) | null>(null)
   const setChatMessagesRef = useRef<
     ((updater: (prev: UIMessage[]) => UIMessage[]) => void) | null
   >(null)
@@ -1029,6 +1030,23 @@ function ThreadDetail() {
         void addToolOutput(output)
       }
 
+      // A tool result is injected into conversation history verbatim, so a
+      // page-sized one can exhaust the context on its own, and a step that
+      // fans out to several calls adds them all at once. The step's results
+      // share the budget the window this model actually has affords: a local
+      // engine's ctx_len, else the window the transport last budgeted against.
+      // It is narrowed against the user's configured ceiling where each result
+      // is built.
+      const turnCtxLen = turnModelOf(threadId).selectedModel?.settings?.ctx_len
+        ?.controller_props?.value
+      const stepBudget = createToolStepBudget(
+        typeof turnCtxLen === 'number'
+          ? turnCtxLen
+          : useChatSessions
+              .getState()
+              .sessions[threadId]?.transport.getContextBudgetTokens()
+      )
+
       ;(async () => {
         for (const toolCall of sessionData.tools) {
           if (stoppedByUser()) break
@@ -1122,15 +1140,7 @@ function ThreadDetail() {
               .getState()
               .markRunning(toolCall.toolCallId, origin.server)
 
-            // A tool result is injected into conversation history verbatim, so a
-            // page-sized one can exhaust the context on its own. This is the
-            // budget the window this model actually has affords; it is narrowed
-            // against the user's configured ceiling where the result is built.
-            const ctxLen = turnModelOf(threadId).selectedModel?.settings
-              ?.ctx_len?.controller_props?.value
-            const maxOutputChars = deriveToolOutputCap(
-              typeof ctxLen === 'number' ? ctxLen : undefined
-            )
+            const maxOutputChars = stepBudget.next()
 
             // Raced against Stop: a call that never returns (a runaway shell,
             // a hung MCP server) must not hold the loop, and the thread, busy.
@@ -1235,6 +1245,7 @@ function ThreadDetail() {
                 errorText: `Error: ${result.error}`,
               })
             } else {
+              stepBudget.spend(result.content)
               record({
                 tool: toolCall.toolName,
                 toolCallId: toolCall.toolCallId,
@@ -2417,6 +2428,7 @@ function ThreadDetail() {
 
   // Keep refs in sync so onFinish always calls the latest versions
   handleContextSizeIncreaseRef.current = handleContextSizeIncrease
+  handleRegenerateRef.current = () => handleRegenerate()
   setChatMessagesRef.current = setChatMessages
 
   useEffect(() => {
@@ -2497,8 +2509,17 @@ function ThreadDetail() {
     const errMessage =
       error instanceof Error ? error.message : String(error || 'Error')
     // Context overflow is owned by the global "Increase Context Size" banner;
-    // a per-message Regenerate would just re-overflow the same prompt.
+    // a per-message Regenerate would just re-overflow the same prompt. Unless
+    // the overflow itself showed the request was budgeted too generously (the
+    // server's real window, or a prompt larger than estimated): the transport
+    // then sizes the next one within it, so the turn is retried once.
     if (isContextOverflowMessage(errMessage)) {
+      const transport = useChatSessions.getState().sessions[threadId]?.transport
+      if (transport?.learnFromContextOverflow(errMessage)) {
+        useMessageErrors.getState().clearError(targetId)
+        handleRegenerateRef.current?.()
+        return
+      }
       stampContextErrorOnThread(threadId, errMessage)
       setContextLimitError(new Error(errMessage))
       useMessageErrors.getState().clearError(targetId)

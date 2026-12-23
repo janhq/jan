@@ -71,6 +71,31 @@ export async function reportedContextWindow(
 }
 
 /**
+ * Windows learned from a provider rejecting a request as too long, keyed by
+ * provider, base URL and model. The server is the authority on its window, so
+ * a learned window caps one the user typed or the listing reported.
+ */
+const learnedContextWindows = new Map<string, number>()
+
+const learnedKey = (provider: ModelProvider, modelId: string) =>
+  `${provider.provider}\n${provider.base_url ?? ''}\n${modelId}`
+
+export function learnContextWindow(
+  provider: ModelProvider,
+  modelId: string,
+  tokens: number
+): void {
+  learnedContextWindows.set(learnedKey(provider, modelId), tokens)
+}
+
+export function learnedContextWindow(
+  provider: ModelProvider,
+  modelId: string
+): number | undefined {
+  return learnedContextWindows.get(learnedKey(provider, modelId))
+}
+
+/**
  * Share of the context window a prompt may fill before chat compacts, the
  * agent's `DEFAULT_COMPACTION_RATIO`.
  */

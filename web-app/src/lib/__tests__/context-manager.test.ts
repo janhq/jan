@@ -10,6 +10,10 @@ import {
   compactMessages,
   deriveToolOutputCap,
   estimateToolSchemaTokens,
+  estimateCalibration,
+  createToolStepBudget,
+  toolOutputChars,
+  clearedToolOutputNote,
   type ContextManagerConfig,
 } from '../context-manager'
 import { encodeToolImageSentinel } from '../tool-image-sentinel'
@@ -473,5 +477,160 @@ describe('estimateToolSchemaTokens', () => {
     expect(estimateToolSchemaTokens({ search, fetch: fetchPage })).toBe(
       one + estimateToolSchemaTokens({ fetch: fetchPage })
     )
+  })
+})
+
+describe('clearing stale tool results', () => {
+  const text = (id: string, role: 'user' | 'assistant', body: string) =>
+    ({ id, role, parts: [{ type: 'text', text: body }] }) as UIMessage
+  const fetched = (id: string, body: string) =>
+    ({
+      id,
+      role: 'assistant',
+      parts: [
+        {
+          type: 'tool-fetch',
+          toolCallId: `call-${id}`,
+          state: 'output-available',
+          input: { url: `https://example.com/${id}` },
+          output: body,
+        },
+      ],
+    }) as unknown as UIMessage
+  const outputOf = (m: UIMessage) =>
+    (m.parts[0] as unknown as { output: unknown; input: unknown })
+  const config: ContextManagerConfig = {
+    maxContextTokens: 3_000,
+    maxOutputTokens: 0,
+    autoCompact: false,
+  }
+
+  it('clears older results before dropping any message', () => {
+    const page = 'page text '.repeat(400) // ~1.1K tokens
+    const messages = [
+      text('u1', 'user', 'compare the pages'),
+      fetched('a1', page),
+      fetched('a2', page),
+      fetched('a3', page),
+    ]
+
+    const result = trimMessages(messages, config)
+
+    expect(result.messages.map((m) => m.id)).toEqual(['u1', 'a1', 'a2', 'a3'])
+    expect(result.trimmedCount).toBe(0)
+    // The oldest result is cleared, the call is kept, the newest is intact.
+    expect(outputOf(result.messages[1]).output).toMatch(
+      /^\[Tool result cleared to save context/
+    )
+    expect(outputOf(result.messages[1]).input).toEqual({
+      url: 'https://example.com/a1',
+    })
+    expect(outputOf(result.messages[3]).output).toBe(page)
+    // The input is not changed in place.
+    expect(outputOf(messages[1]).output).toBe(page)
+  })
+
+  it('leaves the messages alone when they fit', () => {
+    const messages = [text('u1', 'user', 'hi'), fetched('a1', 'short')]
+    expect(trimMessages(messages, config).messages).toEqual(messages)
+  })
+
+  it('does not summarize a kept message whose results were cleared', async () => {
+    const page = 'page text '.repeat(400)
+    const messages = [
+      text('u0', 'user', `old question ${'x '.repeat(6_000)}`),
+      text('a0', 'assistant', 'old answer'),
+      text('u1', 'user', 'compare the pages'),
+      fetched('a1', page),
+      fetched('a2', page),
+    ]
+    let prompt = ''
+    const model = new MockLanguageModelV3({
+      doGenerate: async (options) => {
+        prompt = JSON.stringify(options.prompt)
+        return {
+          content: [{ type: 'text', text: 'Earlier findings' }],
+          finishReason: { unified: 'stop', raw: undefined },
+          usage: {
+            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 1, text: 1, reasoning: 0 },
+          },
+          warnings: [],
+        }
+      },
+    })
+
+    const result = await compactMessages(
+      messages,
+      { ...config, autoCompact: true },
+      model
+    )
+
+    // Only the dropped question is summarized: the kept messages, the one
+    // whose results were cleared included, are not.
+    expect(prompt).toContain('x x x')
+    expect(prompt).not.toContain('page text')
+    expect(prompt).not.toContain('compare the pages')
+    expect(result.messages.map((m) => m.id)).toContain('a1')
+  })
+
+  it('writes a note that names the size of what was cleared', () => {
+    expect(clearedToolOutputNote(1200)).toContain('about 1200 tokens')
+  })
+})
+
+describe('estimateCalibration', () => {
+  const turn = (totalTokens?: number): UIMessage[] => [
+    { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'x'.repeat(3_500) }] },
+    {
+      id: 'a1',
+      role: 'assistant',
+      parts: [{ type: 'text', text: 'y'.repeat(3_500) }],
+      metadata: totalTokens ? { usage: { totalTokens } } : undefined,
+    },
+    { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'next' }] },
+  ] as UIMessage[]
+
+  it('scales by how far the billed turn exceeds the estimate', () => {
+    // Two ~1K-token messages billed as 3K.
+    expect(estimateCalibration(turn(3_016))).toBeCloseTo(1.5, 2)
+  })
+
+  it('never loosens the estimate and caps a suspicious report', () => {
+    expect(estimateCalibration(turn(500))).toBe(1)
+    expect(estimateCalibration(turn(1_000_000))).toBe(3)
+  })
+
+  it('is 1 without a completed turn that reported usage', () => {
+    expect(estimateCalibration(turn())).toBe(1)
+    expect(estimateCalibration(turn(3_016).slice(0, 2))).toBe(1)
+  })
+})
+
+describe('tool step budget', () => {
+  it('counts the text a result puts into the conversation', () => {
+    expect(toolOutputChars('abc')).toBe(3)
+    expect(
+      toolOutputChars([
+        { type: 'text', text: 'abcd' },
+        { type: 'image', data: 'A'.repeat(1_000) },
+      ])
+    ).toBe(4)
+    expect(toolOutputChars({ result: 'x' })).toBe(0)
+  })
+
+  it('shares one allowance across the calls of a step', () => {
+    // 8K tokens -> 7K characters for the whole step.
+    const budget = createToolStepBudget(8_000)
+    expect(budget.next()).toBe(7_000)
+    budget.spend('x'.repeat(5_000))
+    expect(budget.next()).toBe(2_000)
+    budget.spend('x'.repeat(5_000))
+    // Never below an eighth of the cap.
+    expect(budget.next()).toBe(875)
+  })
+
+  it('leaves the configured cap in charge when the window is unknown', () => {
+    expect(createToolStepBudget(undefined).next()).toBeUndefined()
   })
 })

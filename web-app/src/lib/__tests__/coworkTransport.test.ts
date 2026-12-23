@@ -53,6 +53,17 @@ describe('CoworkChatTransport', () => {
     expect(params.thread_id).not.toBe('s1')
   })
 
+  // A run has no assistant: it compacts against the model's window always,
+  // whatever the chat's selected assistant says.
+  it('always compacts within the model window', () => {
+    const t = new CoworkChatTransport('s1', config()) as unknown as {
+      contextPolicy(params: Record<string, unknown>): unknown
+    }
+    expect(
+      t.contextPolicy({ auto_compact: false, max_context_tokens: 500 })
+    ).toEqual({ configuredContextTokens: 0, autoCompact: true, reserveTokens: 0 })
+  })
+
   it('namespaces thread_id so a session cannot collide with a chat thread', () => {
     const t = new CoworkChatTransport('abc', config())
     expect(slotParamsOf(t, 'abc').thread_id).toBe('cowork:abc')
