@@ -169,6 +169,9 @@ export function trimMessages(
   }
 }
 
+/** What the summary message starts with, so models read it as context. */
+const SUMMARY_PREFIX = '[Previous conversation summary]\n'
+
 const COMPACT_SYSTEM_PROMPT =
   'You are a conversation summarizer. Produce a concise summary that preserves ' +
   'key facts, decisions, code snippets, and action items. Use bullet points. ' +
@@ -195,12 +198,29 @@ export async function compactMessages(
     return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
   }
 
-  // First figure out which messages would be kept/dropped
-  const trimResult = trimMessages(messages, config, systemPromptTokens)
+  const summaryOutputTokens = 512
 
-  if (trimResult.trimmedCount === 0) {
-    return trimResult
+  // Without a summary this is the result: a compaction that drops nothing,
+  // or one whose summary fails.
+  const plainTrim = trimMessages(messages, config, systemPromptTokens)
+  if (plainTrim.trimmedCount === 0) {
+    return plainTrim
   }
+
+  // Figure out which messages would be kept/dropped, leaving room for the
+  // summary that goes in front of them: trimmed to the full budget, the kept
+  // messages leave none, and the summary itself is what gets cut. At most a
+  // quarter of the budget, so a small one still keeps the recent messages; a
+  // summary longer than that is fitted by the re-trim below.
+  const summaryReserveTokens = Math.min(
+    summaryOutputTokens + estimateTokens(SUMMARY_PREFIX) + 4,
+    Math.floor(inputBudget / 4)
+  )
+  const trimResult = trimMessages(
+    messages,
+    { ...config, maxOutputTokens: maxOutputTokens + summaryReserveTokens },
+    systemPromptTokens
+  )
 
   const droppedMessages = messages.slice(0, trimResult.trimmedCount)
 
@@ -216,13 +236,12 @@ export async function compactMessages(
     .join('\n\n')
 
   if (!conversationText.trim()) {
-    return trimResult
+    return plainTrim
   }
 
   // The summarization call itself uses context: system prompt + conversation
   // excerpt + summary output. Cap the excerpt to ~70% of the context budget
   // (in characters, using the same heuristic) so the call doesn't exceed limits.
-  const summaryOutputTokens = 512
   const summaryBudgetTokens = Math.max(
     1024,
     maxContextTokens - summaryOutputTokens - estimateTokens(COMPACT_SYSTEM_PROMPT)
@@ -250,25 +269,30 @@ export async function compactMessages(
       parts: [
         {
           type: 'text',
-          text: `[Previous conversation summary]\n${summary}`,
+          text: `${SUMMARY_PREFIX}${summary}`,
         },
       ],
     }
 
-    // Re-trim: the summary message itself consumes tokens, so the combined
-    // set (summary + kept messages) may exceed the input budget. Run
-    // trimMessages again on the merged list to guarantee we stay within
-    // the context window.
-    const merged = [summaryMessage, ...trimResult.messages]
-    const refit = trimMessages(merged, config, systemPromptTokens)
+    // Re-trim the kept messages to what the summary leaves of the budget, in
+    // case it came out longer than estimated. Trimming the merged list instead
+    // would cut its oldest message, the summary itself.
+    const refit = trimMessages(
+      trimResult.messages,
+      {
+        ...config,
+        maxOutputTokens: maxOutputTokens + estimateMessageTokens(summaryMessage),
+      },
+      systemPromptTokens
+    )
 
     return {
-      messages: refit.messages,
+      messages: [summaryMessage, ...refit.messages],
       trimmedCount: trimResult.trimmedCount + refit.trimmedCount,
       compactedSummary: summary,
     }
   } catch (error) {
     console.warn('Auto-compact summarization failed, falling back to trim:', error)
-    return trimResult
+    return plainTrim
   }
 }

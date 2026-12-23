@@ -10,6 +10,21 @@ import {
   type ContextManagerConfig,
 } from '../context-manager'
 import { encodeToolImageSentinel } from '../tool-image-sentinel'
+import { MockLanguageModelV3 } from 'ai/test'
+
+/** A model whose every completion is `text`. */
+const summarizer = (text: string) =>
+  new MockLanguageModelV3({
+    doGenerate: async () => ({
+      content: [{ type: 'text', text }],
+      finishReason: { unified: 'stop', raw: undefined },
+      usage: {
+        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+        outputTokens: { total: 1, text: 1, reasoning: undefined },
+      },
+      warnings: [],
+    }),
+  })
 
 function makeMessage(
   id: string,
@@ -247,6 +262,47 @@ describe('trimMessages', () => {
     for (let i = 1; i < ids.length; i++) {
       expect(Number(ids[i])).toBeGreaterThan(Number(ids[i - 1]))
     }
+  })
+})
+
+describe('compactMessages keeps its summary', () => {
+  const config: ContextManagerConfig = {
+    maxContextTokens: 2_000,
+    maxOutputTokens: 100,
+    autoCompact: true,
+  }
+  const inputBudget = config.maxContextTokens - config.maxOutputTokens
+  // Ten 316-token messages: six fill the budget to within a few tokens.
+  const history = Array.from({ length: 10 }, (_, i) =>
+    makeMessage(String(i), i % 2 === 0 ? 'user' : 'assistant', `${i} `.repeat(546))
+  )
+
+  // Kept messages filling the whole budget used to leave the summary no
+  // room, and the re-trim cut it as the oldest message.
+  it('puts the summary first, within the budget', async () => {
+    const result = await compactMessages(history, config, summarizer('Key facts'))
+
+    expect(result.compactedSummary).toBe('Key facts')
+    expect(result.messages[0].role).toBe('system')
+    expect(JSON.stringify(result.messages[0].parts)).toContain('Key facts')
+    expect(result.messages.at(-1)?.id).toBe('9')
+    expect(estimateConversationTokens(result.messages)).toBeLessThanOrEqual(
+      inputBudget
+    )
+  })
+
+  it('keeps a summary longer than estimated, and drops kept messages instead', async () => {
+    const result = await compactMessages(
+      history,
+      config,
+      summarizer('long summary '.repeat(250))
+    )
+
+    expect(result.messages[0].role).toBe('system')
+    expect(result.messages.at(-1)?.id).toBe('9')
+    expect(estimateConversationTokens(result.messages)).toBeLessThanOrEqual(
+      inputBudget
+    )
   })
 })
 
