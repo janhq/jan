@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   providerId: 'openai',
   serviceHub: null as unknown,
   predefinedRemote: false,
+  // Input tokens each request's first step reports, when set.
+  stepInputTokens: undefined as number | undefined,
 }))
 
 const mcpService = {
@@ -45,11 +47,21 @@ vi.mock('ai', async () => {
       streamTextCalls.push(args)
       return {
         toUIMessageStream: (opts?: {
-          messageMetadata?: (o: { part: { type: string } }) => unknown
+          messageMetadata?: (o: {
+            part: { type: string; usage?: { inputTokens?: number } }
+          }) => unknown
         }) => {
           startMetadata.push(
             opts?.messageMetadata?.({ part: { type: 'start' } })
           )
+          if (h.stepInputTokens !== undefined) {
+            opts?.messageMetadata?.({
+              part: {
+                type: 'finish-step',
+                usage: { inputTokens: h.stepInputTokens },
+              },
+            })
+          }
           return new ReadableStream({
             start(controller) {
               controller.close()
@@ -317,6 +329,7 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
     beforeEach(() => {
       provider.base_url = `http://vllm-${++serverCount}.test/v1`
       selectedModel.context_window = undefined
+      h.stepInputTokens = undefined
       providersService.fetchModelContextWindows.mockReset()
       providersService.fetchModelContextWindows.mockResolvedValue({})
     })
@@ -466,6 +479,29 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
         (streamTextCalls[0].messages as unknown[]).length
       ).toBeLessThan(3)
       expect(JSON.stringify(streamTextCalls[0].messages)).toContain(
+        'latest-user'
+      )
+    })
+
+    // Within an agentic turn no reply has stored usage yet, and each step
+    // adds tool results the estimate may undercount.
+    it('budgets by the input tokens the last request was billed', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = { max_context_tokens: 12_000 }
+      // The three ~2.7K-token messages billed as twice that.
+      h.stepInputTokens = 16_600
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+
+      await drain(await send(transport, longHistory))
+      expect(
+        (streamTextCalls[1].messages as unknown[]).length
+      ).toBeLessThan(3)
+      expect(JSON.stringify(streamTextCalls[1].messages)).toContain(
         'latest-user'
       )
     })

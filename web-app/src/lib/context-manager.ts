@@ -104,6 +104,11 @@ function messageToText(message: UIMessage): string {
   for (const part of message.parts) {
     if (part.type === 'text') {
       parts.push(part.text)
+    } else if (part.type === 'reasoning') {
+      // Reasoning goes back to the provider with the history unless the user
+      // strips it, and a thinking model writes thousands of tokens of it per
+      // step: left out, the estimate misses a large share of an agentic turn.
+      parts.push(part.text)
     } else if (part.type === 'dynamic-tool' || part.type.startsWith('tool-')) {
       // Swap each image's base64 for a stand-in of `TOOL_IMAGE_TOKENS`. An
       // image takes two forms in a tool output: an MCP `{ type: 'image',

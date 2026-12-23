@@ -85,6 +85,23 @@ describe('estimateMessageTokens', () => {
     expect(tokens).toBeGreaterThan(estimateTokens('Check this file') + 4)
   })
 
+  // A thinking model's reasoning goes back with the history and is often
+  // longer than its answer.
+  it('counts reasoning, which is sent with the history', () => {
+    const reasoning = 'step by step '.repeat(100)
+    const msg = {
+      id: '1',
+      role: 'assistant',
+      parts: [
+        { type: 'reasoning', text: reasoning },
+        { type: 'text', text: 'Done' },
+      ],
+    } as unknown as UIMessage
+    expect(estimateMessageTokens(msg)).toBe(
+      estimateTokens(`${reasoning}\nDone`) + 4
+    )
+  })
+
   it('should handle messages with no text parts', () => {
     const msg: UIMessage = {
       id: '1',

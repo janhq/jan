@@ -119,6 +119,14 @@ describe('error utilities', () => {
       ).toEqual({ contextTokens: 131072, promptTokens: 140123 })
     })
 
+    it("reads newer vLLM's prompt wording", () => {
+      expect(
+        parseProviderContextOverflow(
+          "This model's maximum context length is 131072 tokens. However, your prompt contains 133840 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=133840)"
+        )
+      ).toEqual({ contextTokens: 131072, promptTokens: 133840 })
+    })
+
     it('reads the OpenAI wording with the messages count', () => {
       expect(
         parseProviderContextOverflow(

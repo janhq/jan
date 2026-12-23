@@ -68,6 +68,8 @@ export interface ProviderContextOverflow {
 //                        C in the completion)..."
 //   vLLM:               "...maximum context length is N tokens. However, your
 //                        request has P input tokens..."
+//   newer vLLM:         "...However, your prompt contains P input tokens,
+//                        which exceeds this limit even without any output..."
 export function parseProviderContextOverflow(
   message: string
 ): ProviderContextOverflow | null {
@@ -77,7 +79,7 @@ export function parseProviderContextOverflow(
   if (!Number.isFinite(contextTokens) || contextTokens <= 0) return null
   const prompt =
     message.match(/(\d+) in the messages/i) ??
-    message.match(/has (\d+) input tokens/i)
+    message.match(/(?:has|contains) (\d+) input tokens/i)
   const promptTokens = prompt ? parseInt(prompt[1], 10) : undefined
   return {
     contextTokens,

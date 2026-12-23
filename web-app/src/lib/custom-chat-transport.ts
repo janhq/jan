@@ -1036,6 +1036,13 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   private modelWindowTokens: number | undefined
   /** How far an overflow showed the estimate undercounting this thread. */
   private overflowCalibration = 1
+  /**
+   * How far the estimate undercounted the last request, from the input tokens
+   * the provider reported for it. Measured on the prompt that was sent, so it
+   * also holds within an agentic turn, where no earlier reply has stored usage
+   * yet and every step adds tool results.
+   */
+  private usageCalibration = 1
 
   /**
    * The remote model's context window as of the last request, for sizing tool
@@ -1045,6 +1052,20 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    */
   getModelWindowTokens(): number | undefined {
     return this.modelWindowTokens
+  }
+
+  /**
+   * Learn how far the estimate undercounted the last request from the input
+   * tokens the provider reported for it. Only the request's first step is
+   * the prompt that was estimated.
+   */
+  private learnFromUsage(inputTokens: number | undefined): void {
+    const sent = this.lastContextBudget
+    if (!sent || !inputTokens || sent.promptEstimate <= 0) return
+    this.usageCalibration = Math.min(
+      MAX_OVERFLOW_CALIBRATION,
+      Math.max(1, inputTokens / sent.promptEstimate)
+    )
   }
 
   /**
@@ -1757,6 +1778,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       const calibration = isRemote
         ? Math.max(
             estimateCalibration(messagesToConvert, systemPromptTokens),
+            this.usageCalibration,
             this.overflowCalibration
           )
         : 1
@@ -1916,11 +1938,18 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const stepMetadata = createStepMetadata(
       author ? extensionAuthorMetadata(author) : undefined
     )
+    let firstStepFinished = false
 
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
       // streaming surface shares (see `lib/stepMetadata`).
-      messageMetadata: ({ part }) => stepMetadata.onPart(part),
+      messageMetadata: ({ part }) => {
+        if (part.type === 'finish-step' && !firstStepFinished) {
+          firstStepFinished = true
+          this.learnFromUsage(part.usage?.inputTokens)
+        }
+        return stepMetadata.onPart(part)
+      },
       onError: (error) => {
         this.releaseStream(threadId, myGeneration)
         const unwrapped = unwrapRetryError(error)
