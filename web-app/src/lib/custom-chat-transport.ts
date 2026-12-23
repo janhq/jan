@@ -56,6 +56,13 @@ import {
   isThinkingBudgetLevelKey,
 } from '@/lib/thinkingBudget'
 import { buildReasoningProviderOptions } from '@/lib/reasoningProviderOptions'
+import {
+  buildCustomReasoningParams,
+  mergeChatTemplateKwargs,
+  takesReasoningInBody,
+  withReasoningLevel,
+  type ChatTemplateKwargs,
+} from '@/lib/reasoningControl'
 import { ServiceKeys, type MCPTool } from '@janhq/core'
 import {
   trimMessages,
@@ -801,7 +808,6 @@ export function normalizeToolInputSchema(
 }
 
 /** Text from the most recent user message (for MCP server routing). */
-type ChatTemplateKwargs = Record<string, boolean | number | string>
 
 /**
  * Build the per-request `chat_template_kwargs` for llama-server's chat
@@ -821,19 +827,11 @@ export function buildLlamacppReasoningParams(
   userKwargs?: ChatTemplateKwargs | null
 ): { chat_template_kwargs?: ChatTemplateKwargs } {
   if (providerName !== 'llamacpp') return {}
-  const kwargs: ChatTemplateKwargs = {}
-  if (userKwargs && typeof userKwargs === 'object') {
-    for (const [key, value] of Object.entries(userKwargs)) {
-      if (key === 'enable_thinking') continue
-      const t = typeof value
-      if (t === 'boolean' || t === 'number' || t === 'string') {
-        kwargs[key] = value
-      }
-    }
-  }
-  if (reasoning === 'on' || reasoning === 'off') {
-    kwargs.enable_thinking = reasoning === 'on'
-  }
+  const kwargs = mergeChatTemplateKwargs(
+    userKwargs,
+    'enable_thinking',
+    reasoning === 'on' || reasoning === 'off' ? reasoning === 'on' : undefined
+  )
   if (Object.keys(kwargs).length === 0) return {}
   return { chat_template_kwargs: kwargs }
 }
@@ -1501,6 +1499,13 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
     this.lastUserMessage = extractLatestUserText(options.messages)
 
+    // The assistant's Reasoning level, applied over the model's own reasoning
+    // settings, is what every provider's reasoning mapping below reads.
+    const reasoningModel = withReasoningLevel(
+      selectedModel,
+      this.getActiveInferenceParams().reasoning_level
+    )
+
     try {
       const updatedProvider = useModelProvider
         .getState()
@@ -1510,7 +1515,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
       const reasoningParams = buildLlamacppReasoningParams(
         effectiveProviderName,
-        selectedModel?.settings?.reasoning?.controller_props?.value as
+        reasoningModel?.settings?.reasoning?.controller_props?.value as
           | 'auto'
           | 'on'
           | 'off'
@@ -1536,7 +1541,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       const modelSamplingDefaults = extractModelSamplingDefaults(selectedModel)
       if (providerId === 'llamacpp') {
         const thinkingBudgetTokens = await resolveThinkingBudgetTokens(
-          selectedModel,
+          reasoningModel,
           modelId
         )
         if (thinkingBudgetTokens !== undefined) {
@@ -1550,6 +1555,17 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         ...modelSamplingDefaults,
         ...(inferenceParams ?? {}),
         ...reasoningParams,
+      }
+      // A custom OpenAI-compatible server takes reasoning in the request
+      // body, in the field its model reads (see `lib/reasoningControl`).
+      if (takesReasoningInBody(updatedProvider ?? provider)) {
+        Object.assign(
+          mergedParams,
+          buildCustomReasoningParams(
+            reasoningModel,
+            mergedParams.chat_template_kwargs
+          )
+        )
       }
       // This only strips the raw-body injection. The output cap still reaches
       // these providers through streamText's maxOutputTokens, which lets each
@@ -1747,7 +1763,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     // providerOptions (native thinking config), not the raw body.
     const reasoningProviderOptions = buildReasoningProviderOptions(
       providerId,
-      selectedModel
+      reasoningModel
     )
 
     useAppState.getState().updatePromptProgress(undefined)

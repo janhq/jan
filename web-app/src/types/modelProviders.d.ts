@@ -35,6 +35,18 @@ type TemplateKwarg = {
 }
 
 /**
+ * The request field a custom OpenAI-compatible server reads to set how much a
+ * model thinks: OpenAI's `reasoning_effort`, or a chat-template kwarg.
+ */
+type ModelReasoningControl = {
+  /** `none`: the server is told nothing, even for a family with a default. */
+  wire: 'reasoning_effort' | 'enable_thinking' | 'thinking' | 'none'
+  /** Levels a `reasoning_effort` model accepts; `off` when it can stop
+   *  thinking. Unset: low, medium and high. */
+  levels?: Array<'off' | 'low' | 'medium' | 'high' | 'xhigh'>
+}
+
+/**
  * The model object structure
  */
 type Model = {
@@ -49,6 +61,9 @@ type Model = {
   /** Chat-template kwargs the model's template accepts (llamacpp only). */
   template_kwargs?: TemplateKwarg[]
   settings?: Record<string, ProviderSetting>
+  /** How a custom OpenAI-compatible server is told how much this model
+   *  thinks; unset uses its family's default (see lib/reasoningControl). */
+  reasoning_control?: ModelReasoningControl
   /** Whether this model is an embedding model (e.g., BERT-based) */
   embedding?: boolean
   /** Whether this model was imported from a user-supplied local file

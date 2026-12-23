@@ -247,6 +247,7 @@ describe('model-factory deep coverage', () => {
         max_output_tokens: 1024,
         ctx_len: 4096,
         auto_compact: true,
+        reasoning_level: 'high',
       })
       const opts = getOpts()
       await opts.fetch('http://localhost:8080/v1/chat/completions', { method: 'POST', body: JSON.stringify({ messages: [] }) })
@@ -255,6 +256,7 @@ describe('model-factory deep coverage', () => {
       expect(body.max_tokens).toBe(1024)
       expect(body.ctx_len).toBeUndefined()
       expect(body.auto_compact).toBeUndefined()
+      expect(body.reasoning_level).toBeUndefined()
     })
 
     // The engine is on loopback; a system or env proxy must never see the

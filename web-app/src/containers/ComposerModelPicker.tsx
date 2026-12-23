@@ -15,6 +15,7 @@ import { localStorageKey } from '@/constants/localStorage'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { getLastUsedModel } from '@/utils/getModelToStart'
+import { effortLevels, resolveReasoningControl, takesReasoningInBody } from '@/lib/reasoningControl'
 
 interface ComposerModelPickerProps {
   model?: ThreadModel
@@ -48,12 +49,17 @@ function supportsLocalReasoning(model: Model | null): boolean {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export function getComposerEffortChoices(providerId: string, model: Model | null): {
+export function getComposerEffortChoices(
+  providerId: string,
+  model: Model | null,
+  provider: Pick<ProviderObject, 'provider' | 'api_type'> = { provider: providerId },
+): {
   settingKey: 'thinking_budget_tokens' | 'reasoning'
   choices: ComposerEffortChoice[]
 } | undefined {
   if (!model) return undefined
   const id = model.id.toLowerCase()
+  const customControl = takesReasoningInBody(provider) ? resolveReasoningControl(model) : undefined
   let settingKey: 'thinking_budget_tokens' | 'reasoning' = 'reasoning'
   let values: string[]
   if (providerId === 'openai') {
@@ -74,6 +80,14 @@ export function getComposerEffortChoices(providerId: string, model: Model | null
     // Gemini 3 uses a different thinking-level API: do not imply support via
     // the older budget mapping used by buildReasoningProviderOptions.
     values = /^gemini-2\.5-pro/.test(id) ? ['auto', 'on'] : ['auto', 'on', 'off']
+  } else if (customControl) {
+    // A custom server: the levels its model accepts, or on/off for a model
+    // whose template only toggles thinking (see lib/reasoningControl).
+    const control = customControl
+    if (control.wire === 'reasoning_effort') {
+      settingKey = 'thinking_budget_tokens'
+      values = effortLevels(control)
+    } else values = ['on', 'off']
   } else return undefined
   const options = model.settings?.[settingKey]?.controller_props?.options
   if (options?.length) values = values.filter((v) => options.some((o) => o.value === v))
@@ -218,7 +232,7 @@ export default function ComposerModelPicker({
     return Number(local(b.provider)) - Number(local(a.provider)) || getProviderTitle(a.provider).localeCompare(getProviderTitle(b.provider))
   })
   const provider = getProviderByName(selectedProvider)
-  const effort = getComposerEffortChoices(selectedProvider, selectedModel)
+  const effort = getComposerEffortChoices(selectedProvider, selectedModel, provider)
   const rawValue = effort && selectedModel?.settings?.[effort.settingKey]?.controller_props?.value
   const activeChoice = effort?.choices.find((c) => c.value === rawValue)
   const localReasoning = selectedProvider === 'llamacpp' && supportsLocalReasoning(selectedModel)
