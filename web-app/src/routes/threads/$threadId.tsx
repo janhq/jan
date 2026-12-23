@@ -1034,7 +1034,7 @@ function ThreadDetail() {
       // page-sized one can exhaust the context on its own, and a step that
       // fans out to several calls adds them all at once. The step's results
       // share the budget the window this model actually has affords: a local
-      // engine's ctx_len, else the window the transport last budgeted against.
+      // engine's ctx_len, else the remote model's window the transport knows.
       // It is narrowed against the user's configured ceiling where each result
       // is built.
       const turnCtxLen = turnModelOf(threadId).selectedModel?.settings?.ctx_len
@@ -1044,7 +1044,7 @@ function ThreadDetail() {
           ? turnCtxLen
           : useChatSessions
               .getState()
-              .sessions[threadId]?.transport.getContextBudgetTokens()
+              .sessions[threadId]?.transport.getModelWindowTokens()
       )
 
       ;(async () => {

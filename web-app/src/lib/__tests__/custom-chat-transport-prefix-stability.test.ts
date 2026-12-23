@@ -420,6 +420,20 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
       ).toBeLessThan(3)
     })
 
+    // Tool results are sized from the window: a share of a small assistant
+    // budget is too short to use, and the model keeps fetching the rest.
+    it('gives the tool loop the model window, not the assistant budget', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 131_072,
+      })
+      h.assistantParameters = { max_context_tokens: 8_000 }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      expect(transport.getModelWindowTokens()).toBe(131_072)
+    })
+
     it('does not retry an overflow of a chat that leaves context alone', async () => {
       const transport = new CustomChatTransport('you are jan', 'thread-1')
       await drain(await send(transport, longHistory))

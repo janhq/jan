@@ -1028,7 +1028,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   /**
    * The budget the last request was trimmed to, kept so an overflow can be
    * told apart from one the next request would repeat (see
-   * `learnFromContextOverflow`), and so the tool loop can size results to it.
+   * `learnFromContextOverflow`).
    */
   private lastContextBudget:
     | {
@@ -1039,12 +1039,19 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         calibration: number
       }
     | undefined
+  /** The remote model's window as of the last request, if known. */
+  private modelWindowTokens: number | undefined
   /** How far an overflow showed the estimate undercounting this thread. */
   private overflowCalibration = 1
 
-  /** The context window the last request was budgeted against, if any. */
-  getContextBudgetTokens(): number | undefined {
-    return this.lastContextBudget?.budgetTokens
+  /**
+   * The remote model's context window as of the last request, for sizing tool
+   * results. The window, not the assistant's budget: the budget bounds the
+   * history, which the trimmer keeps within it, and a result cut to a share of
+   * a small budget is too short to use, so the model keeps fetching the rest.
+   */
+  getModelWindowTokens(): number | undefined {
+    return this.modelWindowTokens
   }
 
   /**
@@ -1735,6 +1742,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
             learnedContextWindow(provider, modelId)
           ) || undefined
         : undefined
+    this.modelWindowTokens = modelWindowTokens
     const maxContextTokens = budgetContextWindow(
       effectiveContextWindow(
         configuredContextTokens,

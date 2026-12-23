@@ -241,11 +241,13 @@ const isToolPart = (part: UIMessage['parts'][number]): boolean =>
 
 /**
  * Replaces a tool result cleared to fit the window. The call itself (its name
- * and input) stays, so the model can see the work was done and does not run
- * the same call again just to find out.
+ * and input) stays, so the model can see the work was done. The note says the
+ * result cannot come back: told it may repeat the call when it needs the
+ * result, a model working on that result repeats it, the repeat is cleared in
+ * turn, and the turn loops.
  */
 export function clearedToolOutputNote(tokens: number): string {
-  return `[Tool result cleared to save context (about ${tokens} tokens). The call ran; repeat it only if its result is needed again.]`
+  return `[Tool result cleared to save context (about ${tokens} tokens): it no longer fits in the context window. The call ran. Do not run it again to get the same content; continue with what is still in the conversation, or fetch only a specific part that is missing.]`
 }
 
 /**
