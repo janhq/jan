@@ -18,6 +18,7 @@ import {
   type CoworkEnvironment,
 } from '@/lib/coworkPrompt'
 import { getCoworkEnvironment } from '@/lib/coworkEnv'
+import { AGENT_CONTEXT_POLICY } from '@/lib/model-window'
 import { useModelProvider } from '@/hooks/useModelProvider'
 
 export type CoworkRunConfig = CoworkToolOptions & {
@@ -165,7 +166,7 @@ export class CoworkChatTransport extends CustomChatTransport {
    * run grew until the server rejected it.
    */
   protected override contextPolicy() {
-    return { configuredContextTokens: 0, autoCompact: true, reserveTokens: 0 }
+    return AGENT_CONTEXT_POLICY
   }
 
   override async refreshTools(): Promise<void> {

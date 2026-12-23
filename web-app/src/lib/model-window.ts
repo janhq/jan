@@ -96,6 +96,22 @@ export function learnedContextWindow(
 }
 
 /**
+ * The window a local engine's history is trimmed to: with llama.cpp's Context
+ * Shift on, the window it actually launched with, else the configured budget.
+ */
+export function effectiveContextWindow(
+  configuredContextTokens: number,
+  liveContextTokens: number | undefined,
+  contextShiftEnabled: boolean
+): number {
+  return contextShiftEnabled &&
+    typeof liveContextTokens === 'number' &&
+    liveContextTokens > 0
+    ? liveContextTokens
+    : configuredContextTokens
+}
+
+/**
  * Share of the context window a prompt may fill before chat compacts, the
  * agent's `DEFAULT_COMPACTION_RATIO`.
  */
@@ -137,4 +153,95 @@ export function budgetContextWindow(
     return Math.min(configuredTokens, modelWindow)
   }
   return configuredTokens > 0 ? configuredTokens : modelWindow
+}
+
+/**
+ * How a thread manages its context: the assistant's Max Context Tokens, Auto
+ * Compact and Compaction Reserve Tokens.
+ */
+export interface ContextPolicy {
+  configuredContextTokens: number
+  autoCompact: boolean
+  reserveTokens: number
+}
+
+const toTokens = (raw: unknown) =>
+  typeof raw === 'number' ? raw : Number(raw) || 0
+
+/** The context policy an assistant's parameters set. */
+export function readContextPolicy(
+  params: Record<string, unknown>
+): ContextPolicy {
+  return {
+    configuredContextTokens: toTokens(params.max_context_tokens),
+    autoCompact: params.auto_compact === true || params.auto_compact === 'true',
+    reserveTokens: toTokens(params.compaction_reserve_tokens),
+  }
+}
+
+/**
+ * An agent run's policy, which has no assistant of its own: always compact,
+ * at the agent's trigger within the model's window.
+ */
+export const AGENT_CONTEXT_POLICY: ContextPolicy = {
+  configuredContextTokens: 0,
+  autoCompact: true,
+  reserveTokens: 0,
+}
+
+/**
+ * Tokens of `budgetTokens` kept free of history: the headroom the compaction
+ * trigger leaves for the reply and the turn's tool results, and never less
+ * than the reply's own cap.
+ */
+export function historyReserveTokens(
+  budgetTokens: number,
+  maxOutputTokens: number | undefined,
+  reserveTokens: number
+): number {
+  return Math.max(
+    maxOutputTokens ?? 2048,
+    budgetTokens - compactionTriggerTokens(budgetTokens, reserveTokens)
+  )
+}
+
+/** Where a thread's history stops being sent whole. */
+export interface CompactionPoint {
+  /** `compact` summarizes what no longer fits; `trim` drops it. */
+  mode: 'compact' | 'trim'
+  /** Prompt tokens past which the next request is compacted or trimmed. */
+  atTokens: number
+  /** The window the thread is budgeted against. */
+  budgetTokens: number
+}
+
+/**
+ * The compaction point the transport works to, for showing it ahead of time:
+ * `undefined` when the thread leaves its context alone or no budget is known.
+ * `windowTokens` is the model's window, and `canCompact` false where the
+ * transport trims instead (llama.cpp's Context Shift).
+ */
+export function compactionPoint(
+  policy: ContextPolicy,
+  windowTokens: number | undefined,
+  maxOutputTokens: number | undefined,
+  canCompact = true
+): CompactionPoint | undefined {
+  if (!(policy.configuredContextTokens > 0 || policy.autoCompact)) {
+    return undefined
+  }
+  const budgetTokens = budgetContextWindow(
+    policy.configuredContextTokens,
+    windowTokens
+  )
+  if (budgetTokens <= 0) return undefined
+  return {
+    mode: policy.autoCompact && canCompact ? 'compact' : 'trim',
+    atTokens: Math.max(
+      0,
+      budgetTokens -
+        historyReserveTokens(budgetTokens, maxOutputTokens, policy.reserveTokens)
+    ),
+    budgetTokens,
+  }
 }

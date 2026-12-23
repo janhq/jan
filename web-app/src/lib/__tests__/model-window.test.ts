@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
+  AGENT_CONTEXT_POLICY,
+  compactionPoint,
+  readContextPolicy,
   budgetContextWindow,
   compactionTriggerTokens,
   readReportedContextWindow,
@@ -59,5 +62,50 @@ describe('budgetContextWindow', () => {
     expect(budgetContextWindow(32000, undefined)).toBe(32000)
     expect(budgetContextWindow(0, undefined)).toBe(0)
     expect(budgetContextWindow(0, 0)).toBe(0)
+  })
+})
+
+describe('compactionPoint', () => {
+  it('is undefined when the thread leaves its context alone', () => {
+    expect(compactionPoint(readContextPolicy({}), 131072, 2048)).toBeUndefined()
+  })
+
+  it('compacts at 80% of the model window by default', () => {
+    expect(
+      compactionPoint(readContextPolicy({ auto_compact: true }), 131072, 2048)
+    ).toEqual({ mode: 'compact', atTokens: 104857, budgetTokens: 131072 })
+  })
+
+  it('keeps the reserve the assistant sets free', () => {
+    expect(
+      compactionPoint(
+        readContextPolicy({
+          auto_compact: 'true',
+          compaction_reserve_tokens: 40000,
+        }),
+        131072,
+        2048
+      )?.atTokens
+    ).toBe(91072)
+  })
+
+  it('trims within the assistant limit when Auto Compact is off', () => {
+    expect(
+      compactionPoint(
+        readContextPolicy({ max_context_tokens: 8000 }),
+        131072,
+        2048
+      )
+    ).toEqual({ mode: 'trim', atTokens: 5952, budgetTokens: 8000 })
+  })
+
+  it('trims where the transport cannot compact', () => {
+    expect(
+      compactionPoint(AGENT_CONTEXT_POLICY, 32768, undefined, false)?.mode
+    ).toBe('trim')
+  })
+
+  it('is undefined when no budget is known', () => {
+    expect(compactionPoint(AGENT_CONTEXT_POLICY, undefined, 2048)).toBeUndefined()
   })
 })

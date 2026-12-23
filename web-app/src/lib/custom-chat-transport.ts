@@ -70,7 +70,10 @@ import {
 } from './context-manager'
 import {
   budgetContextWindow,
-  compactionTriggerTokens,
+  effectiveContextWindow,
+  historyReserveTokens,
+  readContextPolicy,
+  type ContextPolicy,
   learnContextWindow,
   learnedContextWindow,
   reportedContextWindow,
@@ -282,17 +285,7 @@ async function resolveThinkingBudgetTokens(
   return tokensForThinkingBudgetLevel(rawLevel, contextSize || 8192)
 }
 
-export function effectiveContextWindow(
-  configuredContextTokens: number,
-  liveContextTokens: number | undefined,
-  contextShiftEnabled: boolean
-): number {
-  return contextShiftEnabled &&
-    typeof liveContextTokens === 'number' &&
-    liveContextTokens > 0
-    ? liveContextTokens
-    : configuredContextTokens
-}
+export { effectiveContextWindow }
 
 
 /**
@@ -1090,20 +1083,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    * How this transport's thread manages its context: the assistant's Max
    * Context Tokens, Auto Compact and Compaction Reserve Tokens.
    */
-  protected contextPolicy(inferenceParams: Record<string, unknown>): {
-    configuredContextTokens: number
-    autoCompact: boolean
-    reserveTokens: number
-  } {
-    const toTokens = (raw: unknown) =>
-      typeof raw === 'number' ? raw : Number(raw) || 0
-    return {
-      configuredContextTokens: toTokens(inferenceParams.max_context_tokens),
-      autoCompact:
-        inferenceParams.auto_compact === true ||
-        inferenceParams.auto_compact === 'true',
-      reserveTokens: toTokens(inferenceParams.compaction_reserve_tokens),
-    }
+  protected contextPolicy(
+    inferenceParams: Record<string, unknown>
+  ): ContextPolicy {
+    return readContextPolicy(inferenceParams)
   }
 
   private getActiveInferenceParams(): Record<string, unknown> {
@@ -1777,13 +1760,12 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
             this.overflowCalibration
           )
         : 1
-      const reserveTokens = Math.max(
-        maxOutputTokens ?? 2048,
-        // The reply and the tool results of the turn need the headroom the
-        // compaction trigger leaves (see `compactionTriggerTokens`), not only
-        // the reply's own cap.
-        maxContextTokens -
-          compactionTriggerTokens(maxContextTokens, compactionReserveTokens)
+      // The reply and the tool results of the turn need the headroom the
+      // compaction trigger leaves, not only the reply's own cap.
+      const reserveTokens = historyReserveTokens(
+        maxContextTokens,
+        maxOutputTokens,
+        compactionReserveTokens
       )
       const contextConfig: ContextManagerConfig = {
         maxContextTokens: Math.floor(maxContextTokens / calibration),

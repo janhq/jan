@@ -3,6 +3,8 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { ThreadMessage } from '@janhq/core'
 import { useTokensCount } from '../useTokensCount'
 import { useAppState } from '../useAppState'
+import { useThreads } from '../useThreads'
+import { AGENT_CONTEXT_POLICY } from '@/lib/model-window'
 
 const mockGetModelProps = vi.fn()
 
@@ -195,6 +197,62 @@ describe('useTokensCount', () => {
       expect(result.current.maxTokens).toBe(2000)
       expect(result.current.percentage).toBe(25)
       expect(mockFetchModelContextWindows).not.toHaveBeenCalled()
+    })
+
+    describe('compaction point', () => {
+      const withAssistant = (parameters: Record<string, unknown>) =>
+        act(() => {
+          useThreads.setState({
+            threads: {
+              'thread-1': {
+                id: 'thread-1',
+                assistants: [{ id: 'helper', parameters }],
+              },
+            },
+          } as unknown as Partial<ReturnType<typeof useThreads.getState>>)
+        })
+
+      it("follows the thread's assistant within the reported window", async () => {
+        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        withAssistant({ auto_compact: true })
+
+        const { result } = renderHook(() => useTokensCount(usage(500)))
+
+        await waitFor(() =>
+          expect(result.current.compaction).toEqual({
+            mode: 'compact',
+            atTokens: 7_952,
+            budgetTokens: 10_000,
+          })
+        )
+      })
+
+      it('is absent when the assistant leaves context alone', async () => {
+        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        withAssistant({})
+
+        const { result } = renderHook(() => useTokensCount(usage(500)))
+
+        await waitFor(() => expect(result.current.maxTokens).toBe(10_000))
+        expect(result.current.compaction).toBeUndefined()
+      })
+
+      it("takes the surface's own policy over the assistant", async () => {
+        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        withAssistant({})
+
+        const { result } = renderHook(() =>
+          useTokensCount([], {
+            threadId: 'thread-1',
+            usage: { totalTokens: 500 },
+            contextPolicy: AGENT_CONTEXT_POLICY,
+          })
+        )
+
+        await waitFor(() =>
+          expect(result.current.compaction?.atTokens).toBe(7_952)
+        )
+      })
     })
 
     it('shows usage alone when the server reports no window', async () => {

@@ -200,4 +200,51 @@ describe('TokenCounter', () => {
     const wrapper = container.querySelector('.custom-class')
     expect(wrapper).toBeTruthy()
   })
+
+  describe('compaction point', () => {
+    it('shows where auto compact starts and how far off it is', () => {
+      mockTokens({
+        tokenCount: 60_000,
+        maxTokens: 131_072,
+        compaction: { mode: 'compact', atTokens: 104_857, budgetTokens: 131_072 },
+      })
+      render(<TokenCounter />)
+      expect(screen.getByText('Auto compact at')).toBeInTheDocument()
+      expect(screen.getByText((104_857).toLocaleString())).toBeInTheDocument()
+      expect(screen.getByText('Until compact')).toBeInTheDocument()
+      expect(screen.getByText((44_857).toLocaleString())).toBeInTheDocument()
+      expect(screen.getByTestId('compaction-marker')).toHaveStyle({
+        left: `${(104_857 / 131_072) * 100}%`,
+      })
+    })
+
+    it('says the next message compacts once the threshold is passed', () => {
+      mockTokens({
+        tokenCount: 110_000,
+        maxTokens: 131_072,
+        compaction: { mode: 'compact', atTokens: 104_857, budgetTokens: 131_072 },
+      })
+      render(<TokenCounter />)
+      expect(screen.getByText('Next message')).toBeInTheDocument()
+    })
+
+    it('names trimming when Auto Compact is off but a limit is set', () => {
+      mockTokens({
+        tokenCount: 100,
+        maxTokens: 8_000,
+        compaction: { mode: 'trim', atTokens: 6_400, budgetTokens: 8_000 },
+      })
+      render(<TokenCounter />)
+      expect(screen.getByText('Trims at')).toBeInTheDocument()
+      expect(screen.getByText('Until trim')).toBeInTheDocument()
+    })
+
+    it('says auto compact is off when the thread leaves context alone', () => {
+      mockTokens({ tokenCount: 100, maxTokens: 1000 })
+      render(<TokenCounter />)
+      expect(screen.getByText('Auto compact')).toBeInTheDocument()
+      expect(screen.getByText('Off')).toBeInTheDocument()
+      expect(screen.queryByTestId('compaction-marker')).not.toBeInTheDocument()
+    })
+  })
 })
