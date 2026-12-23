@@ -418,6 +418,44 @@ describe('isToolSupported', () => {
     expect(await ext.isToolSupported('foo')).toBe(true)
     expect(mockReadFileSync).toHaveBeenCalledWith('/abs/tokenizer_config.json')
   })
+
+  describe('for a model imported from a folder', () => {
+    const folder = '/Users/me/Models/some-model-4bit'
+
+    function setup(files: Record<string, string>) {
+      mockReadYaml.mockResolvedValue({ model_path: folder })
+      mockFileStat.mockResolvedValue({ isDirectory: true, size: 0 })
+      mockExistsSync.mockImplementation(async (p: string) => p in files)
+      mockReadFileSync.mockImplementation(async (p: string) => files[p])
+      mockReadGguf.mockRejectedValue(new Error('not a GGUF file'))
+    }
+
+    it('detects tools from tokenizer_config.json inside the folder', async () => {
+      setup({
+        [`${folder}/tokenizer_config.json`]: JSON.stringify({
+          chat_template: '{% if tools %}...{% endif %}',
+        }),
+      })
+      expect(await newExt().isToolSupported('foo')).toBe(true)
+      expect(mockReadGguf).not.toHaveBeenCalled()
+    })
+
+    it('detects tools from chat_template.jinja inside the folder', async () => {
+      setup({
+        [`${folder}/tokenizer_config.json`]: '{}',
+        [`${folder}/chat_template.jinja`]: '{%- if tools %}...{%- endif %}',
+      })
+      expect(await newExt().isToolSupported('foo')).toBe(true)
+    })
+
+    it('returns false when the template has no tools', async () => {
+      setup({
+        [`${folder}/tokenizer_config.json`]: '{}',
+        [`${folder}/chat_template.jinja`]: '{{ message.content }}',
+      })
+      expect(await newExt().isToolSupported('foo')).toBe(false)
+    })
+  })
 })
 
 describe('getRandomPort', () => {

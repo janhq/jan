@@ -1056,9 +1056,15 @@ export default class mlx_extension extends AIEngine {
       modelPath = await joinPath([janDataFolderPath, modelConfig.model_path])
     }
 
-    // Check if model is safetensors or GGUF
-    const isSafetensors = modelPath.endsWith('.safetensors')
-    const modelDir = modelPath.substring(0, modelPath.lastIndexOf('/'))
+    // Check if model is safetensors or GGUF. A model imported from a folder
+    // has the folder itself as its path, and an MLX folder holds safetensors.
+    const isFolder =
+      !/\.(safetensors|gguf)$/i.test(modelPath) &&
+      !!(await fs.fileStat(modelPath).catch(() => undefined))?.isDirectory
+    const isSafetensors = isFolder || modelPath.endsWith('.safetensors')
+    const modelDir = isFolder
+      ? modelPath
+      : modelPath.substring(0, modelPath.lastIndexOf('/'))
 
     // For safetensors models, check multiple sources for tool support
     if (isSafetensors) {
