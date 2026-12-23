@@ -10,6 +10,8 @@ import {
   isAbortLike,
   isRetryableSendError,
   isRunning,
+  stalledStepNote,
+  MAX_STALLED_STEPS,
   __testing,
   type PendingToolCall,
   type StepResult,
@@ -402,6 +404,94 @@ describe('runTurn', () => {
     const parts = (secondCall.at(-1) as { parts: any[] }).parts
     expect(parts[0].state).toBe('output-available')
     expect(parts[0].output).toBe('ok')
+  })
+})
+
+describe('stalled steps', () => {
+  const sentence =
+    'Actually, I am fairly confident now that the venue is in the northern district.'
+  // A server that would go on forever: the runner has to end the step.
+  const loopingStream = (cancelled: { value: boolean }) =>
+    new ReadableStream<UIMessageChunk>({
+      pull(c) {
+        c.enqueue({ type: 'reasoning-delta', id: 'r', delta: `${sentence}\n` } as UIMessageChunk)
+      },
+      cancel() {
+        cancelled.value = true
+      },
+    })
+  const reasoningCapStep = (): UIMessageChunk[] => [
+    { type: 'reasoning-delta', id: 'r', delta: 'thinking long' } as UIMessageChunk,
+    { type: 'finish', finishReason: 'length' } as UIMessageChunk,
+  ]
+  const textOf = (m: UIMessage) =>
+    m.parts.map((p) => ('text' in p ? p.text : '')).join('')
+
+  it('ends a looping step, stops its request and tells the model', async () => {
+    const cancelled = { value: false }
+    const signals: AbortSignal[] = []
+    let call = 0
+    const d = deps([])
+    d.sendStep = vi.fn(async (_m: UIMessage[], s: AbortSignal) => {
+      signals.push(s)
+      return call++ === 0 ? loopingStream(cancelled) : streamOf(textStep('decided'))
+    })
+
+    const out = await runTurn({
+      messages: [user('find the venues')],
+      deps: d,
+      signal: new AbortController().signal,
+    })
+
+    expect(out.stoppedBy).toBe('done')
+    expect(cancelled.value).toBe(true)
+    expect(signals[0].aborted).toBe(true)
+    const second = d.sendStep.mock.calls[1][0] as UIMessage[]
+    // The loop is not read back; the note is.
+    expect(JSON.stringify(second)).not.toContain(sentence)
+    expect(textOf(second.at(-1)!)).toContain(stalledStepNote('repeating'))
+    // Still shown: the transcript keeps what the model wrote.
+    expect(d.onStep.mock.calls[0][0].result.repeating).toBe(true)
+  })
+
+  it('nudges on a step the output cap ended while thinking', async () => {
+    const d = deps([reasoningCapStep(), textStep('answer')])
+    const out = await runTurn({
+      messages: [user('go')],
+      deps: d,
+      signal: new AbortController().signal,
+    })
+    expect(out.stoppedBy).toBe('done')
+    const second = d.sendStep.mock.calls[1][0] as UIMessage[]
+    expect(textOf(second.at(-1)!)).toContain(stalledStepNote('length'))
+  })
+
+  it('ends the run on an answer the cap cut short, as before', async () => {
+    const d = deps([
+      [
+        { type: 'text-delta', id: 't', delta: 'a long answ' } as UIMessageChunk,
+        { type: 'finish', finishReason: 'length' } as UIMessageChunk,
+      ],
+    ])
+    const out = await runTurn({
+      messages: [user('go')],
+      deps: d,
+      signal: new AbortController().signal,
+    })
+    expect(out.stoppedBy).toBe('done')
+    expect(d.sendStep).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops a run that keeps stalling', async () => {
+    const d = deps([reasoningCapStep()])
+    const out = await runTurn({
+      messages: [user('go')],
+      deps: d,
+      signal: new AbortController().signal,
+    })
+    expect(out.stoppedBy).toBe('error')
+    expect(out.errorText).toMatch(/output limit/)
+    expect(d.sendStep).toHaveBeenCalledTimes(MAX_STALLED_STEPS + 1)
   })
 })
 

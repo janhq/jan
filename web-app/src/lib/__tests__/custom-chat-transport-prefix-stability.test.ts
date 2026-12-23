@@ -438,6 +438,43 @@ describe('CustomChatTransport output-token cap', () => {
     expect(streamTextCalls[0]).not.toHaveProperty('maxOutputTokens')
   })
 
+  // Cowork's default: a model looping in its reasoning stops at the cap
+  // instead of filling the context window.
+  class CappedTransport extends CustomChatTransport {
+    protected override defaultMaxOutputTokens() {
+      return 32_768
+    }
+  }
+
+  it("sends a subclass's default cap when the assistant sets none", async () => {
+    h.assistantParameters = {}
+    await drain(
+      await send(new CappedTransport('you are jan', 'thread-1'), [user('u1', 'hello')])
+    )
+    expect(streamTextCalls[0].maxOutputTokens).toBe(32_768)
+  })
+
+  it("keeps the assistant's own cap, or its 0, over the default", async () => {
+    h.assistantParameters = { max_output_tokens: '4096' }
+    await drain(
+      await send(new CappedTransport('you are jan', 'thread-1'), [user('u1', 'hello')])
+    )
+    h.assistantParameters = { max_output_tokens: 0 }
+    await drain(
+      await send(new CappedTransport('you are jan', 'thread-2'), [user('u1', 'hello')])
+    )
+    expect(streamTextCalls[0].maxOutputTokens).toBe(4096)
+    expect(streamTextCalls[1]).not.toHaveProperty('maxOutputTokens')
+  })
+
+  it('sends no cap by default', async () => {
+    h.assistantParameters = {}
+    await drain(
+      await send(new CustomChatTransport('you are jan', 'thread-1'), [user('u1', 'hello')])
+    )
+    expect(streamTextCalls[0]).not.toHaveProperty('maxOutputTokens')
+  })
+
   afterAll(() => {
     h.predefinedRemote = false
   })

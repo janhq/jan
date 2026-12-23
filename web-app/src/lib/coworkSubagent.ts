@@ -14,7 +14,10 @@ import {
   TODO_TOOL_NAME,
 } from '@/lib/coworkTools'
 import { MONITOR_TOOL_NAME } from '@/lib/coworkMonitor'
-import { MAX_SUBAGENT_STEPS } from '@/lib/coworkBudget'
+import {
+  MAX_STEP_OUTPUT_TOKENS,
+  MAX_SUBAGENT_STEPS,
+} from '@/lib/coworkBudget'
 import { createStepMetadata } from '@/lib/stepMetadata'
 import {
   runTurn,
@@ -691,6 +694,7 @@ function childStep(opts: {
       system: opts.system,
       messages: modelMessages,
       abortSignal: opts.signal,
+      maxOutputTokens: MAX_STEP_OUTPUT_TOKENS,
       tools: Object.keys(opts.tools).length > 0 ? opts.tools : undefined,
       toolChoice: Object.keys(opts.tools).length > 0 ? 'auto' : undefined,
     })

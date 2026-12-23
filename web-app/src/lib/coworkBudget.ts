@@ -14,6 +14,15 @@ export const MAX_AGENT_STEPS = 100
 export const MAX_SUBAGENT_STEPS = 30
 
 /**
+ * Most tokens one agent step may generate, reasoning included. Without a cap a
+ * model looping in its reasoning writes until prompt and reply fill the context
+ * window, and the server rejects the request; with it the step ends at the cap
+ * and the runner nudges the model on. Far above what a step of honest work
+ * writes. An assistant's own Max Tokens still wins.
+ */
+export const MAX_STEP_OUTPUT_TOKENS = 32_768
+
+/**
  * Token spend for one user request, matching what the Rust loop enforced.
  *
  * Per request, not per session, because that is where `SessionBudget` actually

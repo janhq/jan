@@ -33,7 +33,7 @@ import {
   type SubagentResult,
 } from '../coworkSubagent'
 import type { StreamEvent } from '@/hooks/useCoworkRun'
-import { MAX_SUBAGENT_STEPS } from '../coworkBudget'
+import { MAX_STEP_OUTPUT_TOKENS, MAX_SUBAGENT_STEPS } from '../coworkBudget'
 
 const tools = (...names: string[]): Record<string, Tool> =>
   Object.fromEntries(names.map((n) => [n, {} as Tool]))
@@ -566,6 +566,15 @@ describe('runSubagent', () => {
     await runSubagent(baseOpts())
     expect(streamText).toHaveBeenCalledWith(
       expect.objectContaining({ model: 'model-instance' })
+    )
+  })
+
+  // A child looping in its reasoning stops at the cap, not at the window.
+  it('caps how much one child step may write', async () => {
+    mockSteps([textStep('done')])
+    await runSubagent(baseOpts())
+    expect(streamText).toHaveBeenCalledWith(
+      expect.objectContaining({ maxOutputTokens: MAX_STEP_OUTPUT_TOKENS })
     )
   })
 

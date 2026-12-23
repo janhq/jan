@@ -10,6 +10,7 @@ import {
   type BudgetStop,
 } from '@/lib/coworkBudget'
 import { attachPings } from '@/lib/coworkPing'
+import { createRepetitionDetector } from '@/lib/coworkRepetition'
 import { encodeToolImageSentinel } from '@/lib/tool-image-sentinel'
 
 /**
@@ -61,6 +62,10 @@ export type StepResult = {
   metadata?: Record<string, unknown>
   errorText?: string
   aborted: boolean
+  /** The provider's reason the step ended (`length` at the output cap). */
+  finishReason?: string
+  /** Cut short by the runner: the model kept writing the same sentences. */
+  repeating?: boolean
 }
 
 export type RunHandle = {
@@ -172,6 +177,26 @@ export function isRetryableSendError(message: string): boolean {
  * short enough that the user does not read it as a hang. */
 const SEND_RETRY_DELAY_MS = 250
 
+/**
+ * Steps in a row the runner nudges on after a stalled one (a loop or the
+ * output cap) before it stops the run: a model that stalls again right after
+ * being told is not going to recover by itself.
+ */
+export const MAX_STALLED_STEPS = 2
+
+/** What the model is told after a stalled step, in place of its output. */
+export function stalledStepNote(reason: 'repeating' | 'length'): string {
+  const what =
+    reason === 'repeating'
+      ? 'it kept repeating the same sentences'
+      : 'it reached the output limit for one step while still thinking'
+  return (
+    `Your last step was stopped: ${what}. Do not restate it. Make the ` +
+    'decision you were weighing, note any doubt in one line, and go on with ' +
+    'the next action.'
+  )
+}
+
 /** Settle a pending `ask`. Returns false when the request is already gone. */
 export function answerAsk(
   sid: string,
@@ -217,7 +242,9 @@ export type StreamSink = {
  */
 export async function consumeStep(
   stream: ReadableStream<UIMessageChunk>,
-  sink: StreamSink
+  sink: StreamSink,
+  /** Ends the step early, as `repeating`, once it starts looping. */
+  repetition?: ReturnType<typeof createRepetitionDetector>
 ): Promise<StepResult> {
   const reader = stream.getReader()
   const result: StepResult = {
@@ -236,10 +263,12 @@ export async function consumeStep(
         case 'text-delta':
           result.text += chunk.delta
           sink.onText(chunk.delta)
+          result.repeating = repetition?.push(chunk.delta)
           break
         case 'reasoning-delta':
           result.reasoning += chunk.delta
           sink.onReasoning(chunk.delta)
+          result.repeating = repetition?.push(chunk.delta)
           break
         case 'tool-input-start':
           sink.onToolStart(chunk.toolCallId, chunk.toolName)
@@ -264,6 +293,9 @@ export async function consumeStep(
           result.aborted = true
           break
         case 'finish': {
+          if (typeof chunk.finishReason === 'string') {
+            result.finishReason = chunk.finishReason
+          }
           result.usage = usageOf(chunk.messageMetadata) ?? result.usage
           const meta = chunk.messageMetadata
           if (meta && typeof meta === 'object') {
@@ -273,6 +305,12 @@ export async function consumeStep(
         }
         default:
           break
+      }
+      if (result.repeating) {
+        // Stops reading; the caller aborts the request so the server stops
+        // generating too.
+        await reader.cancel().catch(() => {})
+        break
       }
     }
   } finally {
@@ -424,6 +462,7 @@ export async function runTurn(opts: {
   // conversation, so summing totals charges the same context once per step.
   let spend = newSpend(opts.sessionTokens ?? 0)
   let usage: Usage | null = null
+  let stalledSteps = 0
 
   for (;;) {
     if (signal.aborted) {
@@ -487,9 +526,15 @@ export async function runTurn(opts: {
           deps.sink.onToolCall(c)
         },
       }
+      // Per step, so a step cut short for looping stops the server's generation
+      // without aborting the run.
+      const stepAbort = new AbortController()
+      const onRunAbort = () => stepAbort.abort(signal.reason)
+      signal.addEventListener('abort', onRunAbort, { once: true })
       try {
-        const stream = await deps.sendStep([...messages], signal)
-        result = await consumeStep(stream, sink)
+        const stream = await deps.sendStep([...messages], stepAbort.signal)
+        result = await consumeStep(stream, sink, createRepetitionDetector())
+        if (result.repeating) stepAbort.abort()
       } catch (e) {
         if (isAbortLike(e, signal)) {
           return {
@@ -518,6 +563,8 @@ export async function runTurn(opts: {
           stoppedBy: 'error',
           errorText,
         }
+      } finally {
+        signal.removeEventListener('abort', onRunAbort)
       }
       // A dropped connection can also surface as an error chunk — streamText
       // reports transport failures through the stream — so an error that
@@ -543,6 +590,44 @@ export async function runTurn(opts: {
       usage = result.usage
       spend = recordSpend(spend, result.usage)
     }
+
+    // A looping step, or one the output cap ended in its reasoning, with no
+    // answer and no call: its output stays in the transcript but not in the
+    // history, where the model would read the loop back, and the model is told
+    // what happened instead. An answer the cap cut short ends the run as it
+    // always has.
+    const stalled = result.repeating
+      ? 'repeating'
+      : result.finishReason === 'length' &&
+          result.toolCalls.length === 0 &&
+          !result.text.trim()
+        ? 'length'
+        : null
+    if (stalled && !result.errorText && !signal.aborted) {
+      deps.onStep({
+        step,
+        result,
+        turns: turnsFor(result, new Map()),
+        outcomes: new Map(),
+      })
+      stalledSteps += 1
+      if (stalledSteps > MAX_STALLED_STEPS) {
+        return {
+          messages,
+          steps: step,
+          usage,
+          sessionTokens: spend.spent,
+          stoppedBy: 'error',
+          errorText:
+            stalled === 'repeating'
+              ? 'The model kept repeating itself and was stopped.'
+              : 'The model kept reaching the output limit while still thinking.',
+        }
+      }
+      attachPings(messages, [stalledStepNote(stalled)])
+      continue
+    }
+    stalledSteps = 0
 
     if (result.errorText) {
       // Only when the step produced something: an assistant message with no
