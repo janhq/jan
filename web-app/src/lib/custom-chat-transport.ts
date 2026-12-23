@@ -1013,11 +1013,6 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     this.systemMessage = systemMessage
   }
 
-  // Inference params follow the thread's assigned assistant so in-chat agent
-  // switches take effect immediately. A thread with no real assistant
-  // (model-only / "None") uses no assistant params — matching the switcher.
-  // Only off-thread (no threadId / thread not yet in store) do we fall back to
-  // the global current assistant.
   /**
    * The budget the last request was trimmed to, kept so an overflow can be
    * told apart from one the next request would repeat (see
@@ -1110,6 +1105,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     return readContextPolicy(inferenceParams)
   }
 
+  // Inference params follow the thread's assigned assistant so in-chat agent
+  // switches take effect immediately. A thread with no real assistant
+  // (model-only / "None") uses no assistant params — matching the switcher.
+  // Only off-thread (no threadId / thread not yet in store) do we fall back to
+  // the global current assistant.
   private getActiveInferenceParams(): Record<string, unknown> {
     const thread = this.threadId
       ? useThreads.getState().threads[this.threadId]
