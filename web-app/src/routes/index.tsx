@@ -28,6 +28,8 @@ import AddProjectDialog from '@/containers/dialogs/AddProjectDialog'
 import { useThreadManagement } from '@/hooks/useThreadManagement'
 import { useHomeScope } from '@/hooks/useHomeScope'
 import { useFolderDraft } from '@/hooks/useFolderDraft'
+import { useStartTask } from '@/hooks/useStartTask'
+import { ContinueAsTaskDialog } from '@/containers/dialogs/ContinueAsTaskDialog'
 
 export const Route = createFileRoute(route.home as any)({
   component: Index,
@@ -48,14 +50,16 @@ function Index() {
   const { setCurrentThreadId } = useThreads()
   useTools()
 
-  // One home flow: every new conversation is an ordinary chat. Attaching a
-  // folder only gives that chat the folder (see useFolderDraft). No mode
-  // selector, no hidden classifier. The project is route-local intent so it
-  // never leaks into the next draft.
+  // A new conversation is an ordinary chat. Attaching a folder only gives that
+  // chat the folder (see useFolderDraft). No mode selector, no hidden
+  // classifier: a task is had only by asking for one, from + -> Start as task,
+  // after the same confirmation a chat's Continue as task shows. The project
+  // is route-local intent so it never leaks into the next draft.
   const { project, setProject } = useHomeScope()
   const [projectDialogOpen, setProjectDialogOpen] = useState(false)
   const { addFolder, folders: projects } = useThreadManagement()
   const workspace = useFolderDraft()
+  const task = useStartTask(workspace.folder, project)
 
   const hasValidProviders = hasUsableProvider(providers)
 
@@ -69,6 +73,13 @@ function Index() {
 
   return (
     <div className="flex h-full flex-col justify-center">
+      <ContinueAsTaskDialog
+        variant="start"
+        open={task.open}
+        onOpenChange={task.setOpen}
+        folder={workspace.folder}
+        onConfirm={task.start}
+      />
       <AddProjectDialog
         open={projectDialogOpen}
         onOpenChange={setProjectDialogOpen}
@@ -113,6 +124,11 @@ function Index() {
                   onAttachFolder={workspace.available ? workspace.attach : undefined}
                   onSelectProject={setProject}
                   onAddProject={() => setProjectDialogOpen(true)}
+                  onStartAsTask={
+                    workspace.available && !workspace.temporary
+                      ? () => task.setOpen(true)
+                      : undefined
+                  }
                 />
               }
               draftFolder={workspace.folder}

@@ -29,6 +29,8 @@ import { SidebarMenu } from '@/components/ui/sidebar'
 import { CoworkComposerMenu } from '@/containers/CoworkComposerMenu'
 import { DraftWorkspacePill } from '@/containers/DraftWorkspacePill'
 import { useFolderDraft } from '@/hooks/useFolderDraft'
+import { useStartTask } from '@/hooks/useStartTask'
+import { ContinueAsTaskDialog } from '@/containers/dialogs/ContinueAsTaskDialog'
 
 export const Route = createFileRoute('/project/$projectId')({
   component: ProjectPageContent,
@@ -50,6 +52,7 @@ function ProjectPageContent() {
   const project = getFolderById(projectId)
   // A folder attached here is given to the project's next chat.
   const workspace = useFolderDraft()
+  const task = useStartTask(workspace.folder, project)
 
   // Find the assigned assistant
   const projectAssistant = useMemo(() => {
@@ -92,6 +95,13 @@ function ProjectPageContent() {
 
   return (
     <div className="flex flex-col h-svh w-full">
+      <ContinueAsTaskDialog
+        variant="start"
+        open={task.open}
+        onOpenChange={task.setOpen}
+        folder={workspace.folder}
+        onConfirm={task.start}
+      />
       <HeaderPage>
         <div className="flex items-center justify-between w-full">
           <ConversationHeaderTitle project={project} />
@@ -139,6 +149,11 @@ function ProjectPageContent() {
               menuWorkspace={
                 <CoworkComposerMenu
                   onAttachFolder={workspace.available ? workspace.attach : undefined}
+                  onStartAsTask={
+                    workspace.available && !workspace.temporary
+                      ? () => task.setOpen(true)
+                      : undefined
+                  }
                 />
               }
               draftFolder={workspace.folder}

@@ -20,6 +20,8 @@ type Props = {
   onAddProject?: () => void
   /** An existing chat only: hand the conversation to the Cowork runner. */
   onContinueAsTask?: () => void
+  /** A draft only: start a Cowork task instead of a chat. */
+  onStartAsTask?: () => void
 }
 
 /**
@@ -34,6 +36,7 @@ export function CoworkComposerMenu({
   onSelectProject,
   onAddProject,
   onContinueAsTask,
+  onStartAsTask,
 }: Props) {
   const { t } = useTranslation()
   const canPickProject = !!onSelectProject || !!onAddProject
@@ -49,6 +52,12 @@ export function CoworkComposerMenu({
         <DropdownMenuItem onSelect={onContinueAsTask}>
           <ListChecks className="size-4 text-muted-foreground" />
           {t('common:continueAsTask.action')}
+        </DropdownMenuItem>
+      )}
+      {onStartAsTask && (
+        <DropdownMenuItem onSelect={onStartAsTask}>
+          <ListChecks className="size-4 text-muted-foreground" />
+          {t('common:startAsTask.action')}
         </DropdownMenuItem>
       )}
       {canPickProject && (

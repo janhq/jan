@@ -17,19 +17,24 @@ type Props = {
   /** The chat's attached folder: a task edits it without asking per change. */
   folder: string | null
   onConfirm: () => Promise<void>
+  /** `start`: a new task from a draft, rather than an existing chat. */
+  variant?: 'continue' | 'start'
 }
 
 /**
- * Confirms handing a chat to the Cowork runner. A task works with less asking
- * than a chat does, so the switch is never silent about what it grants.
+ * Confirms handing a chat to the Cowork runner, or starting a draft as a task.
+ * A task works with less asking than a chat does, so the switch is never
+ * silent about what it grants.
  */
 export function ContinueAsTaskDialog({
   open,
   onOpenChange,
   folder,
   onConfirm,
+  variant = 'continue',
 }: Props) {
   const { t } = useTranslation()
+  const keys = variant === 'start' ? 'startAsTask' : 'continueAsTask'
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,11 +62,11 @@ export function ContinueAsTaskDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('common:continueAsTask.title')}</DialogTitle>
+          <DialogTitle>{t(`common:${keys}.title`)}</DialogTitle>
           <DialogDescription>
             {folder
-              ? t('common:continueAsTask.descriptionFolder', { folder })
-              : t('common:continueAsTask.description')}
+              ? t(`common:${keys}.descriptionFolder`, { folder })
+              : t(`common:${keys}.description`)}
           </DialogDescription>
         </DialogHeader>
         {error && (
@@ -79,7 +84,7 @@ export function ContinueAsTaskDialog({
             {t('common:cancel')}
           </Button>
           <Button size="sm" autoFocus disabled={saving} onClick={handleConfirm}>
-            {t('common:continueAsTask.confirm')}
+            {t(`common:${keys}.confirm`)}
           </Button>
         </DialogFooter>
       </DialogContent>

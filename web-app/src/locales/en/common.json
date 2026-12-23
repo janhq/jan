@@ -947,6 +947,13 @@
     "descriptionFolder": "Jan keeps this conversation and continues it as a Cowork task. A task can edit files and run commands in {{folder}} without asking for each change. You cannot switch it back to a chat.",
     "confirm": "Continue as task"
   },
+  "startAsTask": {
+    "action": "Start as task",
+    "title": "Start a task?",
+    "description": "Jan starts a Cowork task instead of a chat. A task can run tools, write files and run commands in its own workspace without asking for each step. You cannot switch it to a chat.",
+    "descriptionFolder": "Jan starts a Cowork task instead of a chat. A task can edit files and run commands in {{folder}} without asking for each change. You cannot switch it to a chat.",
+    "confirm": "Start task"
+  },
   "untitledThread": "your conversation",
   "runNotification": {
     "finish": {

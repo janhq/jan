@@ -669,5 +669,12 @@
     "description": "Jan mantiene questa conversazione e la continua come attività Cowork. Un'attività può usare strumenti, scrivere file ed eseguire comandi nel proprio spazio di lavoro senza chiedere a ogni passo. Non può tornare a essere una chat.",
     "descriptionFolder": "Jan mantiene questa conversazione e la continua come attività Cowork. Un'attività può modificare file ed eseguire comandi in {{folder}} senza chiedere a ogni modifica. Non può tornare a essere una chat.",
     "confirm": "Continua come attività"
+  },
+  "startAsTask": {
+    "action": "Avvia come attività",
+    "title": "Avviare un’attività?",
+    "description": "Jan avvia un’attività Cowork invece di una chat. Un’attività può usare strumenti, scrivere file ed eseguire comandi nel proprio spazio di lavoro senza chiedere a ogni passaggio. Non potrai trasformarla in una chat.",
+    "descriptionFolder": "Jan avvia un’attività Cowork invece di una chat. Un’attività può modificare file ed eseguire comandi in {{folder}} senza chiedere a ogni modifica. Non potrai trasformarla in una chat.",
+    "confirm": "Avvia attività"
   }
 }

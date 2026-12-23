@@ -580,5 +580,12 @@
     "description": "Jan zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może używać narzędzi, zapisywać pliki i uruchamiać polecenia we własnym obszarze roboczym bez pytania przy każdym kroku. Nie można go z powrotem zmienić w czat.",
     "descriptionFolder": "Jan zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może edytować pliki i uruchamiać polecenia w {{folder}} bez pytania przy każdej zmianie. Nie można go z powrotem zmienić w czat.",
     "confirm": "Kontynuuj jako zadanie"
+  },
+  "startAsTask": {
+    "action": "Rozpocznij jako zadanie",
+    "title": "Rozpocząć zadanie?",
+    "description": "Jan rozpocznie zadanie Cowork zamiast czatu. Zadanie może używać narzędzi, zapisywać pliki i uruchamiać polecenia we własnym obszarze roboczym bez pytania przy każdym kroku. Nie można go zamienić na czat.",
+    "descriptionFolder": "Jan rozpocznie zadanie Cowork zamiast czatu. Zadanie może edytować pliki i uruchamiać polecenia w {{folder}} bez pytania przy każdej zmianie. Nie można go zamienić na czat.",
+    "confirm": "Rozpocznij zadanie"
   }
 }

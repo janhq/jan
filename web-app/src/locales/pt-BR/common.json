@@ -575,5 +575,12 @@
     "description": "O Jan mantém esta conversa e a continua como uma tarefa do Cowork. Uma tarefa pode usar ferramentas, gravar arquivos e executar comandos no próprio espaço de trabalho sem perguntar a cada etapa. Ela não pode voltar a ser um chat.",
     "descriptionFolder": "O Jan mantém esta conversa e a continua como uma tarefa do Cowork. Uma tarefa pode editar arquivos e executar comandos em {{folder}} sem perguntar a cada alteração. Ela não pode voltar a ser um chat.",
     "confirm": "Continuar como tarefa"
+  },
+  "startAsTask": {
+    "action": "Iniciar como tarefa",
+    "title": "Iniciar uma tarefa?",
+    "description": "O Jan inicia uma tarefa do Cowork em vez de um chat. Uma tarefa pode usar ferramentas, gravar arquivos e executar comandos no próprio espaço de trabalho sem perguntar a cada etapa. Não é possível transformá-la em chat.",
+    "descriptionFolder": "O Jan inicia uma tarefa do Cowork em vez de um chat. Uma tarefa pode editar arquivos e executar comandos em {{folder}} sem perguntar a cada alteração. Não é possível transformá-la em chat.",
+    "confirm": "Iniciar tarefa"
   }
 }

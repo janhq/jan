@@ -577,5 +577,12 @@
     "description": "Jan conserve cette conversation et la poursuit en tâche Cowork. Une tâche peut utiliser des outils, écrire des fichiers et exécuter des commandes dans son propre espace de travail sans demander à chaque étape. Elle ne peut pas redevenir une discussion.",
     "descriptionFolder": "Jan conserve cette conversation et la poursuit en tâche Cowork. Une tâche peut modifier des fichiers et exécuter des commandes dans {{folder}} sans demander à chaque modification. Elle ne peut pas redevenir une discussion.",
     "confirm": "Continuer en tâche"
+  },
+  "startAsTask": {
+    "action": "Démarrer comme tâche",
+    "title": "Démarrer une tâche ?",
+    "description": "Jan démarre une tâche Cowork au lieu d’une discussion. Une tâche peut utiliser des outils, écrire des fichiers et exécuter des commandes dans son propre espace de travail sans demander à chaque étape. Vous ne pourrez pas la transformer en discussion.",
+    "descriptionFolder": "Jan démarre une tâche Cowork au lieu d’une discussion. Une tâche peut modifier des fichiers et exécuter des commandes dans {{folder}} sans demander à chaque modification. Vous ne pourrez pas la transformer en discussion.",
+    "confirm": "Démarrer la tâche"
   }
 }
