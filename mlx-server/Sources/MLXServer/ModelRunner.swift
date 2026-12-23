@@ -164,7 +164,34 @@ actor ModelRunner {
         }
 
         return Chat.Message(
-            role: role, content: message.content.textContent, images: images, videos: videos)
+            role: role, content: message.content.textContent, images: images, videos: videos,
+            tool: Self.toolMetadata(for: message))
+    }
+
+    /// The calls an assistant message made, or the call a tool message answers.
+    /// Without these the chat template cannot show the model that a result
+    /// belongs to its own call, and it often makes the same call again.
+    nonisolated static func toolMetadata(for message: ChatMessage) -> Chat.Message.Tool? {
+        switch message.role {
+        case "assistant":
+            guard let calls = message.tool_calls, !calls.isEmpty else { return nil }
+            return .calls(
+                calls.map { call in
+                    let arguments = try? JSONDecoder().decode(
+                        [String: JSONValue].self, from: Data(call.function.arguments.utf8))
+                    if arguments == nil {
+                        log("[mlx] Warning: Arguments of tool call \(call.function.name) are not a JSON object")
+                    }
+                    return ToolCall(
+                        function: .init(name: call.function.name, arguments: arguments ?? [:]),
+                        id: call.id)
+                })
+        case "tool":
+            guard let id = message.tool_call_id, !id.isEmpty else { return nil }
+            return .result(id: id)
+        default:
+            return nil
+        }
     }
 
     /// Build GenerateParameters from individual parameters
@@ -216,7 +243,7 @@ actor ModelRunner {
         var completionInfo: GenerateCompletionInfo?
 
         do {
-            for try await item in session.streamDetails(to: currentMessage?.content ?? "", images: currentMessage?.images ?? [], videos: []) {
+            for try await item in session.streamDetails(to: [currentMessage ?? .user("")]) {
                 try Task.checkCancellation()
 
                 switch item {
@@ -306,7 +333,7 @@ actor ModelRunner {
                 var completionTokenCount = 0
                 var hasToolCalls = false
                 do {
-                    for try await item in session.streamDetails(to: currentMessage?.content ?? "", images: currentMessage?.images ?? [], videos: []) {
+                    for try await item in session.streamDetails(to: [currentMessage ?? .user("")]) {
 
                         if Task.isCancelled {
                             log("[mlx] Stream generation cancelled by client")
