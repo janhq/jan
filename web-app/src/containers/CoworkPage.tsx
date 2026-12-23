@@ -1172,28 +1172,28 @@ export function CoworkPage() {
    * The transcript (`turns`) is untouched — compaction rewrites what the model
    * replays, not what the user reads.
    */
-  const handleCompact = async () => {
+  const handleCompact = async (): Promise<boolean> => {
     const sid = session?.id
     const msgs = session?.messages ?? []
     if (!sid || msgs.length === 0) {
       toast(t('common:cmdNothingToCompact'))
-      return
+      return false
     }
     if (!selectedModel?.id) {
       toast.error(t('common:selectModel'))
-      return
+      return false
     }
     const provider = providers.find((p) => p.provider === selectedProvider)
     if (!provider) {
       toast.error(t('common:selectModel'))
-      return
+      return false
     }
     try {
       const model = await ModelFactory.createModel(selectedModel.id, provider)
       const result = await compactMessages(msgs, MANUAL_COMPACT_CONFIG, model)
       if (result.trimmedCount === 0 || !result.compactedSummary) {
         toast(t('common:cmdNothingToCompact'))
-        return
+        return false
       }
       useCoworkSessions.getState().setMessages(sid, result.messages)
       toast.success(
@@ -1202,8 +1202,10 @@ export function CoworkPage() {
           after: result.messages.length,
         })
       )
+      return true
     } catch (e) {
       toast.error(t('common:cmdCompactFailed', { error: String(e) }))
+      return false
     }
   }
 
@@ -1750,7 +1752,15 @@ export function CoworkPage() {
                   {stoppedBy === 'tokens' && (
                     <CoworkBudgetNotice
                       kind="tokens"
-                      onCompact={() => void handleCompact()}
+                      onContinue={() => void handleSubmit('Continue.')}
+                      // The run stopped mid-task: once compacted, it resumes
+                      // the way Keep going does, instead of leaving the notice
+                      // up and the agent idle.
+                      onCompact={() =>
+                        void handleCompact().then((compacted) => {
+                          if (compacted) handleSubmit('Continue.')
+                        })
+                      }
                       // A new conversation starts on the home composer; creating a
                       // session here would leave the URL on the old one.
                       onNewSession={() => void navigate({ to: route.home })}
