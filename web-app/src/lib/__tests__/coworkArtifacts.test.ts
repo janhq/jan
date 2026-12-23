@@ -180,6 +180,40 @@ describe('artifactsFromTurns', () => {
     expect(artifactsFromTurns([])).toEqual([])
   })
 
+  // Regression: the card resolved the name against the sandbox root and the
+  // preview pane answered 404.
+  it('resolves a shell-named file in the directory the command cd-ed to', () => {
+    const shellTurn = (command: string) =>
+      ({
+        role: 'tool',
+        content: '',
+        name: 'shell',
+        args: { command },
+        status: 'done',
+        isError: false,
+        result: 'Saved page.html (2 KB)',
+      }) as CoworkTurn
+    const root = '/data/threads/t1'
+
+    expect(
+      artifactsFromTurns(
+        [shellTurn(`cd ${root}/research/d && curl -s https://x -o page.html; ls page.html`)],
+        root
+      ).map((a) => a.path)
+    ).toEqual([`${root}/research/d/page.html`])
+    expect(
+      artifactsFromTurns([shellTurn("cd 'research/d'; curl -so page.html https://x")], root).map(
+        (a) => a.path
+      )
+    ).toEqual([`${root}/research/d/page.html`])
+    // A cd out of the sandbox is not followed.
+    expect(
+      artifactsFromTurns([shellTurn('cd /etc && curl -so page.html https://x')], root).map(
+        (a) => a.path
+      )
+    ).toEqual([`${root}/page.html`])
+  })
+
   it('recovers an mp4 a shell download produced (quoted spaces in the name)', () => {
     const turns = [
       {
