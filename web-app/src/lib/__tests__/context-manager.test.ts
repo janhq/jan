@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { UIMessage } from '@ai-sdk/react'
 import { MockLanguageModelV3 } from 'ai/test'
+import { jsonSchema, type Tool } from 'ai'
 import {
   estimateTokens,
   estimateMessageTokens,
@@ -8,6 +9,7 @@ import {
   trimMessages,
   compactMessages,
   deriveToolOutputCap,
+  estimateToolSchemaTokens,
   type ContextManagerConfig,
 } from '../context-manager'
 import { encodeToolImageSentinel } from '../tool-image-sentinel'
@@ -434,5 +436,42 @@ describe('deriveToolOutputCap', () => {
 
   it('returns a whole number of characters', () => {
     expect(Number.isInteger(deriveToolOutputCap(8_191))).toBe(true)
+  })
+})
+
+describe('estimateToolSchemaTokens', () => {
+  const tool = (description: string, properties: object): Tool =>
+    ({
+      description,
+      inputSchema: jsonSchema({ type: 'object', properties }),
+    }) as Tool
+
+  it('is zero without tools', () => {
+    expect(estimateToolSchemaTokens(undefined)).toBe(0)
+    expect(estimateToolSchemaTokens({})).toBe(0)
+  })
+
+  it('counts each tool name, description and parameter schema', () => {
+    const search = tool('Search the web', { query: { type: 'string' } })
+    const one = estimateToolSchemaTokens({ search })
+    expect(one).toBe(
+      estimateTokens(
+        JSON.stringify({
+          name: 'search',
+          description: 'Search the web',
+          parameters: {
+            type: 'object',
+            properties: { query: { type: 'string' } },
+          },
+        })
+      )
+    )
+
+    const fetchPage = tool('Fetch a page '.repeat(50), {
+      url: { type: 'string' },
+    })
+    expect(estimateToolSchemaTokens({ search, fetch: fetchPage })).toBe(
+      one + estimateToolSchemaTokens({ fetch: fetchPage })
+    )
   })
 })

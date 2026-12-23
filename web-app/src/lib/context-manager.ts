@@ -1,5 +1,5 @@
 import type { UIMessage } from '@ai-sdk/react'
-import { generateText, type LanguageModel } from 'ai'
+import { generateText, type LanguageModel, type ToolSet } from 'ai'
 import { stripToolImageSentinels } from './tool-image-sentinel'
 
 /**
@@ -100,6 +100,27 @@ export function estimateConversationTokens(
     (sum, message) => sum + estimateMessageTokens(message),
     0
   )
+}
+
+/**
+ * Tokens the tool definitions sent with a request occupy beside the prompt.
+ * A handful of MCP servers adds several thousand tokens of schemas, and
+ * leaving them out lets a request overflow the budget it thinks it respects
+ * (the agent's `estimate_request_tokens` counts them for the same reason).
+ */
+export function estimateToolSchemaTokens(tools: ToolSet | undefined): number {
+  let tokens = 0
+  for (const [name, tool] of Object.entries(tools ?? {})) {
+    const schema = tool.inputSchema as { jsonSchema?: unknown } | undefined
+    tokens += estimateTokens(
+      JSON.stringify({
+        name,
+        description: tool.description,
+        parameters: schema?.jsonSchema,
+      })
+    )
+  }
+  return tokens
 }
 
 const TOOL_RESPONSE_ONLY = /^<tool_response>[\s\S]*<\/tool_response>$/

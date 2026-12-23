@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ThreadMessage, type LocalModelProps } from '@janhq/core'
 import { parseContextOverflow } from '@/utils/error'
 import { getLocalPropsExtension } from '@/lib/llamacppRouterProps'
+import { reportedContextWindow } from '@/lib/model-window'
+import { useServiceStore } from './useServiceHub'
 import { useModelProvider } from './useModelProvider'
 import { useAppState } from './useAppState'
 
@@ -164,6 +166,32 @@ export const useTokensCount = (
     configuredCtxLen,
   ])
 
+  // A remote server fixes its window server-side: the model's own setting,
+  // else what the provider's `/models` listing reports, the same window chat
+  // budgets against (see `budgetContextWindow`).
+  const remoteModelId = isLocalProvider ? undefined : selectedModel?.id
+  const configuredWindow = isLocalProvider
+    ? undefined
+    : selectedModel?.context_window
+  const [reportedWindow, setReportedWindow] = useState<number | undefined>()
+  useEffect(() => {
+    setReportedWindow(undefined)
+    if (!remoteModelId || configuredWindow) return
+    const provider = getProviderByName(selectedProvider)
+    const providers = useServiceStore.getState().serviceHub?.providers()
+    if (!provider?.base_url || !providers) return
+    let cancelled = false
+    reportedContextWindow(providers, provider, remoteModelId).then(
+      (tokens) => {
+        if (!cancelled) setReportedWindow(tokens)
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [remoteModelId, configuredWindow, selectedProvider, getProviderByName])
+  const remoteWindow = configuredWindow ?? reportedWindow
+
   const tokenData: TokenCountData = useMemo(() => {
     if (!isLocalProvider) {
       if (!selectedModel) {
@@ -175,12 +203,18 @@ export const useTokensCount = (
         }
       }
       const usage = source?.usage ?? getLatestServerUsage(messages)
+      const tokenCount = usage.totalTokens ?? 0
+      const percentage = remoteWindow
+        ? (tokenCount / remoteWindow) * 100
+        : undefined
       return {
-        tokenCount: usage.totalTokens ?? 0,
+        tokenCount,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
+        maxTokens: remoteWindow,
+        percentage,
         loading: false,
-        isNearLimit: false,
+        isNearLimit: percentage ? percentage > 85 : false,
         fitEnabled: false,
         modelDisplayName: selectedModel.name || selectedModel.id,
       }
@@ -245,6 +279,7 @@ export const useTokensCount = (
     getProviderByName,
     selectedModel,
     configuredCtxLen,
+    remoteWindow,
   ])
 
   return {

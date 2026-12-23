@@ -20,6 +20,7 @@ import {
   toContentToolOutputs,
 } from './tool-image-sentinel'
 import { useServiceStore } from '@/hooks/useServiceHub'
+import type { ProvidersService } from '@/services/providers/types'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { ModelFactory } from './model-factory'
 import { buildsOwnToolImageRequest } from './providerCaps'
@@ -61,9 +62,16 @@ import {
   trimMessages,
   compactMessages,
   estimateTokens,
+  estimateToolSchemaTokens,
   isGenuineUserQuery,
   type ContextManagerConfig,
 } from './context-manager'
+import {
+  budgetContextWindow,
+  compactionTriggerTokens,
+  reportedContextWindow,
+} from './model-window'
+import { providerHasContextSetting } from './chatFinish'
 import { mcpOrchestrator } from '@/lib/mcp-orchestrator'
 import { isRouterModelSelectable } from '@/lib/mcp-router-model-filter'
 import {
@@ -122,6 +130,7 @@ export type ServiceHub = {
       Array<{ name: string; capabilities: string[]; description: string }>
     >
   }
+  providers?(): Pick<ProvidersService, 'fetchModelContextWindows'>
 }
 
 const SCHEMA_PRIMITIVE_TYPES = new Set([
@@ -1621,28 +1630,61 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         // The router has not loaded the model yet. Preserve the configured limit.
       }
     }
-    const maxContextTokens = effectiveContextWindow(
-      configuredContextTokens,
-      liveContextTokens,
-      contextShiftEnabled
-    )
     const autoCompact =
       inferenceParams.auto_compact === true ||
       inferenceParams.auto_compact === 'true'
+    // A remote server fixes its window server-side: take it from the model's
+    // own setting, else from what the provider's listing reports. Looked up
+    // only when the assistant manages its context, so a chat that does not
+    // keeps sending its whole history as before.
+    const providersService = this.serviceHub?.providers?.()
+    const modelWindowTokens =
+      !providerHasContextSetting(providerId) &&
+      (configuredContextTokens > 0 || autoCompact)
+        ? (selectedModel?.context_window ??
+          (providersService
+            ? await reportedContextWindow(providersService, provider, modelId)
+            : undefined))
+        : undefined
+    const maxContextTokens = budgetContextWindow(
+      effectiveContextWindow(
+        configuredContextTokens,
+        liveContextTokens,
+        contextShiftEnabled
+      ),
+      modelWindowTokens
+    )
+    const compactionReserveTokens = (() => {
+      const raw = inferenceParams.compaction_reserve_tokens
+      return typeof raw === 'number' ? raw : Number(raw) || 0
+    })()
+
+    // Include tools only if we have tools loaded AND model supports them
+    const hasTools = Object.keys(this.tools).length > 0
+    const modelSupportsTools = selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
+    const shouldEnableTools = hasTools && modelSupportsTools
 
     let effectiveMessages = messagesToConvert
     if (maxContextTokens > 0) {
       const contextConfig: ContextManagerConfig = {
         maxContextTokens,
-        maxOutputTokens: maxOutputTokens ?? 2048,
+        // The reply and the tool results of the turn need the headroom the
+        // compaction trigger leaves (see `compactionTriggerTokens`), not only
+        // the reply's own cap.
+        maxOutputTokens: Math.max(
+          maxOutputTokens ?? 2048,
+          maxContextTokens -
+            compactionTriggerTokens(maxContextTokens, compactionReserveTokens)
+        ),
         autoCompact: !!autoCompact,
       }
 
       // Context Shift only shifts llama.cpp's KV cache after generation starts.
       // Keep the submitted chat history under the live router context window first.
-      const systemPromptTokens = effectiveSystem
-        ? estimateTokens(effectiveSystem) + 4
-        : 0
+      // The tool definitions go out with the prompt and count against it too.
+      const systemPromptTokens =
+        (effectiveSystem ? estimateTokens(effectiveSystem) + 4 : 0) +
+        (shouldEnableTools ? estimateToolSchemaTokens(this.tools) : 0)
       if (autoCompact && !contextShiftEnabled && this.model) {
         const compactResult = await compactMessages(
           messagesToConvert,
@@ -1728,11 +1770,6 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           },
         ]
       : baseMessages
-
-    // Include tools only if we have tools loaded AND model supports them
-    const hasTools = Object.keys(this.tools).length > 0
-    const modelSupportsTools = selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
-    const shouldEnableTools = hasTools && modelSupportsTools
 
     // Cloud providers take reasoning via the AI SDK's per-request
     // providerOptions (native thinking config), not the raw body.

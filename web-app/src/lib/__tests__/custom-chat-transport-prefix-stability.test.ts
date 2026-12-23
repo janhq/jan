@@ -27,9 +27,14 @@ const mcpService = {
   ),
 }
 
+const providersService = {
+  fetchModelContextWindows: vi.fn(async () => ({}) as Record<string, number>),
+}
+
 h.serviceHub = {
   mcp: () => mcpService,
   rag: () => ({ getTools: async () => [] }),
+  providers: () => providersService,
 }
 
 vi.mock('ai', async () => {
@@ -60,10 +65,15 @@ const provider = {
   provider: 'openai',
   active: true,
   api_key: 'k',
+  base_url: undefined as string | undefined,
   models: [{ id: 'gpt', capabilities: ['tools'] }],
   settings: [] as Array<{ key: string; controller_props: { value: boolean } }>,
 }
-const selectedModel = { id: 'gpt', capabilities: ['tools'] }
+const selectedModel = {
+  id: 'gpt',
+  capabilities: ['tools'],
+  context_window: undefined as number | undefined,
+}
 
 vi.mock('@/hooks/useServiceHub', () => ({
   useServiceStore: { getState: () => ({ serviceHub: h.serviceHub }) },
@@ -292,6 +302,93 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
     const requestMessages = streamTextCalls[0].messages as unknown[]
     expect(h.getModelProps).not.toHaveBeenCalled()
     expect(requestMessages).toHaveLength(3)
+  })
+
+  describe('remote model context window', () => {
+    // The transport caches each provider's listing for the session, so every
+    // test reaches its provider at its own base URL.
+    let serverCount = 0
+    const longHistory = [
+      user('u1', `old-user ${'context '.repeat(1_200)}`),
+      assistant('a1', `old-assistant ${'context '.repeat(1_200)}`),
+      user('u2', `latest-user ${'context '.repeat(1_200)}`),
+    ]
+
+    beforeEach(() => {
+      provider.base_url = `http://vllm-${++serverCount}.test/v1`
+      selectedModel.context_window = undefined
+      providersService.fetchModelContextWindows.mockReset()
+      providersService.fetchModelContextWindows.mockResolvedValue({})
+    })
+
+    it('clamps the assistant limit to the window the provider reports', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
+      h.assistantParameters = {
+        max_context_tokens: 200_000,
+        max_output_tokens: 2048,
+      }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      const requestMessages = streamTextCalls[0].messages as unknown[]
+      expect(requestMessages).toHaveLength(1)
+      expect(JSON.stringify(requestMessages)).toContain('latest-user')
+    })
+
+    it("prefers the model's own context window over the listing", async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 200_000,
+      })
+      selectedModel.context_window = 4096
+      h.assistantParameters = { max_context_tokens: 200_000 }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      expect(providersService.fetchModelContextWindows).not.toHaveBeenCalled()
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(1)
+    })
+
+    it('keeps the reserve the assistant sets free of history', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = {
+        max_context_tokens: 12_000,
+        compaction_reserve_tokens: 6_000,
+      }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      // Each message is ~2.7K tokens: the 6K left beside the reserve holds
+      // the latest two, where the default 20% reserve would hold all three.
+      const requestMessages = streamTextCalls[0].messages as unknown[]
+      expect(requestMessages).toHaveLength(2)
+      expect(JSON.stringify(requestMessages)).not.toContain('old-user')
+    })
+
+    it('reads the listing once per provider for the session', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
+      h.assistantParameters = { max_context_tokens: 200_000 }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      await drain(await send(transport, longHistory))
+
+      expect(providersService.fetchModelContextWindows).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not look the window up when the assistant leaves context alone', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      expect(providersService.fetchModelContextWindows).not.toHaveBeenCalled()
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+    })
   })
 })
 

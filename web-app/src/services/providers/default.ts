@@ -14,6 +14,13 @@ export class DefaultProvidersService implements ProvidersService {
     return []
   }
 
+  async fetchModelContextWindows(
+    provider: ModelProvider
+  ): Promise<Record<string, number>> {
+    console.log('fetchModelContextWindows called with provider:', provider)
+    return {}
+  }
+
   async updateSettings(providerName: string, settings: ProviderSetting[]): Promise<void> {
     console.log('updateSettings called:', { providerName, settings })
     // No-op - not implemented in default service
