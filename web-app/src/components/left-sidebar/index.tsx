@@ -1,10 +1,12 @@
 import { DownloadManagement } from '@/containers/DownloadManegement'
 import { StatusItems } from '@/containers/extensions/StatusItems'
+import { NavActivity } from './NavActivity'
 import { NavCoworkTools } from './NavCoworkTools'
 import { NavHistory } from './NavHistory'
 import { NavMain } from './NavMain'
 import { NavProjects } from './NavProjects'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
+import { useMarkActivitySeen } from '@/hooks/useThreadActivity'
 import { useEffect, useRef } from 'react'
 import { useLocation } from '@tanstack/react-router'
 
@@ -29,6 +31,7 @@ export function LeftSidebar() {
   // The mobile overlay is modal: leave it when a navigation lands on a new page
   // (dialogs opened from its rows keep it open underneath).
   const pathname = useLocation({ select: (location) => location.pathname })
+  useMarkActivitySeen(pathname)
   const lastPathname = useRef(pathname)
   useEffect(() => {
     if (lastPathname.current !== pathname) {
@@ -54,6 +57,7 @@ export function LeftSidebar() {
           />
         </SidebarHeader>
         <SidebarContent className="mask-b-from-95% mask-t-from-98%">
+          <NavActivity />
           <NavProjects />
           <NavHistory />
         </SidebarContent>

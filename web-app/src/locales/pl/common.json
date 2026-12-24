@@ -580,5 +580,13 @@
     "description": "Jan zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może używać narzędzi, zapisywać pliki i uruchamiać polecenia we własnym obszarze roboczym bez pytania przy każdym kroku. Nie można go z powrotem zmienić w czat.",
     "descriptionFolder": "Jan zachowa tę rozmowę i będzie ją kontynuować jako zadanie Cowork. Zadanie może edytować pliki i uruchamiać polecenia w {{folder}} bez pytania przy każdej zmianie. Nie można go z powrotem zmienić w czat.",
     "confirm": "Kontynuuj jako zadanie"
+  },
+  "activity": {
+    "title": "Aktywność",
+    "running": "W toku",
+    "waiting": "Czeka na Ciebie",
+    "finish": "Gotowe, jeszcze nieobejrzane",
+    "error": "Błąd",
+    "dismiss": "Odrzuć"
   }
 }

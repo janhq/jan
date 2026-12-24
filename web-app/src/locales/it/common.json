@@ -669,5 +669,13 @@
     "description": "Jan mantiene questa conversazione e la continua come attività Cowork. Un'attività può usare strumenti, scrivere file ed eseguire comandi nel proprio spazio di lavoro senza chiedere a ogni passo. Non può tornare a essere una chat.",
     "descriptionFolder": "Jan mantiene questa conversazione e la continua come attività Cowork. Un'attività può modificare file ed eseguire comandi in {{folder}} senza chiedere a ogni modifica. Non può tornare a essere una chat.",
     "confirm": "Continua come attività"
+  },
+  "activity": {
+    "title": "Attività",
+    "running": "In corso",
+    "waiting": "In attesa di una tua risposta",
+    "finish": "Completato, non ancora visto",
+    "error": "Non riuscito",
+    "dismiss": "Ignora"
   }
 }

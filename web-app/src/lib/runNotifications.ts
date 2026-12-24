@@ -6,6 +6,7 @@ import {
 import { isPlatformTauri } from '@/lib/platform/utils'
 import { useThreads } from '@/hooks/useThreads'
 import { useCoworkSessions } from '@/hooks/useCoworkSessions'
+import { useRunOutcomes } from '@/stores/run-outcome-store'
 
 export type RunNotificationKind = 'finish' | 'error' | 'approval' | 'cancel'
 
@@ -72,7 +73,20 @@ async function windowIsFocused(): Promise<boolean> {
   return focused && !minimized
 }
 
+/**
+ * Keeps how a run ended for the sidebar. A cancelled run was ended by the user,
+ * so it leaves nothing to come back to; an approval is read live from its store.
+ */
+const recordOutcome = ({ kind, threadId }: RunNotificationInput) => {
+  const { record, dismiss } = useRunOutcomes.getState()
+  if (kind === 'cancel') dismiss(threadId)
+  else if (kind !== 'approval') record(threadId, kind)
+}
+
 export async function notifyRun(input: RunNotificationInput): Promise<void> {
+  // Before the settings: turning desktop notifications off must not hide
+  // results from the sidebar.
+  recordOutcome(input)
   if (!isPlatformTauri()) return
   const settings = useInterfaceSettings.getState().runNotifications
   if (!kindIsEnabled(settings, input.kind)) return

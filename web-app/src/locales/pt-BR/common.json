@@ -575,5 +575,13 @@
     "description": "O Jan mantém esta conversa e a continua como uma tarefa do Cowork. Uma tarefa pode usar ferramentas, gravar arquivos e executar comandos no próprio espaço de trabalho sem perguntar a cada etapa. Ela não pode voltar a ser um chat.",
     "descriptionFolder": "O Jan mantém esta conversa e a continua como uma tarefa do Cowork. Uma tarefa pode editar arquivos e executar comandos em {{folder}} sem perguntar a cada alteração. Ela não pode voltar a ser um chat.",
     "confirm": "Continuar como tarefa"
+  },
+  "activity": {
+    "title": "Atividade",
+    "running": "Em andamento",
+    "waiting": "Aguardando você",
+    "finish": "Concluído, ainda não visto",
+    "error": "Falhou",
+    "dismiss": "Dispensar"
   }
 }

@@ -31,7 +31,8 @@ import { route } from '@/constants/routes'
 import { isDeletedByDeleteAll, useThreads } from '@/hooks/useThreads'
 import { useThreadManagement } from '@/hooks/useThreadManagement'
 import { useCoworkSessions } from '@/hooks/useCoworkSessions'
-import { useCoworkRun, useIsSessionActive } from '@/hooks/useCoworkRun'
+import { useThreadActivityStatus } from '@/hooks/useThreadActivity'
+import { useCoworkRun } from '@/hooks/useCoworkRun'
 import { deleteCoworkConversation, hasCoworkSession } from '@/lib/coworkDelete'
 import { isCoworkThread } from '@/lib/threadMode'
 import { ThreadItem } from '@/containers/ThreadList'
@@ -41,6 +42,7 @@ import { mergeHistory } from '@/lib/mergeHistory'
 import { canOpenCoworkSession } from '@/lib/coworkOpenable'
 import { isCoworkEnabled } from '@/lib/version'
 import { toast } from 'sonner'
+import { ActivityIcon } from './ActivityIcon'
 
 /**
  * One history for every conversation, newest first. It replaces the Home/Cowork
@@ -71,7 +73,7 @@ const CoworkRow = memo(function CoworkRow({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const isRunning = useIsSessionActive(id)
+  const activity = useThreadActivityStatus(id)
   const [renameOpen, setRenameOpen] = useState(false)
   const displayTitle = title || t('common:newThread')
   return (
@@ -92,9 +94,7 @@ const CoworkRow = memo(function CoworkRow({
           })
         }}
       >
-        {isRunning && (
-          <Loader2 className="size-3 shrink-0 animate-spin text-muted-foreground" />
-        )}
+        {activity && <ActivityIcon status={activity} />}
         <span className="truncate" title={displayTitle}>
           {displayTitle}
         </span>

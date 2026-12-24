@@ -578,5 +578,13 @@
     "description": "Jan conserva aquesta conversa i la continua com a tasca de Cowork. Una tasca pot fer servir eines, escriure fitxers i executar ordres al seu propi espai de treball sense preguntar a cada pas. No es pot tornar a convertir en xat.",
     "descriptionFolder": "Jan conserva aquesta conversa i la continua com a tasca de Cowork. Una tasca pot editar fitxers i executar ordres a {{folder}} sense preguntar a cada canvi. No es pot tornar a convertir en xat.",
     "confirm": "Continua com a tasca"
+  },
+  "activity": {
+    "title": "Activitat",
+    "running": "En curs",
+    "waiting": "T'està esperant",
+    "finish": "Acabat, encara no vist",
+    "error": "Ha fallat",
+    "dismiss": "Descarta"
   }
 }
