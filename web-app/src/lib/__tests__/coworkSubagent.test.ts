@@ -20,6 +20,7 @@ import {
   resolveSubagent,
   runSubagent,
   runDispatchPlan,
+  createChildContext,
   subagentCompletionNotice,
   planCompletionNotice,
   subagentTools,
@@ -34,6 +35,8 @@ import {
 } from '../coworkSubagent'
 import type { StreamEvent } from '@/hooks/useCoworkRun'
 import { MAX_SUBAGENT_STEPS } from '../coworkBudget'
+import { estimateConversationTokens } from '../context-manager'
+import type { UIMessage } from 'ai'
 
 const tools = (...names: string[]): Record<string, Tool> =>
   Object.fromEntries(names.map((n) => [n, {} as Tool]))
@@ -752,6 +755,64 @@ describe('runSubagent', () => {
     // The queued child runs once a permit frees, rather than being dropped.
     expect(streamText).toHaveBeenCalledTimes(4)
     expect(queued[0].events.onStart).toHaveBeenCalled()
+  })
+})
+
+describe('a child history within the model window', () => {
+  beforeEach(() => {
+    streamText.mockReset()
+    convertToModelMessages.mockClear()
+  })
+
+  // Eight steps that each read a ~4K-token page: 32K tokens of results.
+  const readingRun = () => {
+    mockSteps([
+      ...Array.from({ length: 8 }, (_, i) =>
+        toolStep(`c${i}`, 'read', { path: `page${i}.html` })
+      ),
+      textStep('summary of the pages'),
+    ])
+    return baseOpts({
+      dispatch: vi.fn(async () => ({ output: 'page text '.repeat(1_400) })),
+    })
+  }
+  const lastSent = () =>
+    streamText.mock.calls.at(-1)![0].messages as UIMessage[]
+
+  it('keeps the brief and stays within the window', async () => {
+    const out = await runSubagent({ ...readingRun(), contextWindowTokens: 16_000 })
+
+    expect(out.output).toBe('summary of the pages')
+    const sent = lastSent()
+    expect(sent[0].role).toBe('user')
+    expect(JSON.stringify(sent[0].parts)).toContain('find the config')
+    expect(estimateConversationTokens(sent)).toBeLessThan(16_000)
+    // Older results go first; the newest is what the child is about to read.
+    expect(JSON.stringify(sent)).toContain('[Tool result cleared')
+    expect(JSON.stringify(sent.at(-1))).toContain('page text')
+  })
+
+  it('leaves the history whole when the window is unknown', async () => {
+    await runSubagent(readingRun())
+    expect(estimateConversationTokens(lastSent())).toBeGreaterThan(30_000)
+  })
+
+  it('trims harder once the server bills more than estimated', () => {
+    const history: UIMessage[] = [
+      { id: 'u', role: 'user', parts: [{ type: 'text', text: 'brief' }] },
+      ...Array.from({ length: 10 }, (_, i): UIMessage => ({
+        id: `a${i}`,
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'note '.repeat(1_000) }],
+      })),
+    ]
+    const context = createChildContext(16_000, 0)
+    const before = estimateConversationTokens(context.fit(history))
+
+    context.learn(before * 2)
+    const after = estimateConversationTokens(context.fit(history))
+
+    expect(after).toBeLessThan(before * 0.6)
   })
 })
 

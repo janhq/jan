@@ -20,7 +20,9 @@ import {
   IconMicrophone,
   IconMoon,
   IconAdjustmentsAlt,
+  IconArrowsMinimize,
 } from '@tabler/icons-react'
+import type { CompactionPoint } from '@/lib/model-window'
 
 interface TokenCounterProps {
   messages?: ThreadMessage[]
@@ -35,6 +37,38 @@ const WARN_PCT = 85
 const OVER_PCT = 100
 
 const formatExact = (num: number) => num.toLocaleString()
+
+/**
+ * When the history stops being sent whole: the threshold and how far off it
+ * is, or that the thread never compacts. The threshold is where the next
+ * request is compacted, so once past it the next message does it.
+ */
+function CompactionRows({
+  compaction,
+  totalTokens,
+}: {
+  compaction: CompactionPoint | undefined
+  totalTokens: number
+}) {
+  const icon = <IconArrowsMinimize className="size-3.5" />
+  if (!compaction) return <Row icon={icon} label="Auto compact" value="Off" />
+  const verb = compaction.mode === 'compact' ? 'compact' : 'trim'
+  const left = compaction.atTokens - totalTokens
+  return (
+    <>
+      <Row
+        icon={icon}
+        label={compaction.mode === 'compact' ? 'Auto compact at' : 'Trims at'}
+        value={formatExact(compaction.atTokens)}
+      />
+      <Row
+        icon={icon}
+        label={`Until ${verb}`}
+        value={left > 0 ? formatExact(left) : 'Next message'}
+      />
+    </>
+  )
+}
 
 export const TokenCounter = memo(function TokenCounter({
   messages = [],
@@ -98,6 +132,7 @@ export const TokenCounter = memo(function TokenCounter({
         inputTokens={tokenData.inputTokens}
         outputTokens={tokenData.outputTokens}
         modelDisplayName={tokenData.modelDisplayName}
+        compaction={tokenData.compaction}
         className={className}
       />
     )
@@ -189,7 +224,7 @@ export const TokenCounter = memo(function TokenCounter({
                 {formatTokenCount(tokenData.maxTokens)}
               </span>
             </div>
-            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+            <div className="relative w-full h-1.5 bg-muted rounded-full overflow-hidden">
               <div
                 className={cn(
                   'h-full rounded-full transition-all duration-500 ease-out',
@@ -197,6 +232,16 @@ export const TokenCounter = memo(function TokenCounter({
                 )}
                 style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
               />
+              {tokenData.compaction && (
+                <div
+                  data-testid="compaction-marker"
+                  title={`${tokenData.compaction.mode === 'compact' ? 'Auto compact' : 'Trims'} at ${formatExact(tokenData.compaction.atTokens)}`}
+                  className="absolute top-0 h-full w-0.5 bg-foreground/60"
+                  style={{
+                    left: `${Math.min((tokenData.compaction.atTokens / tokenData.maxTokens) * 100, 100)}%`,
+                  }}
+                />
+              )}
             </div>
             {tokenData.isOverflow && (
               <div className="mt-1.5 text-[11px] text-destructive leading-snug">
@@ -231,6 +276,10 @@ export const TokenCounter = memo(function TokenCounter({
               icon={<IconRulerMeasure className="size-3.5" />}
               label="Remaining"
               value={formatExact(remaining)}
+            />
+            <CompactionRows
+              compaction={tokenData.compaction}
+              totalTokens={totalTokens}
             />
           </div>
 
@@ -284,12 +333,14 @@ function TokenCountOnly({
   inputTokens,
   outputTokens,
   modelDisplayName,
+  compaction,
   className,
 }: {
   totalTokens: number
   inputTokens?: number
   outputTokens?: number
   modelDisplayName?: string
+  compaction?: CompactionPoint
   className?: string
 }) {
   const { t } = useTranslation()
@@ -348,6 +399,7 @@ function TokenCountOnly({
               value={formatExact(totalTokens)}
               strong
             />
+            <CompactionRows compaction={compaction} totalTokens={totalTokens} />
           </div>
         </TooltipContent>
       </Tooltip>

@@ -17,7 +17,14 @@ import {
 } from '@/lib/provider-api-keys'
 import { ensureAnthropicHeaders } from '@/lib/remoteModelCatalog'
 import { toProviderUnreachable } from '@/lib/provider-unreachable'
+import { readReportedContextWindow } from '@/lib/model-window'
 import { extensionProviderFetch } from '@/lib/extensions/providers'
+
+/**
+ * The keyed shapes of a `/models` body: OpenAI-style `{ data: [...] }`, or
+ * `{ models: [...] }`. Some providers send a bare array instead.
+ */
+type ModelListing = { data?: unknown; models?: unknown }
 
 export class TauriProvidersService extends DefaultProvidersService {
   fetch(): typeof fetch {
@@ -149,6 +156,61 @@ export class TauriProvidersService extends DefaultProvidersService {
   }
 
   async fetchModelsFromProvider(provider: ModelProvider): Promise<string[]> {
+    const data = await this.fetchModelListing(provider)
+    const listing = (data ?? {}) as ModelListing
+
+    if (Array.isArray(listing.data)) {
+      return listing.data
+        .map((model: { id: string }) => model.id)
+        .filter(Boolean)
+    }
+    if (Array.isArray(data)) {
+      return data
+        .filter(Boolean)
+        .map((model) =>
+          typeof model === 'object' && 'id' in model ? model.id : model
+        )
+    }
+    if (Array.isArray(listing.models)) {
+      return listing.models
+        .map((model: string | { id: string }) =>
+          typeof model === 'string' ? model : model.id
+        )
+        .filter(Boolean)
+    }
+    console.warn('Unexpected response format from provider API:', data)
+    return []
+  }
+
+  async fetchModelContextWindows(
+    provider: ModelProvider
+  ): Promise<Record<string, number>> {
+    const data = await this.fetchModelListing(provider)
+    const listing = (data ?? {}) as ModelListing
+    const entries: unknown[] = Array.isArray(data)
+      ? data
+      : Array.isArray(listing.data)
+        ? listing.data
+        : Array.isArray(listing.models)
+          ? listing.models
+          : []
+    const windows: Record<string, number> = {}
+    for (const entry of entries) {
+      const id = (entry as { id?: unknown } | null)?.id
+      const tokens = readReportedContextWindow(entry)
+      if (typeof id === 'string' && tokens !== undefined) windows[id] = tokens
+    }
+    return windows
+  }
+
+  /**
+   * The parsed body of the provider's `GET {base_url}/models`, sent with its
+   * key chain and custom headers. Shared by the model list and the context
+   * windows it reports, so both reach the provider the same way.
+   */
+  private async fetchModelListing(
+    provider: ModelProvider
+  ): Promise<unknown> {
     if (!provider.base_url) {
       throw new Error('Provider must have base_url configured')
     }
@@ -228,29 +290,7 @@ export class TauriProvidersService extends DefaultProvidersService {
           )
         }
 
-        const data = await response.json()
-
-        if (data.data && Array.isArray(data.data)) {
-          return data.data
-            .map((model: { id: string }) => model.id)
-            .filter(Boolean)
-        }
-        if (Array.isArray(data)) {
-          return data
-            .filter(Boolean)
-            .map((model) =>
-              typeof model === 'object' && 'id' in model ? model.id : model
-            )
-        }
-        if (data.models && Array.isArray(data.models)) {
-          return data.models
-            .map((model: string | { id: string }) =>
-              typeof model === 'string' ? model : model.id
-            )
-            .filter(Boolean)
-        }
-        console.warn('Unexpected response format from provider API:', data)
-        return []
+        return await response.json()
       }
 
       throw new Error(

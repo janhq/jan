@@ -17,6 +17,14 @@ import { MONITOR_TOOL_NAME } from '@/lib/coworkMonitor'
 import { MAX_SUBAGENT_STEPS } from '@/lib/coworkBudget'
 import { createStepMetadata } from '@/lib/stepMetadata'
 import {
+  estimateConversationTokens,
+  estimateTokens,
+  estimateToolSchemaTokens,
+  trimMessages,
+} from '@/lib/context-manager'
+import { historyReserveTokens } from '@/lib/model-window'
+import { MAX_OVERFLOW_CALIBRATION } from '@/lib/custom-chat-transport'
+import {
   runTurn,
   type PendingToolCall,
   type StreamSink,
@@ -664,6 +672,11 @@ export type RunSubagentOptions = {
   /** Session tokens already spent, so a child cannot outrun the session cap. */
   sessionTokens?: number
   maxSteps?: number
+  /**
+   * The model's context window, which the child's history is kept within.
+   * Unknown leaves the history whole, as the parent's transport does.
+   */
+  contextWindowTokens?: number
 }
 
 export type SubagentResult = {
@@ -674,6 +687,48 @@ export type SubagentResult = {
   sessionTokens: number
 }
 
+/**
+ * Keeps a child's history within the model's window, as the parent's transport
+ * keeps its own: older tool results are cleared first, then the oldest steps
+ * dropped, and the brief is always kept. Without it a child that reads a few
+ * large pages grows past the window within its step cap, and its errand ends
+ * in the server's overflow error. Calibrated, like the transport, by the input
+ * tokens the server reports for each step against the estimate sent.
+ */
+export function createChildContext(
+  windowTokens: number | undefined,
+  overheadTokens: number
+) {
+  let calibration = 1
+  let sentEstimate = 0
+  return {
+    fit(messages: UIMessage[]): UIMessage[] {
+      if (!windowTokens || windowTokens <= 0) return messages
+      // The agent's policy: the compaction trigger's headroom stays free for
+      // the reply and the step's tool results.
+      const reserveTokens = historyReserveTokens(windowTokens, undefined, 0)
+      const { messages: fitted } = trimMessages(
+        messages,
+        {
+          maxContextTokens: Math.floor(windowTokens / calibration),
+          maxOutputTokens: Math.ceil(reserveTokens / calibration),
+          autoCompact: false,
+        },
+        overheadTokens
+      )
+      sentEstimate = estimateConversationTokens(fitted) + overheadTokens
+      return fitted
+    },
+    learn(inputTokens: number | undefined): void {
+      if (!inputTokens || sentEstimate <= 0) return
+      calibration = Math.min(
+        MAX_OVERFLOW_CALIBRATION,
+        Math.max(1, inputTokens / sentEstimate)
+      )
+    },
+  }
+}
+
 /** One model turn for a child, as a UI message stream the runner can consume. */
 function childStep(opts: {
   model: LanguageModel
@@ -681,6 +736,8 @@ function childStep(opts: {
   tools: Record<string, Tool>
   messages: UIMessage[]
   signal: AbortSignal
+  /** The input tokens the server reports for this step. */
+  onInputTokens?: (tokens: number | undefined) => void
 }): Promise<ReadableStream<UIMessageChunk>> {
   return (async () => {
     const modelMessages = await convertToModelMessages(opts.messages, {
@@ -698,7 +755,12 @@ function childStep(opts: {
     return result.toUIMessageStream({
       // The same usage-and-speed block the parent's transport stamps, assembled
       // by the same helper, so a child's lane shows the readout chat shows.
-      messageMetadata: ({ part }) => stepMetadata.onPart(part),
+      messageMetadata: ({ part }) => {
+        if (part.type === 'finish-step') {
+          opts.onInputTokens?.(part.usage?.inputTokens)
+        }
+        return stepMetadata.onPart(part)
+      },
       onError: (error) =>
         error instanceof Error ? error.message : String(error),
     })
@@ -743,6 +805,10 @@ export async function runSubagent(
       },
       resolved.name
     )
+    const context = createChildContext(
+      opts.contextWindowTokens,
+      estimateTokens(system) + 4 + estimateToolSchemaTokens(tools)
+    )
 
     // A fresh history: the child does not see the parent's conversation, so the
     // description is the whole brief.
@@ -784,8 +850,9 @@ export async function runSubagent(
             model: opts.model,
             system,
             tools,
-            messages: msgs,
+            messages: context.fit(msgs),
             signal,
+            onInputTokens: context.learn,
           }),
         dispatch: opts.dispatch,
         sink,
