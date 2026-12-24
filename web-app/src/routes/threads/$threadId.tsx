@@ -110,6 +110,7 @@ import {
   isContextLimitStop,
   isEmptyReply,
   offersContextIncrease,
+  providerHasContextSetting,
 } from '@/lib/chatFinish'
 import { Button } from '@/components/ui/button'
 import { IconAlertCircle, IconRefresh, IconLoader2 } from '@tabler/icons-react'
@@ -761,6 +762,8 @@ function ThreadDetail() {
       // from where it stopped. The stream wrapper injects it as the first text-delta
       // of the new message, so the user sees the partial text immediately.
       let hitContextLimit = false
+      // Whether a length stop leaves anything for Continue to resume.
+      let continuable = true
       if (!isAbort && finishReason === 'length') {
         const providerState = turnModelOf(threadId)
         const isContextLimit = isContextLimitStop({
@@ -772,6 +775,9 @@ function ThreadDetail() {
             providerState.selectedModel?.settings?.ctx_len?.controller_props
               ?.value,
           launchedCtxLen: launchedCtxLens.get(threadId),
+          modelWindowTokens: useChatSessions
+            .getState()
+            .sessions[threadId]?.transport.getModelWindowTokens(),
         })
 
         hitContextLimit = isContextLimit
@@ -783,6 +789,12 @@ function ThreadDetail() {
           if (content.text || content.reasoning) {
             pendingContinuations.set(threadId, { message, content })
           }
+          // A remote reply that filled the window has no room to replay its
+          // reasoning (the transport drops it, see `fitContinuation`), so one
+          // that wrote no text yet has nothing to continue.
+          continuable =
+            providerHasContextSetting(providerState.selectedProvider) ||
+            !!content.text.trim()
           // Stamped on the thread's own messages, so a thread that finished in
           // the background shows the banner when the user returns to it.
           stampContextErrorOnThread(threadId)
@@ -829,10 +841,11 @@ function ThreadDetail() {
       }
 
       // The turn ended before completion (user hit Stop, or the model hit its
-      // output-token cap). Persist the partial marked `stopped` so the UI can
-      // offer a "Continue" affordance, and stamp the live message so the button
-      // appears without waiting for a reload.
-      const isStoppedTurn = isAbort || finishReason === 'length'
+      // output-token cap or the context window). Persist the partial marked
+      // `stopped` so the UI can offer a "Continue" affordance, and stamp the
+      // live message so the button appears without waiting for a reload.
+      const isStoppedTurn =
+        isAbort || (finishReason === 'length' && continuable)
 
       // Persist assistant message to backend (skip if aborted).
       // For continuations, message.parts already contains partial + new content

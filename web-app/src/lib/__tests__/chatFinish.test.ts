@@ -61,12 +61,47 @@ describe('isContextLimitStop', () => {
     ).toBe(true)
   })
 
-  it('never flags cloud providers, whose length stop is the output cap', () => {
+  it('does not flag a cloud provider whose window is unknown', () => {
     expect(
       isContextLimitStop({ provider: 'anthropic', usage, ctxLen: undefined })
     ).toBe(false)
     expect(
       isContextLimitStop({ provider: 'openai', usage, ctxLen: 4096 })
+    ).toBe(false)
+  })
+
+  // A thinking model on a self-hosted server can reason until the window the
+  // server reports is full; vLLM ends that with `length` too.
+  it('flags a remote length stop that filled the model window', () => {
+    expect(
+      isContextLimitStop({
+        provider: 'custom-vllm',
+        usage: { inputTokens: 23_000, outputTokens: 108_072 },
+        ctxLen: undefined,
+        modelWindowTokens: 131_072,
+      })
+    ).toBe(true)
+  })
+
+  it('keeps a remote length stop well inside the window as the output cap', () => {
+    expect(
+      isContextLimitStop({
+        provider: 'custom-vllm',
+        usage: { inputTokens: 23_000, outputTokens: 4_096 },
+        ctxLen: undefined,
+        modelWindowTokens: 131_072,
+      })
+    ).toBe(false)
+  })
+
+  it('judges a local engine by its ctx_len, not a remote window', () => {
+    expect(
+      isContextLimitStop({
+        provider: 'llamacpp',
+        usage,
+        ctxLen: 131072,
+        modelWindowTokens: 32768,
+      })
     ).toBe(false)
   })
 })

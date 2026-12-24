@@ -167,6 +167,7 @@ vi.mock('../model-factory', () => ({
 import { CustomChatTransport } from '../custom-chat-transport'
 import { CoworkChatTransport } from '../coworkTransport'
 import { ModelFactory } from '../model-factory'
+import { OUT_OF_CONTEXT_SIZE } from '@/utils/error'
 
 const user = (id: string, text: string): UIMessage =>
   ({ id, role: 'user', parts: [{ type: 'text', text }] }) as UIMessage
@@ -504,6 +505,63 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
       expect(JSON.stringify(streamTextCalls[1].messages)).toContain(
         'latest-user'
       )
+    })
+
+    // A Continue replays the stopped reply after the history: a thinking
+    // model that reasoned until the window was full cannot have its reasoning
+    // sent back beside the prompt it answered.
+    describe('continuation prefill', () => {
+      const lastContent = (call: Record<string, unknown>) => {
+        const messages = call.messages as Array<{
+          role: string
+          content: unknown
+        }>
+        return messages[messages.length - 1].content
+      }
+
+      beforeEach(() => {
+        providersService.fetchModelContextWindows.mockResolvedValue({
+          gpt: 12_000,
+        })
+        h.assistantParameters = { max_context_tokens: 12_000 }
+      })
+
+      it('trims older history to make room for the prefill', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({ text: 'more '.repeat(1_000) })
+        await drain(await send(transport, longHistory))
+
+        // The three messages fit alone; beside the prefill the oldest goes.
+        const requestMessages = streamTextCalls[0].messages as unknown[]
+        expect(requestMessages).toHaveLength(3)
+        expect(JSON.stringify(requestMessages)).not.toContain('old-user')
+        expect(lastContent(streamTextCalls[0])).toEqual([
+          { type: 'text', text: 'more '.repeat(1_000) },
+        ])
+      })
+
+      it('drops the reasoning when only the text fits', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({
+          reasoning: 'thinking '.repeat(5_000),
+          text: 'Roses are red,',
+        })
+        await drain(await send(transport, longHistory))
+
+        expect(lastContent(streamTextCalls[0])).toEqual([
+          { type: 'text', text: 'Roses are red,' },
+        ])
+      })
+
+      it('sends nothing when even the text cannot fit', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({ text: 'x'.repeat(40_000) })
+
+        await expect(send(transport, longHistory)).rejects.toThrow(
+          OUT_OF_CONTEXT_SIZE
+        )
+        expect(streamTextCalls).toHaveLength(0)
+      })
     })
 
     it('does not look the window up when the assistant leaves context alone', async () => {

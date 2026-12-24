@@ -65,6 +65,8 @@ import {
   estimateToolSchemaTokens,
   estimateCalibration,
   estimateConversationTokens,
+  estimatePrefillTokens,
+  fitContinuation,
   isGenuineUserQuery,
   type ContextManagerConfig,
 } from './context-manager'
@@ -78,7 +80,10 @@ import {
   learnedContextWindow,
   reportedContextWindow,
 } from './model-window'
-import { parseProviderContextOverflow } from '@/utils/error'
+import {
+  OUT_OF_CONTEXT_SIZE,
+  parseProviderContextOverflow,
+} from '@/utils/error'
 import { providerHasContextSetting } from './chatFinish'
 import { mcpOrchestrator } from '@/lib/mcp-orchestrator'
 import { isRouterModelSelectable } from '@/lib/mcp-router-model-filter'
@@ -1763,6 +1768,12 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
     let effectiveMessages = messagesToConvert
     this.lastContextBudget = undefined
+    // A Continue replays the stopped reply's partial as an assistant prefill
+    // after the history (see below). `prefill` is the part of it the request
+    // sends; the stream still re-emits the whole partial.
+    const continueContent = this.continueFromContent
+    this.continueFromContent = null
+    let prefill = continueContent
     if (maxContextTokens > 0) {
       // Context Shift only shifts llama.cpp's KV cache after generation starts.
       // Keep the submitted chat history under the live router context window first.
@@ -1794,12 +1805,28 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         maxOutputTokens: Math.ceil(reserveTokens / calibration),
         autoCompact: !!autoCompact,
       }
+      // The prefill is part of the prompt, so the history leaves room for it.
+      // A remote window is fixed server-side: a partial that cannot fit even
+      // without its reasoning is not sent, and the context banner shows
+      // instead of the server's rejection. A local engine keeps sending it
+      // whole, since Increase Context Size grows the window it resumes in.
+      if (isRemote && prefill) {
+        prefill = fitContinuation(
+          messagesToConvert,
+          contextConfig,
+          systemPromptTokens,
+          prefill
+        )
+        if (!prefill) throw new Error(OUT_OF_CONTEXT_SIZE)
+      }
+      const fixedTokens =
+        systemPromptTokens + (prefill ? estimatePrefillTokens(prefill) : 0)
       if (autoCompact && !contextShiftEnabled && this.model) {
         const compactResult = await compactMessages(
           messagesToConvert,
           contextConfig,
           this.model,
-          systemPromptTokens
+          fixedTokens
         )
         effectiveMessages = compactResult.messages
         if (compactResult.trimmedCount > 0) {
@@ -1812,7 +1839,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         const trimResult = trimMessages(
           messagesToConvert,
           contextConfig,
-          systemPromptTokens
+          fixedTokens
         )
         effectiveMessages = trimResult.messages
         if (trimResult.trimmedCount > 0) {
@@ -1827,7 +1854,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           modelId,
           budgetTokens: maxContextTokens,
           promptEstimate:
-            estimateConversationTokens(effectiveMessages) + systemPromptTokens,
+            estimateConversationTokens(effectiveMessages) + fixedTokens,
           calibration,
         }
       }
@@ -1866,24 +1893,22 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
     // If continuing a truncated response, append the partial assistant content as a
     // prefill so the model resumes from where it left off rather than regenerating.
-    const continueContent = this.continueFromContent
-    this.continueFromContent = null
-    const modelMessages = continueContent
+    const modelMessages = prefill
       ? [
           ...baseMessages,
           {
             role: 'assistant' as const,
             content: [
-              ...(continueContent.reasoning
+              ...(prefill.reasoning
                 ? [
                     {
                       type: 'reasoning' as const,
-                      text: continueContent.reasoning,
+                      text: prefill.reasoning,
                     },
                   ]
                 : []),
-              ...(continueContent.text
-                ? [{ type: 'text' as const, text: continueContent.text }]
+              ...(prefill.text
+                ? [{ type: 'text' as const, text: prefill.text }]
                 : []),
             ],
           },

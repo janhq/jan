@@ -8,34 +8,40 @@ const DEFAULT_CTX_LEN = 32768
 
 /**
  * Only local engines read the per-model `ctx_len` setting; for cloud providers
- * the context window is fixed server-side, so neither the context-limit
- * heuristic nor the "Increase Context Size" action means anything there.
+ * the context window is fixed server-side, so neither their `ctx_len` nor the
+ * "Increase Context Size" action means anything there.
  */
 export function providerHasContextSetting(provider: string | undefined): boolean {
   return provider === 'llamacpp' || provider === 'mlx'
 }
 
 /**
- * Whether a `finishReason === 'length'` stop means the local context window
- * filled up (offer a bigger context) rather than the output-token cap being
- * hit (keep the partial and offer Continue). Cloud providers always report
- * the latter: their `ctx_len` is absent, so the fallback would misfire.
+ * Whether a `finishReason === 'length'` stop means the context window filled
+ * up rather than the output-token cap being hit (keep the partial and offer
+ * Continue). A local engine's window is its `ctx_len` (offer a bigger
+ * context). A remote server fixes its window server-side, so its stop counts
+ * only against the window the turn was budgeted to: without one the `ctx_len`
+ * fallback would misfire, and the stop is taken as the output cap.
  */
 export function isContextLimitStop({
   provider,
   usage,
   ctxLen,
   launchedCtxLen,
+  modelWindowTokens,
 }: {
   provider: string | undefined
   usage: { inputTokens?: number; outputTokens?: number } | undefined
   ctxLen: unknown
   /** n_ctx the model actually launched with; decides when ctx_len auto-fits. */
   launchedCtxLen?: number
+  /** A remote model's window, as the transport last budgeted against it. */
+  modelWindowTokens?: number
 }): boolean {
-  if (!providerHasContextSetting(provider)) return false
-  const limit =
-    readCtxLen(ctxLen) ?? readCtxLen(launchedCtxLen) ?? DEFAULT_CTX_LEN
+  const limit = providerHasContextSetting(provider)
+    ? (readCtxLen(ctxLen) ?? readCtxLen(launchedCtxLen) ?? DEFAULT_CTX_LEN)
+    : readCtxLen(modelWindowTokens)
+  if (limit === undefined) return false
   const totalTokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0)
   return totalTokens >= limit * 0.9
 }
