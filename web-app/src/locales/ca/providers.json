@@ -54,7 +54,17 @@
     "warning": {
       "title": "Ves amb compte",
       "description": "Modificar les capacitats del model pot afectar el rendiment i la funcionalitat. Una configuració incorrecta pot provocar comportaments inesperats o errors."
-    }
+    },
+    "reasoning": "Raonament",
+    "reasoningDescription": "Com s'indica a aquest servidor quant ha de pensar el model. Ho fan servir l'opció de Raonament del xat i el paràmetre Reasoning de l'assistent.",
+    "reasoningWireDefault": "Per defecte per a aquesta família de models ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "camp reasoning_effort (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "Cap: no enviïs res"
+    },
+    "reasoningLevels": "Nivells que accepta el model. Un nivell que no accepta s'envia com el més proper."
   },
   "addProvider": "Afegeix un proveïdor",
   "addOpenAIProvider": "Afegeix un proveïdor d’OpenAI",

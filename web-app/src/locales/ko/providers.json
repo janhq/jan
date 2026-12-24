@@ -54,7 +54,17 @@
     "warning": {
       "title": "주의 사항",
       "description": "모델 기능을 수정하면 성능과 동작에 영향을 줄 수 있습니다. 잘못된 설정은 예기치 않은 오류를 발생시킬 수 있습니다."
-    }
+    },
+    "reasoning": "추론",
+    "reasoningDescription": "모델이 얼마나 생각할지를 이 서버에 전달하는 방식입니다. 채팅의 추론 선택과 어시스턴트의 Reasoning 매개변수에서 사용합니다.",
+    "reasoningWireDefault": "이 모델 계열의 기본값 ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "reasoning_effort 필드 (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "없음: 아무것도 보내지 않음"
+    },
+    "reasoningLevels": "모델이 받는 수준입니다. 받지 않는 수준은 가장 가까운 수준으로 보냅니다."
   },
   "addProvider": "공급자 추가",
   "addOpenAIProvider": "OpenAI 공급자 추가",

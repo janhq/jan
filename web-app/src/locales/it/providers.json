@@ -80,7 +80,17 @@
     "warning": {
       "title": "Procedi con cautela",
       "description": "La modifica delle funzionalità del modello potrebbe influire sulle prestazioni e sulle funzioni. Impostazioni errate potrebbero causare comportamenti imprevisti o errori."
-    }
+    },
+    "reasoning": "Ragionamento",
+    "reasoningDescription": "Come indicare a questo server quanto deve pensare il modello. Lo usano la scelta Ragionamento nella chat e il parametro Reasoning dell'assistente.",
+    "reasoningWireDefault": "Predefinito per questa famiglia di modelli ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "campo reasoning_effort (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "Nessuno: non inviare nulla"
+    },
+    "reasoningLevels": "Livelli accettati dal modello. Un livello non accettato viene inviato come il più vicino."
   },
   "addProvider": "Aggiungi provider",
   "addOpenAIProvider": "Aggiungi fornitore OpenAI",

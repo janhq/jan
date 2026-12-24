@@ -54,7 +54,17 @@
     "warning": {
       "title": "सावधानी से आगे बढ़ें",
       "description": "मॉडल की क्षमताओं में बदलाव प्रदर्शन और कार्यक्षमता को प्रभावित कर सकता है। गलत कॉन्फ़िगरेशन अप्रत्याशित व्यवहार या त्रुटियाँ उत्पन्न कर सकता है।"
-    }
+    },
+    "reasoning": "रीज़निंग",
+    "reasoningDescription": "इस सर्वर को कैसे बताया जाए कि मॉडल कितना सोचे। चैट में रीज़निंग विकल्प और असिस्टेंट का Reasoning पैरामीटर इसका उपयोग करते हैं।",
+    "reasoningWireDefault": "इस मॉडल परिवार के लिए डिफ़ॉल्ट ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "reasoning_effort फ़ील्ड (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "कोई नहीं: कुछ न भेजें"
+    },
+    "reasoningLevels": "मॉडल द्वारा स्वीकार किए जाने वाले स्तर। जो स्तर स्वीकार नहीं है, उसे सबसे नज़दीकी स्तर के रूप में भेजा जाता है।"
   },
   "addProvider": "प्रदाता जोड़ें",
   "addOpenAIProvider": "OpenAI प्रदाता जोड़ें",

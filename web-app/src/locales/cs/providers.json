@@ -54,7 +54,17 @@
     "warning": {
       "title": "Postupujte opatrně",
       "description": "Úprava schopností modelu může ovlivnit výkon a funkčnost. Nesprávné nastavení může způsobit neočekávané chování nebo chyby."
-    }
+    },
+    "reasoning": "Uvažování",
+    "reasoningDescription": "Jak tomuto serveru sdělit, kolik má model přemýšlet. Používá to volba Uvažování v chatu a parametr Reasoning asistenta.",
+    "reasoningWireDefault": "Výchozí pro tuto rodinu modelů ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "pole reasoning_effort (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "Nic: nic neposílat"
+    },
+    "reasoningLevels": "Úrovně, které model přijímá. Úroveň, kterou nepřijímá, se odešle jako nejbližší."
   },
   "addProvider": "Přidat poskytovatele",
   "addOpenAIProvider": "Přidat OpenAI poskytovatele",

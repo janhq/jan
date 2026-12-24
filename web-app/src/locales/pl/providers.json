@@ -55,8 +55,8 @@
       "title": "Zachowaj Ostrożność",
       "description": "Modyfikowanie możliwości modelu może wpłynąć na wydajność i funkcjonalność. Nieprawidłowe ustawienia mogą spowodować nieoczekiwane zachowanie lub błędy."
     },
-    "reasoning": "Myślenie",
-    "reasoningDescription": "Jak przekazać serwerowi, ile model ma myśleć. Korzysta z tego wybór Myślenia w czacie i parametr Reasoning asystenta.",
+    "reasoning": "Rozumowanie",
+    "reasoningDescription": "Jak przekazać temu serwerowi, ile model ma myśleć. Korzysta z tego wybór Rozumowania w czacie i parametr Reasoning asystenta.",
     "reasoningWireDefault": "Domyślnie dla tej rodziny modeli ({{wire}})",
     "reasoningWire": {
       "reasoning_effort": "pole reasoning_effort (OpenAI, vLLM)",
