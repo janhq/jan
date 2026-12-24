@@ -583,7 +583,16 @@ function ThreadDetail() {
   const messageZoom = useInterfaceSettings((state) => state.messageZoom)
   const setCurrentThreadId = useThreads((state) => state.setCurrentThreadId)
   const setMessages = useMessages((state) => state.setMessages)
-  const addMessage = useMessages((state) => state.addMessage)
+  const storeMessage = useMessages((state) => state.addMessage)
+  // Every message added to the chat also dates the thread, so lists ordered by
+  // `updated` follow the conversation.
+  const addMessage = useCallback(
+    (message: ThreadMessage) => {
+      storeMessage(message)
+      useThreads.getState().updateThreadTimestamp(message.thread_id)
+    },
+    [storeMessage]
+  )
   const updateMessage = useMessages((state) => state.updateMessage)
   const deleteMessage = useMessages((state) => state.deleteMessage)
   const currentThread = useRef<string | undefined>(undefined)

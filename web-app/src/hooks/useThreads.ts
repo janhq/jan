@@ -256,7 +256,6 @@ export const useThreads = create<ThreadState>()((set, get) => ({
           [threadId]: {
             ...state.threads[threadId],
             isFavorite: !state.threads[threadId].isFavorite,
-            updated: Date.now() / 1000,
           },
         },
       }
@@ -422,11 +421,13 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     isTemporary,
     folder
   ) => {
+    const now = Date.now() / 1000
     const newThread: Thread = {
       id: isTemporary ? TEMPORARY_CHAT_ID : ulid(),
       title: title ?? (isTemporary ? 'Temporary Chat' : 'New Thread'),
       model,
-      updated: Date.now() / 1000,
+      created: now,
+      updated: now,
       assistants: assistant ? [assistant] : [],
       ...((projectMetadata || folder) &&
         !isTemporary && {
@@ -474,7 +475,6 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     const updatedThread = {
       ...thread,
       assistants: [assistant],
-      updated: Date.now() / 1000,
     }
     await getServiceHub().threads().updateThread(updatedThread)
     if (get().threads[threadId]?.assistants?.[0] !== expected) return undefined
@@ -505,7 +505,6 @@ export const useThreads = create<ThreadState>()((set, get) => ({
             assistants: assistant
               ? [{ ...assistant, model: currentThread?.model }]
               : [],
-            updated: Date.now() / 1000,
           },
         },
       }
@@ -537,7 +536,6 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       const updatedThread = {
         ...thread,
         title: newTitle,
-        updated: Date.now() / 1000,
         metadata: { ...thread.metadata, titleSetManually: true },
       }
       getServiceHub().threads().updateThread(updatedThread) // External call, order is fine
@@ -557,6 +555,8 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     const { currentThreadId, threads } = get()
     return currentThreadId ? threads[currentThreadId] : undefined
   },
+  // `updated` is the time of the last message, so only this moves it; edits to
+  // the title, star, project or assistant leave the thread where it is.
   updateThreadTimestamp: (threadId) => {
     set((state) => {
       const thread = state.threads[threadId]
@@ -596,7 +596,6 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       const updatedThread = {
         ...thread,
         ...updates,
-        updated: Date.now() / 1000,
       }
 
       getServiceHub().threads().updateThread(updatedThread)
@@ -626,7 +625,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     }
     await getServiceHub()
       .threads()
-      .updateThread({ ...thread, metadata, updated: Date.now() / 1000 })
+      .updateThread({ ...thread, metadata })
     // Applied onto the thread as it is now: other metadata may have changed
     // while the write was in flight.
     set((state) => {
