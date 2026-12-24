@@ -20,6 +20,7 @@ import {
   toContentToolOutputs,
 } from './tool-image-sentinel'
 import { useServiceStore } from '@/hooks/useServiceHub'
+import type { ProvidersService } from '@/services/providers/types'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { ModelFactory } from './model-factory'
 import { buildsOwnToolImageRequest } from './providerCaps'
@@ -61,8 +62,29 @@ import {
   trimMessages,
   compactMessages,
   estimateTokens,
+  estimateToolSchemaTokens,
+  estimateCalibration,
+  estimateConversationTokens,
+  estimatePrefillTokens,
+  fitContinuation,
+  isGenuineUserQuery,
   type ContextManagerConfig,
 } from './context-manager'
+import {
+  budgetContextWindow,
+  effectiveContextWindow,
+  historyReserveTokens,
+  readContextPolicy,
+  type ContextPolicy,
+  learnContextWindow,
+  learnedContextWindow,
+  reportedContextWindow,
+} from './model-window'
+import {
+  OUT_OF_CONTEXT_SIZE,
+  parseProviderContextOverflow,
+} from '@/utils/error'
+import { providerHasContextSetting } from './chatFinish'
 import { mcpOrchestrator } from '@/lib/mcp-orchestrator'
 import { isRouterModelSelectable } from '@/lib/mcp-router-model-filter'
 import {
@@ -121,6 +143,7 @@ export type ServiceHub = {
       Array<{ name: string; capabilities: string[]; description: string }>
     >
   }
+  providers?(): Pick<ProvidersService, 'fetchModelContextWindows'>
 }
 
 const SCHEMA_PRIMITIVE_TYPES = new Set([
@@ -267,17 +290,7 @@ async function resolveThinkingBudgetTokens(
   return tokensForThinkingBudgetLevel(rawLevel, contextSize || 8192)
 }
 
-export function effectiveContextWindow(
-  configuredContextTokens: number,
-  liveContextTokens: number | undefined,
-  contextShiftEnabled: boolean
-): number {
-  return contextShiftEnabled &&
-    typeof liveContextTokens === 'number' &&
-    liveContextTokens > 0
-    ? liveContextTokens
-    : configuredContextTokens
-}
+export { effectiveContextWindow }
 
 
 /**
@@ -771,24 +784,14 @@ export function isLocalChatServer(
   }
 }
 
-const TOOL_RESPONSE_ONLY = /^<tool_response>[\s\S]*<\/tool_response>$/
-
 /**
- * A "genuine" user query is a user-role message with non-empty text that isn't
- * entirely a <tool_response> wrapper. Qwen3.5+ chat templates raise
- * "No user query found in messages" when none survives — e.g. the user deletes
- * the only real user turn (leaving orphaned assistant/tool turns) or token
- * eviction drops it. Guard the send so we fail with a clear message instead.
+ * Whether any message is a genuine user query (see `isGenuineUserQuery`).
+ * Qwen3.5+ chat templates raise "No user query found in messages" when none
+ * survives — e.g. the user deletes the only real user turn (leaving orphaned
+ * assistant/tool turns). Guard the send so we fail with a clear message instead.
  */
 export function hasGenuineUserQuery(messages: UIMessage[]): boolean {
-  return messages.some((m) => {
-    if (m.role !== 'user') return false
-    const text = (m.parts ?? [])
-      .map((p) => (p.type === 'text' ? (p.text ?? '') : ''))
-      .join('')
-      .trim()
-    return text.length > 0 && !TOOL_RESPONSE_ONLY.test(text)
-  })
+  return messages.some(isGenuineUserQuery)
 }
 
 type ToolInputSchema = Record<string, unknown>
@@ -906,6 +909,9 @@ function prependContinuationToUIStream(
   })
 }
 
+/** Most an overflow scales the estimate by (see `estimateCalibration`). */
+const MAX_OVERFLOW_CALIBRATION = 3
+
 export class CustomChatTransport implements ChatTransport<UIMessage> {
   public model: LanguageModel | null = null
   private routerModel: LanguageModel | null = null
@@ -1010,6 +1016,112 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
   updateSystemMessage(systemMessage: string | undefined) {
     this.systemMessage = systemMessage
+  }
+
+  /**
+   * The budget the last request was trimmed to, kept so an overflow can be
+   * told apart from one the next request would repeat (see
+   * `learnFromContextOverflow`).
+   */
+  private lastContextBudget:
+    | {
+        provider: ModelProvider
+        modelId: string
+        budgetTokens: number
+        promptEstimate: number
+        calibration: number
+      }
+    | undefined
+  /** The remote model's window as of the last request, if known. */
+  private modelWindowTokens: number | undefined
+  /**
+   * The window the remote server reported as of the last request, whether
+   * or not the assistant manages its context.
+   */
+  private serverWindowTokens: number | undefined
+  /** How far an overflow showed the estimate undercounting this thread. */
+  private overflowCalibration = 1
+  /**
+   * How far the estimate undercounted the last request, from the input tokens
+   * the provider reported for it. Measured on the prompt that was sent, so it
+   * also holds within an agentic turn, where no earlier reply has stored usage
+   * yet and every step adds tool results.
+   */
+  private usageCalibration = 1
+
+  /**
+   * The remote model's context window as of the last request, for sizing tool
+   * results. The window, not the assistant's budget: the budget bounds the
+   * history, which the trimmer keeps within it, and a result cut to a share of
+   * a small budget is too short to use, so the model keeps fetching the rest.
+   */
+  getModelWindowTokens(): number | undefined {
+    return this.modelWindowTokens
+  }
+
+  /**
+   * The remote server's window as of the last request, for telling a reply
+   * that filled it apart from one the output cap ended. Known whether or not
+   * the assistant manages its context.
+   */
+  getServerWindowTokens(): number | undefined {
+    return this.serverWindowTokens
+  }
+
+  /**
+   * Learn how far the estimate undercounted the last request from the input
+   * tokens the provider reported for it. Only the request's first step is
+   * the prompt that was estimated.
+   */
+  private learnFromUsage(inputTokens: number | undefined): void {
+    const sent = this.lastContextBudget
+    if (!sent || !inputTokens || sent.promptEstimate <= 0) return
+    this.usageCalibration = Math.min(
+      MAX_OVERFLOW_CALIBRATION,
+      Math.max(1, inputTokens / sent.promptEstimate)
+    )
+  }
+
+  /**
+   * Learn from a provider rejecting the last request as too long: the window
+   * it reports, and how far the estimate undercounted the prompt. True when
+   * either makes the next request smaller, so retrying it can succeed; a
+   * request whose budget was already within what the server said is not
+   * retried, which bounds the retries to what was learned.
+   */
+  learnFromContextOverflow(message: string): boolean {
+    const sent = this.lastContextBudget
+    const overflow = parseProviderContextOverflow(message)
+    if (!sent || !overflow) return false
+    this.lastContextBudget = undefined
+    let smaller = false
+    if (overflow.contextTokens < sent.budgetTokens) {
+      learnContextWindow(sent.provider, sent.modelId, overflow.contextTokens)
+      smaller = true
+    }
+    if (overflow.promptTokens && sent.promptEstimate > 0) {
+      // Capped like the usage calibration, and compared after the cap, so a
+      // prompt the cap cannot shrink further is not retried again.
+      const calibration = Math.min(
+        MAX_OVERFLOW_CALIBRATION,
+        overflow.promptTokens / sent.promptEstimate
+      )
+      if (calibration > sent.calibration * 1.05) {
+        this.overflowCalibration = calibration
+        smaller = true
+      }
+    }
+    return smaller
+  }
+
+  /**
+   * How this transport's thread manages its context: the assistant's Max
+   * Context Tokens, Auto Compact and Compaction Reserve Tokens.
+   */
+  protected contextPolicy(
+    inferenceParams: Record<string, unknown>
+  ): ContextPolicy {
+    return readContextPolicy(inferenceParams)
   }
 
   // Inference params follow the thread's assigned assistant so in-chat agent
@@ -1609,10 +1721,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       return isNaN(n) ? undefined : n
     })()
 
-    const configuredContextTokens = (() => {
-      const raw = inferenceParams.max_context_tokens
-      return typeof raw === 'number' ? raw : (Number(raw) || 0)
-    })()
+    const {
+      configuredContextTokens,
+      autoCompact,
+      reserveTokens: compactionReserveTokens,
+    } = this.contextPolicy(inferenceParams)
     const contextShiftEnabled =
       providerId === 'llamacpp' &&
       provider.settings?.some(
@@ -1630,34 +1743,106 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         // The router has not loaded the model yet. Preserve the configured limit.
       }
     }
-    const maxContextTokens = effectiveContextWindow(
-      configuredContextTokens,
-      liveContextTokens,
-      contextShiftEnabled
+    // A remote server fixes its window server-side: take it from the model's
+    // own setting, else from what the provider's listing reports (read once
+    // per provider for the session), capped by what an overflow taught. It
+    // budgets the history only when the assistant manages its context, so a
+    // chat that does not keeps sending its whole history as before; there it
+    // only tells a full window apart and fits a Continue's prefill.
+    const providersService = this.serviceHub?.providers?.()
+    const managesContext = configuredContextTokens > 0 || autoCompact
+    const isRemote = !providerHasContextSetting(providerId)
+    const serverWindowTokens = isRemote
+      ? budgetContextWindow(
+          selectedModel?.context_window ??
+            (providersService
+              ? ((await reportedContextWindow(
+                  providersService,
+                  provider,
+                  modelId
+                )) ?? 0)
+              : 0),
+          learnedContextWindow(provider, modelId)
+        ) || undefined
+      : undefined
+    const modelWindowTokens = managesContext ? serverWindowTokens : undefined
+    this.modelWindowTokens = modelWindowTokens
+    this.serverWindowTokens = serverWindowTokens
+    const maxContextTokens = budgetContextWindow(
+      effectiveContextWindow(
+        configuredContextTokens,
+        liveContextTokens,
+        contextShiftEnabled
+      ),
+      modelWindowTokens
     )
-    const autoCompact =
-      inferenceParams.auto_compact === true ||
-      inferenceParams.auto_compact === 'true'
+
+    // Include tools only if we have tools loaded AND model supports them
+    const hasTools = Object.keys(this.tools).length > 0
+    const modelSupportsTools = selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
+    const shouldEnableTools = hasTools && modelSupportsTools
+
+    // The tool definitions go out with the prompt and count against it too.
+    const systemPromptTokens =
+      (effectiveSystem ? estimateTokens(effectiveSystem) + 4 : 0) +
+      (shouldEnableTools ? estimateToolSchemaTokens(this.tools) : 0)
+    // Budgets are in real tokens and the trimmer counts estimated ones, so a
+    // remote budget is scaled by how far the estimate undercounts this
+    // thread: from the usage the provider reported, or an overflow. Local
+    // engines keep the estimate, as before.
+    const calibration = isRemote
+      ? Math.max(
+          estimateCalibration(messagesToConvert, systemPromptTokens),
+          this.usageCalibration,
+          this.overflowCalibration
+        )
+      : 1
 
     let effectiveMessages = messagesToConvert
+    this.lastContextBudget = undefined
+    // A Continue replays the stopped reply's partial as an assistant prefill
+    // after the history (see below). `prefill` is the part of it the request
+    // sends; the stream still re-emits the whole partial.
+    const continueContent = this.continueFromContent
+    this.continueFromContent = null
+    let prefill = continueContent
     if (maxContextTokens > 0) {
-      const contextConfig: ContextManagerConfig = {
-        maxContextTokens,
-        maxOutputTokens: maxOutputTokens ?? 2048,
-        autoCompact: !!autoCompact,
-      }
-
       // Context Shift only shifts llama.cpp's KV cache after generation starts.
       // Keep the submitted chat history under the live router context window first.
-      const systemPromptTokens = effectiveSystem
-        ? estimateTokens(effectiveSystem) + 4
-        : 0
+      // The reply and the tool results of the turn need the headroom the
+      // compaction trigger leaves, not only the reply's own cap.
+      const reserveTokens = historyReserveTokens(
+        maxContextTokens,
+        maxOutputTokens,
+        compactionReserveTokens
+      )
+      const contextConfig: ContextManagerConfig = {
+        maxContextTokens: Math.floor(maxContextTokens / calibration),
+        maxOutputTokens: Math.ceil(reserveTokens / calibration),
+        autoCompact: !!autoCompact,
+      }
+      // The prefill is part of the prompt, so the history leaves room for it.
+      // A remote window is fixed server-side: a partial that cannot fit even
+      // without its reasoning is not sent, and the context banner shows
+      // instead of the server's rejection. A local engine keeps sending it
+      // whole, since Increase Context Size grows the window it resumes in.
+      if (isRemote && prefill) {
+        prefill = fitContinuation(
+          messagesToConvert,
+          contextConfig,
+          systemPromptTokens,
+          prefill
+        )
+        if (!prefill) throw new Error(OUT_OF_CONTEXT_SIZE)
+      }
+      const fixedTokens =
+        systemPromptTokens + (prefill ? estimatePrefillTokens(prefill) : 0)
       if (autoCompact && !contextShiftEnabled && this.model) {
         const compactResult = await compactMessages(
           messagesToConvert,
           contextConfig,
           this.model,
-          systemPromptTokens
+          fixedTokens
         )
         effectiveMessages = compactResult.messages
         if (compactResult.trimmedCount > 0) {
@@ -1670,7 +1855,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         const trimResult = trimMessages(
           messagesToConvert,
           contextConfig,
-          systemPromptTokens
+          fixedTokens
         )
         effectiveMessages = trimResult.messages
         if (trimResult.trimmedCount > 0) {
@@ -1679,6 +1864,31 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           )
         }
       }
+      if (isRemote) {
+        this.lastContextBudget = {
+          provider,
+          modelId,
+          budgetTokens: maxContextTokens,
+          promptEstimate:
+            estimateConversationTokens(effectiveMessages) + fixedTokens,
+          calibration,
+        }
+      }
+    } else if (isRemote && prefill && serverWindowTokens) {
+      // Without a budget the history goes whole, so the prefill has to fit
+      // beside it in the server's window, leaving the reply its own cap.
+      prefill = fitContinuation(
+        messagesToConvert,
+        {
+          maxContextTokens: Math.floor(serverWindowTokens / calibration),
+          maxOutputTokens: Math.ceil((maxOutputTokens ?? 0) / calibration),
+          autoCompact: false,
+        },
+        systemPromptTokens,
+        prefill,
+        false
+      )
+      if (!prefill) throw new Error(OUT_OF_CONTEXT_SIZE)
     }
 
     // Many chat templates (Qwen3.5+) reject a window with no genuine user query
@@ -1714,34 +1924,27 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
     // If continuing a truncated response, append the partial assistant content as a
     // prefill so the model resumes from where it left off rather than regenerating.
-    const continueContent = this.continueFromContent
-    this.continueFromContent = null
-    const modelMessages = continueContent
+    const modelMessages = prefill
       ? [
           ...baseMessages,
           {
             role: 'assistant' as const,
             content: [
-              ...(continueContent.reasoning
+              ...(prefill.reasoning
                 ? [
                     {
                       type: 'reasoning' as const,
-                      text: continueContent.reasoning,
+                      text: prefill.reasoning,
                     },
                   ]
                 : []),
-              ...(continueContent.text
-                ? [{ type: 'text' as const, text: continueContent.text }]
+              ...(prefill.text
+                ? [{ type: 'text' as const, text: prefill.text }]
                 : []),
             ],
           },
         ]
       : baseMessages
-
-    // Include tools only if we have tools loaded AND model supports them
-    const hasTools = Object.keys(this.tools).length > 0
-    const modelSupportsTools = selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
-    const shouldEnableTools = hasTools && modelSupportsTools
 
     // Cloud providers take reasoning via the AI SDK's per-request
     // providerOptions (native thinking config), not the raw body.
@@ -1791,11 +1994,18 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const stepMetadata = createStepMetadata(
       author ? extensionAuthorMetadata(author) : undefined
     )
+    let firstStepFinished = false
 
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
       // streaming surface shares (see `lib/stepMetadata`).
-      messageMetadata: ({ part }) => stepMetadata.onPart(part),
+      messageMetadata: ({ part }) => {
+        if (part.type === 'finish-step' && !firstStepFinished) {
+          firstStepFinished = true
+          this.learnFromUsage(part.usage?.inputTokens)
+        }
+        return stepMetadata.onPart(part)
+      },
       onError: (error) => {
         this.releaseStream(threadId, myGeneration)
         const unwrapped = unwrapRetryError(error)

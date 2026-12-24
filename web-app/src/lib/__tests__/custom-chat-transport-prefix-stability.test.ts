@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   providerId: 'openai',
   serviceHub: null as unknown,
   predefinedRemote: false,
+  // Input tokens each request's first step reports, when set.
+  stepInputTokens: undefined as number | undefined,
 }))
 
 const mcpService = {
@@ -27,9 +29,14 @@ const mcpService = {
   ),
 }
 
+const providersService = {
+  fetchModelContextWindows: vi.fn(async () => ({}) as Record<string, number>),
+}
+
 h.serviceHub = {
   mcp: () => mcpService,
   rag: () => ({ getTools: async () => [] }),
+  providers: () => providersService,
 }
 
 vi.mock('ai', async () => {
@@ -40,11 +47,21 @@ vi.mock('ai', async () => {
       streamTextCalls.push(args)
       return {
         toUIMessageStream: (opts?: {
-          messageMetadata?: (o: { part: { type: string } }) => unknown
+          messageMetadata?: (o: {
+            part: { type: string; usage?: { inputTokens?: number } }
+          }) => unknown
         }) => {
           startMetadata.push(
             opts?.messageMetadata?.({ part: { type: 'start' } })
           )
+          if (h.stepInputTokens !== undefined) {
+            opts?.messageMetadata?.({
+              part: {
+                type: 'finish-step',
+                usage: { inputTokens: h.stepInputTokens },
+              },
+            })
+          }
           return new ReadableStream({
             start(controller) {
               controller.close()
@@ -60,10 +77,15 @@ const provider = {
   provider: 'openai',
   active: true,
   api_key: 'k',
+  base_url: undefined as string | undefined,
   models: [{ id: 'gpt', capabilities: ['tools'] }],
   settings: [] as Array<{ key: string; controller_props: { value: boolean } }>,
 }
-const selectedModel = { id: 'gpt', capabilities: ['tools'] }
+const selectedModel = {
+  id: 'gpt',
+  capabilities: ['tools'],
+  context_window: undefined as number | undefined,
+}
 
 vi.mock('@/hooks/useServiceHub', () => ({
   useServiceStore: { getState: () => ({ serviceHub: h.serviceHub }) },
@@ -145,6 +167,7 @@ vi.mock('../model-factory', () => ({
 import { CustomChatTransport } from '../custom-chat-transport'
 import { CoworkChatTransport } from '../coworkTransport'
 import { ModelFactory } from '../model-factory'
+import { OUT_OF_CONTEXT_SIZE } from '@/utils/error'
 
 const user = (id: string, text: string): UIMessage =>
   ({ id, role: 'user', parts: [{ type: 'text', text }] }) as UIMessage
@@ -292,6 +315,328 @@ describe('CustomChatTransport prompt-prefix stability across turns', () => {
     const requestMessages = streamTextCalls[0].messages as unknown[]
     expect(h.getModelProps).not.toHaveBeenCalled()
     expect(requestMessages).toHaveLength(3)
+  })
+
+  describe('remote model context window', () => {
+    // The transport caches each provider's listing for the session, so every
+    // test reaches its provider at its own base URL.
+    let serverCount = 0
+    const longHistory = [
+      user('u1', `old-user ${'context '.repeat(1_200)}`),
+      assistant('a1', `old-assistant ${'context '.repeat(1_200)}`),
+      user('u2', `latest-user ${'context '.repeat(1_200)}`),
+    ]
+
+    beforeEach(() => {
+      provider.base_url = `http://vllm-${++serverCount}.test/v1`
+      selectedModel.context_window = undefined
+      h.stepInputTokens = undefined
+      providersService.fetchModelContextWindows.mockReset()
+      providersService.fetchModelContextWindows.mockResolvedValue({})
+    })
+
+    it('clamps the assistant limit to the window the provider reports', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
+      h.assistantParameters = {
+        max_context_tokens: 200_000,
+        max_output_tokens: 2048,
+      }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      const requestMessages = streamTextCalls[0].messages as unknown[]
+      expect(requestMessages).toHaveLength(1)
+      expect(JSON.stringify(requestMessages)).toContain('latest-user')
+    })
+
+    it("prefers the model's own context window over the listing", async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 200_000,
+      })
+      selectedModel.context_window = 4096
+      h.assistantParameters = { max_context_tokens: 200_000 }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      expect(providersService.fetchModelContextWindows).not.toHaveBeenCalled()
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(1)
+    })
+
+    it('keeps the reserve the assistant sets free of history', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = {
+        max_context_tokens: 12_000,
+        compaction_reserve_tokens: 6_000,
+      }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      // Each message is ~2.7K tokens: the 6K left beside the reserve holds
+      // the latest two, where the default 20% reserve would hold all three.
+      const requestMessages = streamTextCalls[0].messages as unknown[]
+      expect(requestMessages).toHaveLength(2)
+      expect(JSON.stringify(requestMessages)).not.toContain('old-user')
+    })
+
+    it('reads the listing once per provider for the session', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
+      h.assistantParameters = { max_context_tokens: 200_000 }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      await drain(await send(transport, longHistory))
+
+      expect(providersService.fetchModelContextWindows).toHaveBeenCalledTimes(1)
+    })
+
+    it('learns the window from an overflow and retries within it', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 200_000,
+      })
+      h.assistantParameters = { max_context_tokens: 200_000 }
+      const overflow =
+        "This model's maximum context length is 4096 tokens. Please reduce the length of the messages."
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+
+      expect(transport.learnFromContextOverflow(overflow)).toBe(true)
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[1].messages as unknown[]).toHaveLength(1)
+
+      // Already within that window: the same overflow again is not retried.
+      expect(transport.learnFromContextOverflow(overflow)).toBe(false)
+    })
+
+    it('learns how far the estimate undercounts from an overflow', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = { max_context_tokens: 12_000 }
+      // Three ~2.7K-token messages the server counted as twice that.
+      const overflow =
+        "This model's maximum context length is 12000 tokens. However, your request has 16600 input tokens."
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+
+      expect(transport.learnFromContextOverflow(overflow)).toBe(true)
+      await drain(await send(transport, longHistory))
+      expect(
+        (streamTextCalls[1].messages as unknown[]).length
+      ).toBeLessThan(3)
+    })
+
+    // Tool results are sized from the window: a share of a small assistant
+    // budget is too short to use, and the model keeps fetching the rest.
+    it('gives the tool loop the model window, not the assistant budget', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 131_072,
+      })
+      h.assistantParameters = { max_context_tokens: 8_000 }
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+
+      expect(transport.getModelWindowTokens()).toBe(131_072)
+    })
+
+    it('does not retry an overflow of a chat that leaves context alone', async () => {
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(
+        transport.learnFromContextOverflow(
+          "This model's maximum context length is 4096 tokens."
+        )
+      ).toBe(false)
+    })
+
+    it('budgets by the usage the provider reported for the last turn', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = { max_context_tokens: 12_000 }
+      const billedTwice = [
+        longHistory[0],
+        {
+          ...longHistory[1],
+          metadata: { usage: { totalTokens: 11_000 } },
+        } as UIMessage,
+        longHistory[2],
+      ]
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, billedTwice))
+
+      // By estimate all three fit; billed at twice that, they do not.
+      expect(
+        (streamTextCalls[0].messages as unknown[]).length
+      ).toBeLessThan(3)
+      expect(JSON.stringify(streamTextCalls[0].messages)).toContain(
+        'latest-user'
+      )
+    })
+
+    // Within an agentic turn no reply has stored usage yet, and each step
+    // adds tool results the estimate may undercount.
+    it('budgets by the input tokens the last request was billed', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({
+        gpt: 12_000,
+      })
+      h.assistantParameters = { max_context_tokens: 12_000 }
+      // The three ~2.7K-token messages billed as twice that.
+      h.stepInputTokens = 16_600
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+
+      await drain(await send(transport, longHistory))
+      expect(
+        (streamTextCalls[1].messages as unknown[]).length
+      ).toBeLessThan(3)
+      expect(JSON.stringify(streamTextCalls[1].messages)).toContain(
+        'latest-user'
+      )
+    })
+
+    // A Continue replays the stopped reply after the history: a thinking
+    // model that reasoned until the window was full cannot have its reasoning
+    // sent back beside the prompt it answered.
+    describe('continuation prefill', () => {
+      const lastContent = (call: Record<string, unknown>) => {
+        const messages = call.messages as Array<{
+          role: string
+          content: unknown
+        }>
+        return messages[messages.length - 1].content
+      }
+
+      beforeEach(() => {
+        providersService.fetchModelContextWindows.mockResolvedValue({
+          gpt: 12_000,
+        })
+        h.assistantParameters = { max_context_tokens: 12_000 }
+      })
+
+      it('trims older history to make room for the prefill', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({ text: 'more '.repeat(1_000) })
+        await drain(await send(transport, longHistory))
+
+        // The three messages fit alone; beside the prefill the oldest goes.
+        const requestMessages = streamTextCalls[0].messages as unknown[]
+        expect(requestMessages).toHaveLength(3)
+        expect(JSON.stringify(requestMessages)).not.toContain('old-user')
+        expect(lastContent(streamTextCalls[0])).toEqual([
+          { type: 'text', text: 'more '.repeat(1_000) },
+        ])
+      })
+
+      it('drops the reasoning when only the text fits', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({
+          reasoning: 'thinking '.repeat(5_000),
+          text: 'Roses are red,',
+        })
+        await drain(await send(transport, longHistory))
+
+        expect(lastContent(streamTextCalls[0])).toEqual([
+          { type: 'text', text: 'Roses are red,' },
+        ])
+      })
+
+      it('sends nothing when even the text cannot fit', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({ text: 'x'.repeat(40_000) })
+
+        await expect(send(transport, longHistory)).rejects.toThrow(
+          OUT_OF_CONTEXT_SIZE
+        )
+        expect(streamTextCalls).toHaveLength(0)
+      })
+    })
+
+    // The window tells a reply that filled it apart from the output cap, and
+    // fits a Continue, whether or not the assistant manages its context.
+    it('reads the window once for a chat that leaves context alone, and trims nothing', async () => {
+      providersService.fetchModelContextWindows.mockResolvedValue({ gpt: 4096 })
+
+      const transport = new CustomChatTransport('you are jan', 'thread-1')
+      await drain(await send(transport, longHistory))
+      await drain(await send(transport, longHistory))
+
+      expect(providersService.fetchModelContextWindows).toHaveBeenCalledTimes(1)
+      expect(transport.getServerWindowTokens()).toBe(4096)
+      // Tool results keep the user's cap alone, as before.
+      expect(transport.getModelWindowTokens()).toBeUndefined()
+      expect(streamTextCalls[0].messages as unknown[]).toHaveLength(3)
+      expect(streamTextCalls[1].messages as unknown[]).toHaveLength(3)
+    })
+
+    describe('continuation prefill of a chat that leaves context alone', () => {
+      const shortHistory = [
+        user('u1', 'write a poem'),
+        assistant('a1', 'here goes'),
+        user('u2', 'continue'),
+      ]
+      const lastContent = (call: Record<string, unknown>) => {
+        const messages = call.messages as Array<{ content: unknown }>
+        return messages[messages.length - 1].content
+      }
+
+      beforeEach(() => {
+        providersService.fetchModelContextWindows.mockResolvedValue({
+          gpt: 4096,
+        })
+        h.assistantParameters = { max_output_tokens: 2048 }
+      })
+
+      it('sends the whole partial when it fits beside the history', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({
+          reasoning: 'let me think',
+          text: 'Roses are red,',
+        })
+        await drain(await send(transport, shortHistory))
+
+        expect(lastContent(streamTextCalls[0])).toEqual([
+          { type: 'reasoning', text: 'let me think' },
+          { type: 'text', text: 'Roses are red,' },
+        ])
+      })
+
+      it('drops the reasoning, keeping the whole history, when only the text fits', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({
+          reasoning: 'thinking '.repeat(1_000),
+          text: 'Roses are red,',
+        })
+        await drain(await send(transport, shortHistory))
+
+        expect(streamTextCalls[0].messages as unknown[]).toHaveLength(4)
+        expect(lastContent(streamTextCalls[0])).toEqual([
+          { type: 'text', text: 'Roses are red,' },
+        ])
+      })
+
+      it('sends nothing rather than trim the history to fit the prefill', async () => {
+        const transport = new CustomChatTransport('you are jan', 'thread-1')
+        transport.setContinueFromContent({ text: 'Roses are red,' })
+
+        await expect(send(transport, longHistory)).rejects.toThrow(
+          OUT_OF_CONTEXT_SIZE
+        )
+        expect(streamTextCalls).toHaveLength(0)
+      })
+    })
   })
 })
 

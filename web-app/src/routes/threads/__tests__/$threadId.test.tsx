@@ -338,7 +338,10 @@ vi.mock('@/lib/messages', () => ({
           : []
     ),
   uiMessageHasMeaningfulContent: (msg: any) =>
-    !!msg?.parts?.some((p: any) => p.type === 'text' && p.text?.trim()),
+    !!msg?.parts?.some(
+      (p: any) =>
+        (p.type === 'text' || p.type === 'reasoning') && p.text?.trim()
+    ),
   toolErrorsOf: (msg: any) => {
     const errors: Record<string, string> = {}
     for (const p of msg.parts ?? []) {
@@ -1094,6 +1097,89 @@ describe('ThreadDetail route', () => {
       expect(persisted).toBeTruthy()
       expect(persisted.metadata.stopped).toBe(true)
       expect(screen.queryByText('Increase Context Size')).toBeNull()
+    })
+
+    // A thinking model on a self-hosted server can reason until the window the
+    // server reports is full. That is the context limit, and a Continue would
+    // send the reasoning back beside the prompt it already filled.
+    describe('on a remote model whose window it filled', () => {
+      beforeEach(() => {
+        h.modelProviderState.selectedProvider = 'custom-vllm'
+      })
+      afterEach(() => {
+        h.chatSessionsState.sessions = {}
+      })
+
+      // The window the server reported for the turn, which the transport
+      // knows whether or not the assistant manages its context. Set after the
+      // route mounted, which reads a session as an open chat.
+      const knowWindow = () => {
+        h.chatSessionsState.sessions = {
+          'thread-1': {
+            transport: {
+              getTurnModelSelection: () => null,
+              getServerWindowTokens: () => 131_072,
+            },
+          },
+        }
+      }
+      const finishFilled = (parts: unknown[]) =>
+        (h as any).capturedOnFinish({
+          message: {
+            id: 'a-len',
+            role: 'assistant',
+            parts,
+            metadata: {
+              finishReason: 'length',
+              usage: { inputTokens: 23_000, outputTokens: 108_072 },
+            },
+          },
+          isAbort: false,
+          isError: false,
+        })
+      const persistedReply = () =>
+        h.messagesState.addMessage.mock.calls
+          .map((c: any[]) => c[0])
+          .find((m: any) => m.id === 'a-len')
+
+      it('shows the context banner and offers no Continue for reasoning alone', () => {
+        renderComponent()
+        act(() => {
+          knowWindow()
+          finishFilled([{ type: 'reasoning', text: 'still thinking' }])
+        })
+        expect(persistedReply()).toBeTruthy()
+        expect(persistedReply().metadata.stopped).toBeUndefined()
+        expect(
+          screen.getByText('Model ran out of context size')
+        ).toBeInTheDocument()
+        expect(screen.queryByText('Increase Context Size')).toBeNull()
+      })
+
+      it('keeps Continue for the text the reply wrote', () => {
+        renderComponent()
+        act(() => {
+          knowWindow()
+          finishFilled([
+            { type: 'reasoning', text: 'still thinking' },
+            { type: 'text', text: 'partial answer' },
+          ])
+        })
+        expect(persistedReply().metadata.stopped).toBe(true)
+        expect(
+          screen.getByText('Model ran out of context size')
+        ).toBeInTheDocument()
+      })
+
+      it('keeps a stop well inside the window as the output cap', () => {
+        renderComponent()
+        act(() => {
+          knowWindow()
+          finishAtLength()
+        })
+        expect(persistedReply().metadata.stopped).toBe(true)
+        expect(screen.queryByText('Model ran out of context size')).toBeNull()
+      })
     })
 
     it('notifies a failure, not a finish, for a context-limit stop', () => {

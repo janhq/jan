@@ -23,6 +23,7 @@ import {
 import { useState, useEffect } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { toast } from 'sonner'
+import { providerHasContextSetting } from '@/lib/chatFinish'
 
 // No need to define our own interface, we'll use the existing Model type
 type DialogEditModelProps = {
@@ -42,6 +43,10 @@ export const DialogEditModel = ({
   const [originalCapabilities, setOriginalCapabilities] = useState<
     Record<string, boolean>
   >({})
+  // Kept as typed text so the field can be cleared; '' means "use what the
+  // server reports".
+  const [contextWindow, setContextWindow] = useState<string>('')
+  const [originalContextWindow, setOriginalContextWindow] = useState<string>('')
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [capabilities, setCapabilities] = useState<Record<string, boolean>>({
@@ -88,6 +93,12 @@ export const DialogEditModel = ({
       const displayNameValue = (selectedModel as Model & { displayName?: string }).displayName || selectedModel.id
       setDisplayName(displayNameValue)
       setOriginalDisplayName(displayNameValue)
+
+      const contextWindowValue = selectedModel.context_window
+        ? String(selectedModel.context_window)
+        : ''
+      setContextWindow(contextWindowValue)
+      setOriginalContextWindow(contextWindowValue)
     }
   }, [selectedModel])
 
@@ -109,7 +120,8 @@ export const DialogEditModel = ({
     const nameChanged = displayName !== originalDisplayName
     const capabilitiesChanged =
       JSON.stringify(capabilities) !== JSON.stringify(originalCapabilities)
-    return nameChanged || capabilitiesChanged
+    const contextWindowChanged = contextWindow !== originalContextWindow
+    return nameChanged || capabilitiesChanged || contextWindowChanged
   }
 
   // Handle save changes
@@ -120,6 +132,7 @@ export const DialogEditModel = ({
     try {
       const nameChanged = displayName !== originalDisplayName
       const capabilitiesChanged = JSON.stringify(capabilities) !== JSON.stringify(originalCapabilities)
+      const contextWindowChanged = contextWindow !== originalContextWindow
 
       // Build the update object for the selected model
       const modelUpdate: Partial<Model> & { _userConfiguredCapabilities?: boolean } = {}
@@ -133,6 +146,12 @@ export const DialogEditModel = ({
           .filter(([, isEnabled]) => isEnabled)
           .map(([capName]) => capName)
         modelUpdate._userConfiguredCapabilities = true
+      }
+
+      if (contextWindowChanged) {
+        const tokens = Math.floor(Number(contextWindow))
+        modelUpdate.context_window =
+          Number.isFinite(tokens) && tokens > 0 ? tokens : undefined
       }
 
       // Update the model in the provider models array
@@ -149,6 +168,7 @@ export const DialogEditModel = ({
       // Update original values
       if (nameChanged) setOriginalDisplayName(displayName)
       if (capabilitiesChanged) setOriginalCapabilities(capabilities)
+      if (contextWindowChanged) setOriginalContextWindow(contextWindow)
 
       // Show success toast and close dialog
       toast.success('Model updated successfully')
@@ -171,6 +191,7 @@ export const DialogEditModel = ({
       // Reset to original values when closing without saving
       setDisplayName(originalDisplayName)
       setCapabilities(originalCapabilities)
+      setContextWindow(originalContextWindow)
     }
     setIsOpen(open)
   }
@@ -220,6 +241,32 @@ export const DialogEditModel = ({
             This is the name that will be shown in the interface. The original model file remains unchanged.
           </p>
         </div>
+
+        {/* Context window: a local engine sizes its own through ctx_len */}
+        {!providerHasContextSetting(provider.provider) && (
+          <div className="py-1">
+            <label
+              htmlFor="context-window"
+              className="text-sm font-medium mb-3 block"
+            >
+              {t('providers:editModel.contextWindow')}
+            </label>
+            <Input
+              id="context-window"
+              type="number"
+              min={0}
+              step={1}
+              value={contextWindow}
+              onChange={(e) => setContextWindow(e.target.value)}
+              placeholder={t('providers:editModel.contextWindowPlaceholder')}
+              className="w-full"
+              disabled={isLoading}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              {t('providers:editModel.contextWindowDescription')}
+            </p>
+          </div>
+        )}
 
         {/* Warning Banner */}
         <div className="bg-secondary border  rounded-md p-3">

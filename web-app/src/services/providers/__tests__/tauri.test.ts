@@ -223,6 +223,72 @@ describe('TauriProvidersService', () => {
     })
   })
 
+  describe('fetchModelContextWindows', () => {
+    const vllm = {
+      provider: 'vllm',
+      base_url: 'http://localhost:8000/v1',
+      active: true,
+    } as any
+
+    it("maps each listed model to the window it reports", async () => {
+      vi.mocked(fetchTauri).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          object: 'list',
+          data: [
+            { id: 'qwen', object: 'model', max_model_len: 131072 },
+            { id: 'router', context_length: '200000' },
+            { id: 'bare' },
+          ],
+        }),
+      } as any)
+
+      await expect(svc.fetchModelContextWindows(vllm)).resolves.toEqual({
+        qwen: 131072,
+        router: 200000,
+      })
+      expect(fetchTauri).toHaveBeenCalledWith(
+        'http://localhost:8000/v1/models',
+        expect.objectContaining({ method: 'GET' })
+      )
+    })
+
+    it('reads a bare array listing', async () => {
+      vi.mocked(fetchTauri).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue([{ id: 'a', context_window: 8192 }]),
+      } as any)
+
+      await expect(svc.fetchModelContextWindows(vllm)).resolves.toEqual({
+        a: 8192,
+      })
+    })
+
+    it('is empty when the listing carries no windows', async () => {
+      vi.mocked(fetchTauri).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ models: ['a', 'b'] }),
+      } as any)
+
+      await expect(svc.fetchModelContextWindows(vllm)).resolves.toEqual({})
+    })
+
+    it('fails the way the model list does', async () => {
+      vi.mocked(fetchTauri).mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+      } as any)
+
+      await expect(svc.fetchModelContextWindows(vllm)).rejects.toThrow(
+        'Authentication failed'
+      )
+    })
+  })
+
   describe('fetchModelsFromProvider', () => {
     const baseProvider = {
       provider: 'test-provider',

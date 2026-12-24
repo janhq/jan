@@ -3,6 +3,8 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { ThreadMessage } from '@janhq/core'
 import { useTokensCount } from '../useTokensCount'
 import { useAppState } from '../useAppState'
+import { useThreads } from '../useThreads'
+import { AGENT_CONTEXT_POLICY } from '@/lib/model-window'
 
 const mockGetModelProps = vi.fn()
 
@@ -16,14 +18,30 @@ vi.mock('@/lib/extensions/host', () => ({
 const modelProviderState = {
   selectedModel: { id: 'model-1', name: 'Model One', capabilities: [], settings: {} } as Record<string, unknown>,
   selectedProvider: 'llamacpp' as string,
+  provider: { settings: [] } as Record<string, unknown>,
 }
+const getProviderByName = () => modelProviderState.provider
 
 vi.mock('../useModelProvider', () => ({
   useModelProvider: () => ({
     selectedModel: modelProviderState.selectedModel,
     selectedProvider: modelProviderState.selectedProvider,
-    getProviderByName: () => ({ settings: [] }),
+    getProviderByName,
   }),
+}))
+
+const mockFetchModelContextWindows = vi.fn()
+
+vi.mock('../useServiceHub', () => ({
+  useServiceStore: {
+    getState: () => ({
+      serviceHub: {
+        providers: () => ({
+          fetchModelContextWindows: mockFetchModelContextWindows,
+        }),
+      },
+    }),
+  },
 }))
 
 function makeMessage(
@@ -47,7 +65,9 @@ describe('useTokensCount', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetModelProps.mockResolvedValue({ nCtx: 1000 })
+    mockFetchModelContextWindows.mockResolvedValue({})
     modelProviderState.selectedProvider = 'llamacpp'
+    modelProviderState.provider = { settings: [] }
     modelProviderState.selectedModel = {
       id: 'model-1',
       name: 'Model One',
@@ -132,6 +152,118 @@ describe('useTokensCount', () => {
     expect(result.current.percentage).toBeUndefined()
     expect(result.current.isNearLimit).toBe(false)
     expect(result.current.modelDisplayName).toBe('GPT X')
+  })
+
+  describe('remote model context window', () => {
+    // The listing is cached per provider and base URL for the session.
+    let serverCount = 0
+    const usage = (totalTokens: number) => [
+      makeMessage({ metadata: { usage: { totalTokens } } }),
+    ]
+
+    beforeEach(() => {
+      modelProviderState.selectedProvider = 'vllm'
+      modelProviderState.provider = {
+        provider: 'vllm',
+        base_url: `http://vllm-${++serverCount}.test/v1`,
+        settings: [],
+      }
+      modelProviderState.selectedModel = {
+        id: 'qwen',
+        name: 'Qwen',
+        capabilities: [],
+        settings: {},
+      }
+    })
+
+    it('measures a remote run against the window its server reports', async () => {
+      mockFetchModelContextWindows.mockResolvedValue({ qwen: 1000 })
+
+      const { result } = renderHook(() => useTokensCount(usage(900)))
+
+      await waitFor(() => expect(result.current.maxTokens).toBe(1000))
+      expect(result.current.percentage).toBe(90)
+      expect(result.current.isNearLimit).toBe(true)
+    })
+
+    it("prefers the model's own context window", () => {
+      modelProviderState.selectedModel = {
+        ...modelProviderState.selectedModel,
+        context_window: 2000,
+      }
+
+      const { result } = renderHook(() => useTokensCount(usage(500)))
+
+      expect(result.current.maxTokens).toBe(2000)
+      expect(result.current.percentage).toBe(25)
+      expect(mockFetchModelContextWindows).not.toHaveBeenCalled()
+    })
+
+    describe('compaction point', () => {
+      const withAssistant = (parameters: Record<string, unknown>) =>
+        act(() => {
+          useThreads.setState({
+            threads: {
+              'thread-1': {
+                id: 'thread-1',
+                assistants: [{ id: 'helper', parameters }],
+              },
+            },
+          } as unknown as Partial<ReturnType<typeof useThreads.getState>>)
+        })
+
+      it("follows the thread's assistant within the reported window", async () => {
+        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        withAssistant({ auto_compact: true })
+
+        const { result } = renderHook(() => useTokensCount(usage(500)))
+
+        await waitFor(() =>
+          expect(result.current.compaction).toEqual({
+            mode: 'compact',
+            atTokens: 7_952,
+            budgetTokens: 10_000,
+          })
+        )
+      })
+
+      it('is absent when the assistant leaves context alone', async () => {
+        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        withAssistant({})
+
+        const { result } = renderHook(() => useTokensCount(usage(500)))
+
+        await waitFor(() => expect(result.current.maxTokens).toBe(10_000))
+        expect(result.current.compaction).toBeUndefined()
+      })
+
+      it("takes the surface's own policy over the assistant", async () => {
+        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        withAssistant({})
+
+        const { result } = renderHook(() =>
+          useTokensCount([], {
+            threadId: 'thread-1',
+            usage: { totalTokens: 500 },
+            contextPolicy: AGENT_CONTEXT_POLICY,
+          })
+        )
+
+        await waitFor(() =>
+          expect(result.current.compaction?.atTokens).toBe(7_952)
+        )
+      })
+    })
+
+    it('shows usage alone when the server reports no window', async () => {
+      const { result } = renderHook(() => useTokensCount(usage(500)))
+
+      await waitFor(() =>
+        expect(mockFetchModelContextWindows).toHaveBeenCalledTimes(1)
+      )
+      expect(result.current.maxTokens).toBeUndefined()
+      expect(result.current.tokenCount).toBe(500)
+    })
   })
 
   it('does not call llamacpp getModelProps for a remote provider', async () => {
