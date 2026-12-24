@@ -39,6 +39,17 @@ const projects = [
 ]
 
 describe('CoworkComposerMenu', () => {
+  it('offers Start as task only where the surface can start one', async () => {
+    const onStartAsTask = vi.fn()
+    const { unmount } = render(<CoworkComposerMenu onStartAsTask={onStartAsTask} />)
+    await userEvent.click(screen.getByText('common:startAsTask.action'))
+    expect(onStartAsTask).toHaveBeenCalledTimes(1)
+    unmount()
+
+    render(<CoworkComposerMenu />)
+    expect(screen.queryByText('common:startAsTask.action')).toBeNull()
+  })
+
   it('attaches a folder and picks or creates a project', async () => {
     const onAttachFolder = vi.fn()
     const onSelectProject = vi.fn()

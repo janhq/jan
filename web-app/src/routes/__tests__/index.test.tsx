@@ -10,6 +10,9 @@ const h = vi.hoisted(() => ({
   setCurrentThreadId: vi.fn(),
   useTools: vi.fn(),
   folder: null as string | null,
+  temporary: false,
+  menu: null as any,
+  task: { open: false, setOpen: vi.fn(), start: vi.fn() },
   providerHasRemoteApiKeys: vi.fn(() => false),
   predefinedProviders: [
     { provider: 'openai' },
@@ -38,6 +41,7 @@ vi.mock('@/hooks/useThreads', () => ({
 vi.mock('@/hooks/useFolderDraft', () => ({
   useFolderDraft: () => ({
     available: true,
+    temporary: h.temporary,
     folder: h.folder,
     attach: vi.fn(),
     detach: vi.fn(),
@@ -56,6 +60,15 @@ vi.mock('@/containers/CoworkComposerMenu', () => ({
   CoworkComposerMenu: () => null,
 }))
 
+vi.mock('@/hooks/useStartTask', () => ({
+  useStartTask: () => h.task,
+}))
+
+vi.mock('@/containers/dialogs/ContinueAsTaskDialog', () => ({
+  ContinueAsTaskDialog: ({ open, variant }: any) =>
+    open ? <div data-testid="task-dialog">{variant}</div> : null,
+}))
+
 vi.mock('@/containers/DraftWorkspacePill', () => ({
   DraftWorkspacePill: ({ folder }: any) =>
     folder ? <div data-testid="draft-pill">{folder}</div> : null,
@@ -66,11 +79,14 @@ vi.mock('@/hooks/useTools', () => ({
 }))
 
 vi.mock('@/containers/ChatInput', () => ({
-  default: ({ model, initialMessage }: any) => (
+  default: ({ model, initialMessage, menuWorkspace }: any) => {
+    h.menu = menuWorkspace?.props
+    return (
     <div data-testid="chat-input" data-initial={String(initialMessage)}>
       {model ? model.id : 'no-model'}
     </div>
-  ),
+    )
+  },
 }))
 
 vi.mock('@/containers/HeaderPage', () => ({
@@ -110,6 +126,9 @@ describe('Index route', () => {
     h.providers = []
     h.search = { threadModel: undefined }
     h.folder = null
+    h.temporary = false
+    h.menu = null
+    h.task = { open: false, setOpen: vi.fn(), start: vi.fn() }
     h.providerHasRemoteApiKeys.mockReturnValue(false)
   })
 
@@ -187,6 +206,29 @@ describe('Index route', () => {
     renderComponent()
     expect(h.setCurrentThreadId).toHaveBeenCalledWith(undefined)
     expect(h.useTools).toHaveBeenCalled()
+  })
+
+  it('offers Start as task, which asks before anything starts', () => {
+    h.providers = [{ provider: 'openai', models: [] }]
+    h.providerHasRemoteApiKeys.mockReturnValue(true)
+    const { unmount } = renderComponent()
+    expect(screen.queryByTestId('task-dialog')).toBeNull()
+    h.menu.onStartAsTask()
+    expect(h.task.setOpen).toHaveBeenCalledWith(true)
+    expect(h.task.start).not.toHaveBeenCalled()
+    unmount()
+
+    h.task = { ...h.task, open: true }
+    renderComponent()
+    expect(screen.getByTestId('task-dialog')).toHaveTextContent('start')
+  })
+
+  it('does not offer Start as task in a temporary chat', () => {
+    h.providers = [{ provider: 'openai', models: [] }]
+    h.providerHasRemoteApiKeys.mockReturnValue(true)
+    h.temporary = true
+    renderComponent()
+    expect(h.menu.onStartAsTask).toBeUndefined()
   })
 
   it('shows the folder pill only once a folder is attached', () => {

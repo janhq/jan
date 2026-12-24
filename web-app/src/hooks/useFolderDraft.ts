@@ -49,10 +49,12 @@ export function useFolderDraft() {
   return useMemo(
     () => ({
       available,
+      /** A temporary chat keeps no workspace, so it cannot start a task. */
+      temporary: isTemporaryChat,
       folder: activeFolder,
       attach: () => void attach(),
       detach,
     }),
-    [available, activeFolder, attach, detach]
+    [available, isTemporaryChat, activeFolder, attach, detach]
   )
 }

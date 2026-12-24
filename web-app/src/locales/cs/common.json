@@ -580,5 +580,12 @@
     "description": "Jan tuto konverzaci zachová a bude v ní pokračovat jako v úkolu Cowork. Úkol může používat nástroje, zapisovat soubory a spouštět příkazy ve svém vlastním pracovním prostoru bez ptaní u každého kroku. Zpět na chat ho převést nelze.",
     "descriptionFolder": "Jan tuto konverzaci zachová a bude v ní pokračovat jako v úkolu Cowork. Úkol může upravovat soubory a spouštět příkazy ve složce {{folder}} bez ptaní u každé změny. Zpět na chat ho převést nelze.",
     "confirm": "Pokračovat jako úkol"
+  },
+  "startAsTask": {
+    "action": "Spustit jako úkol",
+    "title": "Spustit úkol?",
+    "description": "Jan místo chatu spustí úkol Cowork. Úkol může používat nástroje, zapisovat soubory a spouštět příkazy ve vlastním pracovním prostoru, aniž by se ptal u každého kroku. Nelze ho změnit na chat.",
+    "descriptionFolder": "Jan místo chatu spustí úkol Cowork. Úkol může upravovat soubory a spouštět příkazy v {{folder}}, aniž by se ptal u každé změny. Nelze ho změnit na chat.",
+    "confirm": "Spustit úkol"
   }
 }
