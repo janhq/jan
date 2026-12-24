@@ -1,5 +1,5 @@
 import type { UIMessage } from '@ai-sdk/react'
-import { generateText, type LanguageModel } from 'ai'
+import { generateText, type LanguageModel, type ToolSet } from 'ai'
 import { stripToolImageSentinels } from './tool-image-sentinel'
 
 /**
@@ -43,6 +43,52 @@ export function deriveToolOutputCap(
 }
 
 /**
+ * A later result of a step is never handed less than this share of the
+ * per-result cap, so a step whose first results spent its allowance still
+ * shows the model what its remaining calls returned.
+ */
+const TOOL_STEP_MIN_SHARE_DIVISOR = 8
+
+/** Characters of text a tool result puts into the conversation. */
+export function toolOutputChars(output: unknown): number {
+  if (typeof output === 'string') return output.length
+  if (!Array.isArray(output)) return 0
+  let chars = 0
+  for (const item of output) {
+    const text = (item as { type?: unknown; text?: unknown } | null)
+    if (text?.type === 'text' && typeof text.text === 'string') {
+      chars += text.text.length
+    }
+  }
+  return chars
+}
+
+/**
+ * Character budget for the results of one step's tool calls.
+ *
+ * `deriveToolOutputCap` bounds each result, but a step that fans out to
+ * several calls (three pages fetched at once) adds them all to the history
+ * together, so the step shares the same allowance: each call is offered what
+ * the step has left, and never less than a small share of the cap.
+ */
+export function createToolStepBudget(contextWindowTokens: number | undefined) {
+  const cap = deriveToolOutputCap(contextWindowTokens)
+  let left = cap ?? 0
+  return {
+    /** The character cap for the next call, or `undefined` when the window
+     * is unknown and the user's configured cap alone applies. */
+    next(): number | undefined {
+      if (cap === undefined) return undefined
+      return Math.max(Math.floor(cap / TOOL_STEP_MIN_SHARE_DIVISOR), left)
+    },
+    /** Charge a finished call's result to the step. */
+    spend(output: unknown): void {
+      left = Math.max(0, left - toolOutputChars(output))
+    },
+  }
+}
+
+/**
  * What one tool-result image costs the model. Vision encoders turn an image
  * into a roughly fixed number of tokens, not one per base64 character, so
  * counting the characters would put a 1 MB screenshot at hundreds of thousands
@@ -57,6 +103,11 @@ function messageToText(message: UIMessage): string {
   const parts: string[] = []
   for (const part of message.parts) {
     if (part.type === 'text') {
+      parts.push(part.text)
+    } else if (part.type === 'reasoning') {
+      // Reasoning goes back to the provider with the history unless the user
+      // strips it, and a thinking model writes thousands of tokens of it per
+      // step: left out, the estimate misses a large share of an agentic turn.
       parts.push(part.text)
     } else if (part.type === 'dynamic-tool' || part.type.startsWith('tool-')) {
       // Swap each image's base64 for a stand-in of `TOOL_IMAGE_TOKENS`. An
@@ -92,6 +143,44 @@ export function estimateMessageTokens(message: UIMessage): number {
   return estimateTokens(text) + 4
 }
 
+/**
+ * Most the estimate is scaled up by. The characters-per-token heuristic runs
+ * low on code, JSON and non-English text; past this the mismatch is more
+ * likely a usage report that does not describe the prompt (a provider summing
+ * the steps of a turn) than a tokenizer that dense.
+ */
+const MAX_TOKEN_CALIBRATION = 3
+
+/**
+ * How far the estimate undercounts this conversation, from the usage the
+ * provider reported for the newest completed turn: its prompt and reply
+ * against the estimate for the same messages. A turn is completed when a user
+ * message follows it, so the reply's tool results are all in the prompt that
+ * was billed. Never below 1, so a summary sent in place of older messages
+ * (which bills less than they estimate) cannot loosen the budget, and 1 when
+ * no turn reported usage.
+ */
+export function estimateCalibration(
+  messages: readonly UIMessage[],
+  overheadTokens: number = 0
+): number {
+  for (let i = messages.length - 2; i >= 0; i--) {
+    if (messages[i].role !== 'assistant' || messages[i + 1].role !== 'user') {
+      continue
+    }
+    const usage = (
+      messages[i].metadata as { usage?: { totalTokens?: unknown } } | undefined
+    )?.usage
+    const billed = usage?.totalTokens
+    if (typeof billed !== 'number' || billed <= 0) continue
+    const estimated =
+      estimateConversationTokens(messages.slice(0, i + 1)) + overheadTokens
+    if (estimated <= 0) return 1
+    return Math.min(MAX_TOKEN_CALIBRATION, Math.max(1, billed / estimated))
+  }
+  return 1
+}
+
 /** Tokens a whole conversation already occupies in the context window. */
 export function estimateConversationTokens(
   messages: readonly UIMessage[] | undefined
@@ -100,6 +189,44 @@ export function estimateConversationTokens(
     (sum, message) => sum + estimateMessageTokens(message),
     0
   )
+}
+
+/**
+ * Tokens the tool definitions sent with a request occupy beside the prompt.
+ * A handful of MCP servers adds several thousand tokens of schemas, and
+ * leaving them out lets a request overflow the budget it thinks it respects
+ * (the agent's `estimate_request_tokens` counts them for the same reason).
+ */
+export function estimateToolSchemaTokens(tools: ToolSet | undefined): number {
+  let tokens = 0
+  for (const [name, tool] of Object.entries(tools ?? {})) {
+    const schema = tool.inputSchema as { jsonSchema?: unknown } | undefined
+    tokens += estimateTokens(
+      JSON.stringify({
+        name,
+        description: tool.description,
+        parameters: schema?.jsonSchema,
+      })
+    )
+  }
+  return tokens
+}
+
+const TOOL_RESPONSE_ONLY = /^<tool_response>[\s\S]*<\/tool_response>$/
+
+/**
+ * A "genuine" user query is a user-role message with non-empty text that isn't
+ * entirely a <tool_response> wrapper. Qwen3.5+ chat templates raise
+ * "No user query found in messages" when none survives, so the trimmer keeps
+ * the newest one and the transport refuses to send a window without any.
+ */
+export function isGenuineUserQuery(message: UIMessage): boolean {
+  if (message.role !== 'user') return false
+  const text = (message.parts ?? [])
+    .map((p) => (p.type === 'text' ? (p.text ?? '') : ''))
+    .join('')
+    .trim()
+  return text.length > 0 && !TOOL_RESPONSE_ONLY.test(text)
 }
 
 export interface ContextManagerConfig {
@@ -114,14 +241,64 @@ export interface TrimResult {
   compactedSummary?: string
 }
 
+const isToolPart = (part: UIMessage['parts'][number]): boolean =>
+  part.type === 'dynamic-tool' || part.type.startsWith('tool-')
+
+/**
+ * Replaces a tool result cleared to fit the window. The call itself (its name
+ * and input) stays, so the model can see the work was done. The note says the
+ * result cannot come back: told it may repeat the call when it needs the
+ * result, a model working on that result repeats it, the repeat is cleared in
+ * turn, and the turn loops.
+ */
+export function clearedToolOutputNote(tokens: number): string {
+  return `[Tool result cleared to save context (about ${tokens} tokens): it no longer fits in the context window. The call ran. Do not run it again to get the same content; continue with what is still in the conversation, or fetch only a specific part that is missing.]`
+}
+
+/**
+ * Clear tool results, oldest first, until the messages fit `inputBudget` or
+ * none is left to clear. The newest message keeps its results: they are what
+ * the model is about to read. Returns the messages unchanged when they fit;
+ * a cleared message is a new object with the same id.
+ */
+function clearStaleToolOutputs(
+  messages: UIMessage[],
+  inputBudget: number
+): UIMessage[] {
+  let total = estimateConversationTokens(messages)
+  if (total <= inputBudget) return messages
+  const out = [...messages]
+  for (let i = 0; i < out.length - 1 && total > inputBudget; i++) {
+    const message = out[i]
+    if (!message.parts?.some(isToolPart)) continue
+    const before = estimateMessageTokens(message)
+    const parts = message.parts.map((part) => {
+      const tool = part as { state?: unknown; output?: unknown }
+      if (!isToolPart(part) || tool.state !== 'output-available') return part
+      if (typeof tool.output === 'string' && tool.output.startsWith('[Tool result cleared')) {
+        return part
+      }
+      const tokens = estimateTokens(JSON.stringify(tool.output ?? ''))
+      return { ...part, output: clearedToolOutputNote(tokens) } as typeof part
+    })
+    const cleared = { ...message, parts }
+    total += estimateMessageTokens(cleared) - before
+    out[i] = cleared
+  }
+  return out
+}
+
 /**
  * Trim messages to fit within the context budget.
  *
  * Strategy:
  * 1. Always keep the system prompt (counted separately) and the most recent message
- * 2. Walk backwards from the newest message, accumulating tokens
- * 3. Drop the oldest messages that don't fit
- * 4. Never drop the first user message if it would leave no context
+ * 2. Clear older tool results first, leaving a note in their place: they are
+ *    the bulk of an agentic history, and the calls stay readable
+ * 3. Walk backwards from the newest message, accumulating tokens
+ * 4. Drop the oldest messages that don't fit
+ * 5. Never drop the newest user query: keep it with the newest messages after
+ *    it that still fit, so the window always holds the question being answered
  */
 export function trimMessages(
   messages: UIMessage[],
@@ -134,10 +311,12 @@ export function trimMessages(
     return { messages, trimmedCount: 0 }
   }
 
+  // A budget at or below zero still goes through the walk below: it keeps only
+  // the newest message, and the query step after it adds the question back.
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
-  if (inputBudget <= 0) {
-    return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
-  }
+
+  const original = messages
+  messages = clearStaleToolOutputs(messages, inputBudget)
 
   // Estimate tokens for each message
   const estimates = messages.map((msg) => ({
@@ -163,9 +342,36 @@ export function trimMessages(
     kept.push(messages[messages.length - 1])
   }
 
+  // A window without a user query cannot be sent (see `hasGenuineUserQuery`),
+  // and the walk above stops short of it whenever one turn's own tool results
+  // outgrow the budget. Keep the newest query, then the newest messages after
+  // it that still fit beside it.
+  if (!kept.some(isGenuineUserQuery)) {
+    let queryIndex = -1
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (isGenuineUserQuery(messages[i])) {
+        queryIndex = i
+        break
+      }
+    }
+    if (queryIndex !== -1) {
+      const tail: UIMessage[] = []
+      let tailTokens = estimates[queryIndex].tokens
+      for (let i = estimates.length - 1; i > queryIndex; i--) {
+        const { message, tokens } = estimates[i]
+        if (tailTokens + tokens > inputBudget && tail.length > 0) {
+          break
+        }
+        tailTokens += tokens
+        tail.unshift(message)
+      }
+      kept.splice(0, kept.length, messages[queryIndex], ...tail)
+    }
+  }
+
   return {
     messages: kept,
-    trimmedCount: messages.length - kept.length,
+    trimmedCount: original.length - kept.length,
   }
 }
 
@@ -192,7 +398,7 @@ export async function compactMessages(
 
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
   if (inputBudget <= 0) {
-    return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
+    return trimMessages(messages, config, systemPromptTokens)
   }
 
   // First figure out which messages would be kept/dropped
@@ -202,7 +408,11 @@ export async function compactMessages(
     return trimResult
   }
 
-  const droppedMessages = messages.slice(0, trimResult.trimmedCount)
+  // Not always a prefix: the trimmer keeps the newest user query even when
+  // messages after it are dropped, and those must be summarized too.
+  // Matched by id: a kept message whose tool results were cleared is a copy.
+  const keptIds = new Set(trimResult.messages.map((m) => m.id))
+  const droppedMessages = messages.filter((m) => !keptIds.has(m.id))
 
   // Build conversation text from dropped messages
   const conversationText = droppedMessages

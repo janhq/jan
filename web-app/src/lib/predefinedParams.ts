@@ -86,6 +86,16 @@ export const paramsSettings: Record<string, ParamDef> = {
     controllerProps: { min: 0, step: 1 },
     capability: 'client_only',
   },
+  compaction_reserve_tokens: {
+    key: 'compaction_reserve_tokens',
+    title: 'Compaction Reserve Tokens',
+    description:
+      'Tokens kept free for the reply and tool results. Older messages are compacted once the prompt would leave less than this. 0 keeps the default of 20% of the context window.',
+    value: 0,
+    controllerType: 'input',
+    controllerProps: { min: 0, step: 1 },
+    capability: 'client_only',
+  },
   max_output_tokens: {
     key: 'max_output_tokens',
     title: 'Max Output Tokens',
@@ -100,7 +110,7 @@ export const paramsSettings: Record<string, ParamDef> = {
     key: 'auto_compact',
     title: 'Auto Compact',
     description:
-      'When context limit is reached, summarize older messages instead of dropping them. Requires Max Context Tokens to be set.',
+      "When context limit is reached, summarize older messages instead of dropping them. Uses the model's context window when its server reports one, or Max Context Tokens.",
     value: false,
     controllerType: 'checkbox',
     capability: 'client_only',
@@ -585,6 +595,7 @@ export const paramCategories: CategoryDef[] = [
       'grammar',
       'auto_compact',
       'max_context_tokens',
+      'compaction_reserve_tokens',
       'ignore_eos',
       'thinking_budget_tokens',
     ],

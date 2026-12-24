@@ -62,6 +62,7 @@ import {
   coworkModelContext,
   recoverCoworkContext,
 } from '@/lib/coworkModelControls'
+import { AGENT_CONTEXT_POLICY } from '@/lib/model-window'
 import { isContextOverflowMessage } from '@/utils/error'
 import { importAttachedFiles, withAttachedFiles } from '@/lib/coworkAttachments'
 import { useToolCallRuntime, withToolTiming } from '@/hooks/useToolCallRuntime'
@@ -407,6 +408,8 @@ export function CoworkPage() {
           }
         : undefined,
       loadingModel: sessionLoadingModel,
+      // A run compacts the way the agent does (see CoworkChatTransport).
+      contextPolicy: AGENT_CONTEXT_POLICY,
     }),
     [session?.id, usage, sessionLoadingModel]
   )

@@ -52,3 +52,37 @@ export function parseContextOverflow(
     return null
   return { requestTokens, contextTokens }
 }
+
+export interface ProviderContextOverflow {
+  /** The window the server says the model has. */
+  contextTokens: number
+  /** Prompt tokens the rejected request carried, when the server says. */
+  promptTokens?: number
+}
+
+// Reads the window (and the prompt size) out of an OpenAI-style overflow, so
+// chat can learn the real window and retry within it. Separate from
+// `parseContextOverflow` on purpose: the banner keeps a provider's own text.
+//   OpenAI, older vLLM: "This model's maximum context length is N tokens.
+//                        However, you requested T tokens (P in the messages,
+//                        C in the completion)..."
+//   vLLM:               "...maximum context length is N tokens. However, your
+//                        request has P input tokens..."
+//   newer vLLM:         "...However, your prompt contains P input tokens,
+//                        which exceeds this limit even without any output..."
+export function parseProviderContextOverflow(
+  message: string
+): ProviderContextOverflow | null {
+  const window = message.match(/maximum context length is (\d+) tokens/i)
+  if (!window) return null
+  const contextTokens = parseInt(window[1], 10)
+  if (!Number.isFinite(contextTokens) || contextTokens <= 0) return null
+  const prompt =
+    message.match(/(\d+) in the messages/i) ??
+    message.match(/(?:has|contains) (\d+) input tokens/i)
+  const promptTokens = prompt ? parseInt(prompt[1], 10) : undefined
+  return {
+    contextTokens,
+    ...(promptTokens && promptTokens > 0 ? { promptTokens } : {}),
+  }
+}

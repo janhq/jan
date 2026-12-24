@@ -5,6 +5,13 @@
 export interface ProvidersService {
   getProviders(): Promise<ModelProvider[]>
   fetchModelsFromProvider(provider: ModelProvider): Promise<string[]>
+  /**
+   * The context window each model in the provider's `/models` listing reports,
+   * keyed by model id. Models that report none are absent.
+   */
+  fetchModelContextWindows(
+    provider: ModelProvider
+  ): Promise<Record<string, number>>
   updateSettings(providerName: string, settings: ProviderSetting[]): Promise<void>
   /**
    * Permanently delete a provider's stored API key chain from the OS keyring.
