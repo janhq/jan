@@ -466,7 +466,10 @@
     "samplingParameters": "Parameter sampling",
     "openAssistantSettings": "Buka pengaturan asisten",
     "samplingSaveFailed": "Tidak dapat menyimpan parameter sampling. Silakan coba lagi.",
-    "context": "Konteks: {{tokens}}"
+    "context": "Konteks: {{tokens}}",
+    "contextStreamingHint": "Diperkirakan dari balasan saat dialirkan. Penggunaan yang dilaporkan menggantikannya saat langkah selesai.",
+    "contextStreamingThinking": "Berpikir (perkiraan)",
+    "contextStreamingOutput": "Balasan (perkiraan)"
   },
   "modelPicker": {
     "selectModel": "Pilih model",

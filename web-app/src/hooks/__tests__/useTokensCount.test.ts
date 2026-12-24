@@ -78,6 +78,7 @@ describe('useTokensCount', () => {
       useAppState.setState({
         liveTokenStats: undefined,
         liveTokenStatsByThread: {},
+        streamedTokensByThread: {},
       })
     })
   })
@@ -431,5 +432,84 @@ describe('useTokensCount', () => {
     expect(result.current.isOverflow).toBe(true)
     expect(result.current.tokenCount).toBe(1200)
     expect(result.current.maxTokens).toBe(1000)
+  })
+
+  describe('streamed estimate', () => {
+    const streaming = { reasoningTokens: 300, outputTokens: 20 }
+    const settled = [
+      makeMessage({ metadata: { usage: { totalTokens: 400 } } }),
+    ]
+    const publish = () =>
+      act(() => {
+        useAppState
+          .getState()
+          .updateThreadStreamedTokens('thread-1', streaming)
+      })
+
+    it('rides apart from the settled count of a remote run', () => {
+      modelProviderState.selectedProvider = 'vllm'
+      modelProviderState.selectedModel = {
+        id: 'qwen',
+        name: 'Qwen',
+        capabilities: [],
+        settings: {},
+        context_window: 1000,
+      }
+      publish()
+      const { result } = renderHook(() => useTokensCount(settled))
+      expect(result.current.tokenCount).toBe(400)
+      expect(result.current.streamedTokens).toEqual(streaming)
+    })
+
+    it('reaches a surface that reports its own usage', () => {
+      modelProviderState.selectedProvider = 'vllm'
+      act(() => {
+        useAppState
+          .getState()
+          .updateThreadStreamedTokens('session-1', streaming)
+      })
+      const { result } = renderHook(() =>
+        useTokensCount([], {
+          threadId: 'session-1',
+          usage: { totalTokens: 400 },
+        })
+      )
+      expect(result.current.tokenCount).toBe(400)
+      expect(result.current.streamedTokens).toEqual(streaming)
+    })
+
+    it('rides on a local engine that streams no timings', async () => {
+      modelProviderState.selectedProvider = 'mlx'
+      publish()
+      const { result } = renderHook(() => useTokensCount(settled))
+      await waitFor(() => expect(result.current.modelProps).toBeDefined())
+      expect(result.current.streamedTokens).toEqual(streaming)
+    })
+
+    it("gives way to the engine's own live count", async () => {
+      publish()
+      act(() => {
+        useAppState.getState().updateThreadLiveTokenStats('thread-1', {
+          promptTokens: 400,
+          completionTokens: 320,
+          tokensPerSecond: 30,
+          promptPerSecond: 60,
+        })
+      })
+      const { result } = renderHook(() => useTokensCount(settled))
+      await waitFor(() => expect(result.current.modelProps).toBeDefined())
+      expect(result.current.tokenCount).toBe(720)
+      expect(result.current.streamedTokens).toBeUndefined()
+    })
+
+    it('is absent once the stream is released', () => {
+      modelProviderState.selectedProvider = 'vllm'
+      publish()
+      const { result } = renderHook(() => useTokensCount(settled))
+      act(() => {
+        useAppState.getState().updateThreadStreamedTokens('thread-1', undefined)
+      })
+      expect(result.current.streamedTokens).toBeUndefined()
+    })
   })
 })

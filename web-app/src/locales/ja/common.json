@@ -583,7 +583,10 @@
     "samplingParameters": "サンプリングパラメータ",
     "openAssistantSettings": "アシスタント設定を開く",
     "samplingSaveFailed": "サンプリングパラメータを保存できませんでした。もう一度お試しください。",
-    "context": "コンテキスト: {{tokens}}"
+    "context": "コンテキスト: {{tokens}}",
+    "contextStreamingHint": "ストリーミング中の応答から推定した値です。ステップが終わると、報告された使用量に置き換わります。",
+    "contextStreamingThinking": "思考（推定）",
+    "contextStreamingOutput": "応答（推定）"
   },
   "modelPicker": {
     "selectModel": "モデルを選択",

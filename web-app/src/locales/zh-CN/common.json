@@ -639,7 +639,10 @@
     "samplingParameters": "采样参数",
     "openAssistantSettings": "打开助手设置",
     "samplingSaveFailed": "无法保存采样参数，请重试。",
-    "context": "上下文：{{tokens}}"
+    "context": "上下文：{{tokens}}",
+    "contextStreamingHint": "根据流式传输中的回复估算。该步骤结束后，将由报告的用量取代。",
+    "contextStreamingThinking": "思考（估算）",
+    "contextStreamingOutput": "回复（估算）"
   },
   "modelPicker": {
     "selectModel": "选择模型",

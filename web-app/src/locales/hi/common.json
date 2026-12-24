@@ -536,7 +536,10 @@
     "samplingParameters": "सैंपलिंग पैरामीटर",
     "openAssistantSettings": "असिस्टेंट सेटिंग्स खोलें",
     "samplingSaveFailed": "सैंपलिंग पैरामीटर सेव नहीं किए जा सके। कृपया फिर से प्रयास करें।",
-    "context": "कॉन्टेक्स्ट: {{tokens}}"
+    "context": "कॉन्टेक्स्ट: {{tokens}}",
+    "contextStreamingHint": "जवाब स्ट्रीम होते समय उससे अनुमानित। चरण पूरा होने पर रिपोर्ट किया गया उपयोग इसकी जगह ले लेता है।",
+    "contextStreamingThinking": "सोच (अनुमान)",
+    "contextStreamingOutput": "जवाब (अनुमान)"
   },
   "modelPicker": {
     "selectModel": "एक मॉडल चुनें",

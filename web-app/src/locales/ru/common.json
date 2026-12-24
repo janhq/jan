@@ -476,7 +476,10 @@
     "samplingParameters": "Параметры сэмплирования",
     "openAssistantSettings": "Открыть настройки ассистента",
     "samplingSaveFailed": "Не удалось сохранить параметры сэмплирования. Попробуйте ещё раз.",
-    "context": "Контекст: {{tokens}}"
+    "context": "Контекст: {{tokens}}",
+    "contextStreamingHint": "Оценка по ответу во время потоковой передачи. Когда шаг завершится, её заменит сообщённое использование.",
+    "contextStreamingThinking": "Размышление (оценка)",
+    "contextStreamingOutput": "Ответ (оценка)"
   },
   "modelPicker": {
     "selectModel": "Выберите модель",

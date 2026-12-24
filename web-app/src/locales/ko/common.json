@@ -535,7 +535,10 @@
     "samplingParameters": "샘플링 매개변수",
     "openAssistantSettings": "어시스턴트 설정 열기",
     "samplingSaveFailed": "샘플링 매개변수를 저장할 수 없어요. 다시 시도해 주세요.",
-    "context": "컨텍스트: {{tokens}}"
+    "context": "컨텍스트: {{tokens}}",
+    "contextStreamingHint": "스트리밍 중인 응답에서 추정한 값입니다. 단계가 끝나면 보고된 사용량으로 바뀝니다.",
+    "contextStreamingThinking": "생각 (추정)",
+    "contextStreamingOutput": "응답 (추정)"
   },
   "modelPicker": {
     "selectModel": "모델 선택",

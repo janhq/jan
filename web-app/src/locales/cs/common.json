@@ -466,7 +466,10 @@
     "samplingParameters": "Parametry vzorkování",
     "openAssistantSettings": "Otevřít nastavení asistenta",
     "samplingSaveFailed": "Parametry vzorkování nebylo možné uložit. Zkuste to prosím znovu.",
-    "context": "Kontext: {{tokens}}"
+    "context": "Kontext: {{tokens}}",
+    "contextStreamingHint": "Odhadnuto z odpovědi během streamování. Po dokončení kroku jej nahradí nahlášená spotřeba.",
+    "contextStreamingThinking": "Přemýšlení (odhad)",
+    "contextStreamingOutput": "Odpověď (odhad)"
   },
   "modelPicker": {
     "selectModel": "Vyberte model",

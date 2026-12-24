@@ -11,6 +11,7 @@ import {
   type CompactionPoint,
   type ContextPolicy,
 } from '@/lib/model-window'
+import type { StreamedTokenEstimate } from '@/lib/streamed-tokens'
 import { useServiceStore } from './useServiceHub'
 import { useThreads } from './useThreads'
 import { useAssistant } from './useAssistant'
@@ -37,6 +38,13 @@ export interface TokenCountData {
   /** Where the next requests start being compacted or trimmed, when the
    *  thread manages its context. */
   compaction?: CompactionPoint
+  /**
+   * What the request in flight has streamed since `tokenCount` was reported,
+   * estimated, while no exact live count exists: a remote provider, or a
+   * local engine that reports timings only at the end. Settles into
+   * `tokenCount` when the step's usage arrives.
+   */
+  streamedTokens?: StreamedTokenEstimate
 }
 
 export interface UsageMeta {
@@ -125,6 +133,9 @@ export const useTokensCount = (
   // cleared on stream start/finish/error, so its presence means "live now".
   const liveStats = useAppState((s) =>
     threadId ? s.liveTokenStatsByThread[threadId] : undefined
+  )
+  const streamedTokens = useAppState((s) =>
+    threadId ? s.streamedTokensByThread[threadId] : undefined
   )
   // getModelProps only succeeds once the router has autoloaded the model, which
   // normally doesn't happen until the first turn is sent. Refetch as soon as that
@@ -292,6 +303,7 @@ export const useTokensCount = (
         fitEnabled: false,
         modelDisplayName: selectedModel.name || selectedModel.id,
         compaction,
+        streamedTokens,
       }
     }
     if (!modelId) {
@@ -341,6 +353,9 @@ export const useTokensCount = (
       modalities,
       isOverflow: overflow != null,
       compaction,
+      // The engine's own count, while it streams one, is exact and already in
+      // `tokenCount`; an overflow is the request that failed.
+      streamedTokens: liveStats || overflow ? undefined : streamedTokens,
     }
   }, [
     messages,
@@ -351,6 +366,7 @@ export const useTokensCount = (
     modelProps,
     loading,
     liveStats,
+    streamedTokens,
     getProviderByName,
     selectedModel,
     configuredCtxLen,
