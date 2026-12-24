@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import ThreadList from '../ThreadList'
@@ -144,5 +144,61 @@ describe('ThreadList — long-URL overflow guard (#7959)', () => {
     expect(titleEl).toBeDefined()
     expect(titleEl).toHaveClass('block', 'truncate')
     expect(titleEl).toHaveAttribute('title', 'common:newThread')
+  })
+})
+
+describe('ThreadList — last activity on project cards', () => {
+  const now = new Date(2026, 5, 15, 18, 0)
+  const at = (...args: [number, number, number, number, number]) =>
+    new Date(...args).getTime() / 1000
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now, toFake: ['Date'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows when each conversation was last active, newest first', async () => {
+    const { container } = render(
+      <ThreadList
+        currentProjectId="project-1"
+        threads={[
+          makeThread({ id: 'old', updated: at(2025, 9, 29, 17, 32) }),
+          makeThread({ id: 'today', updated: at(2026, 5, 15, 15, 30) }),
+          makeThread({ id: 'spring', updated: at(2026, 3, 2, 9, 5) }),
+        ]}
+      />
+    )
+    await flushEffects()
+
+    const times = [...container.querySelectorAll('time')]
+    expect(times.map((el) => el.textContent)).toEqual([
+      '3:30 PM',
+      'Apr 2, 9:05 AM',
+      'Oct 29, 2025',
+    ])
+    expect(times[2]).toHaveAttribute('title', 'Oct 29, 2025, 5:32 PM')
+    expect(times[2]).toHaveAttribute(
+      'datetime',
+      new Date(2025, 9, 29, 17, 32).toISOString()
+    )
+  })
+
+  it('shows no date for a thread without one, or outside a project', async () => {
+    const { container, rerender } = render(
+      <ThreadList
+        currentProjectId="project-1"
+        threads={[makeThread({ updated: 0 })]}
+      />
+    )
+    await flushEffects()
+    expect(container.querySelector('time')).toBeNull()
+
+    rerender(
+      <ThreadList threads={[makeThread({ updated: at(2026, 5, 15, 15, 30) })]} />
+    )
+    await flushEffects()
+    expect(container.querySelector('time')).toBeNull()
   })
 })

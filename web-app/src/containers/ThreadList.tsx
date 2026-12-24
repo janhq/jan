@@ -34,6 +34,7 @@ import type { ComponentProps } from 'react'
 import { RenameThreadDialog, DeleteThreadDialog } from '@/containers/dialogs'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { formatDate, formatMessageTime } from '@/utils/formatDate'
 import { ThreadMessage } from '@janhq/core'
 import { ContributedMenuItems } from '@/containers/extensions/ContributedMenuItems'
 
@@ -126,6 +127,9 @@ export const ThreadItem = memo(
       return textContent?.text?.value
     }, [messages])
 
+    // Threads are dated in seconds; 0 stands for a record without a date.
+    const lastActivity = thread.updated ? new Date(thread.updated * 1000) : null
+
     const plainTitleForRename = useMemo(() => {
       return (thread.title || '').replace(/<span[^>]*>|<\/span>/g, '')
     }, [thread.title])
@@ -192,6 +196,16 @@ export const ThreadItem = memo(
                   <Loader2 className="size-3 shrink-0 animate-spin text-muted-foreground" />
                 )}
                 <span className={cn("block truncate", isSelected && "font-medium text-primary")} title={thread.title || t('common:newThread')}>{thread.title || t('common:newThread')}</span>
+                {lastActivity && (
+                  // The margin keeps it clear of the menu button on hover.
+                  <time
+                    className="ml-auto mr-6 shrink-0 text-xs text-muted-foreground"
+                    dateTime={lastActivity.toISOString()}
+                    title={formatDate(lastActivity)}
+                  >
+                    {formatMessageTime(lastActivity)}
+                  </time>
+                )}
               </div>
               {currentProjectId && lastUserMessageText && (
                 <div className="text-muted-foreground text-xs mt-1 line-clamp-1 pr-10">
