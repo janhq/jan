@@ -23,22 +23,32 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useThreadManagement } from "@/hooks/useThreadManagement"
+import { useActivityItems } from "@/hooks/useThreadActivity"
+import type { ActivityStatus } from "@/lib/threadActivity"
+import { ActivityIcon } from "./ActivityIcon"
 import { Link, useNavigate } from "@tanstack/react-router"
 
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { ThreadFolder } from "@/services/projects/types"
 import AddProjectDialog from "@/containers/dialogs/AddProjectDialog"
 import { DeleteProjectDialog } from "@/containers/dialogs/DeleteProjectDialog"
 
+type ActivityCounts = Partial<Record<ActivityStatus, number>>
+
+// Most pressing first.
+const BADGE_ORDER: ActivityStatus[] = ["waiting", "running", "error", "finish"]
+
 function ProjectItem({
   item,
+  activity,
   isMobile,
   onEdit,
   onDelete,
 }: {
   item: ThreadFolder
+  activity?: ActivityCounts
   isMobile: boolean
   onEdit: (project: ThreadFolder) => void
   onDelete: (project: ThreadFolder) => void
@@ -56,6 +66,16 @@ function ProjectItem({
         >
           <FolderIcon className="size-4 shrink-0 text-foreground/70" size={16} />
           <span className="min-w-0 truncate leading-5">{item.name}</span>
+          {activity && (
+            <span className="ml-auto flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
+              {BADGE_ORDER.filter((status) => activity[status]).map((status) => (
+                <span key={status} className="flex items-center gap-1">
+                  <ActivityIcon status={status} />
+                  {activity[status]}
+                </span>
+              ))}
+            </span>
+          )}
         </Link>
       </SidebarMenuButton>
       <DropdownMenu>
@@ -95,6 +115,16 @@ export function NavProjects() {
   const { t } = useTranslation()
   const { isMobile } = useSidebar()
   const { folders, updateFolder } = useThreadManagement()
+  const activityItems = useActivityItems()
+  const activityByProject = useMemo(() => {
+    const counts: Record<string, ActivityCounts> = {}
+    for (const { project, status } of activityItems) {
+      if (!project) continue
+      const entry = (counts[project.id] ??= {})
+      entry[status] = (entry[status] ?? 0) + 1
+    }
+    return counts
+  }, [activityItems])
 
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -131,6 +161,7 @@ export function NavProjects() {
             <ProjectItem
               key={item.id}
               item={item}
+              activity={activityByProject[item.id]}
               isMobile={isMobile}
               onEdit={handleEdit}
               onDelete={handleDelete}

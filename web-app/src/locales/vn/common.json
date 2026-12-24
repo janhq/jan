@@ -574,5 +574,13 @@
     "description": "Jan giữ cuộc trò chuyện này và tiếp tục nó dưới dạng tác vụ Cowork. Tác vụ có thể dùng công cụ, ghi tệp và chạy lệnh trong không gian làm việc riêng mà không hỏi ở mỗi bước. Không thể chuyển lại thành cuộc trò chuyện.",
     "descriptionFolder": "Jan giữ cuộc trò chuyện này và tiếp tục nó dưới dạng tác vụ Cowork. Tác vụ có thể sửa tệp và chạy lệnh trong {{folder}} mà không hỏi ở mỗi thay đổi. Không thể chuyển lại thành cuộc trò chuyện.",
     "confirm": "Tiếp tục dưới dạng tác vụ"
+  },
+  "activity": {
+    "title": "Hoạt động",
+    "running": "Đang chạy",
+    "waiting": "Đang chờ bạn",
+    "finish": "Đã xong, chưa xem",
+    "error": "Thất bại",
+    "dismiss": "Bỏ qua"
   }
 }

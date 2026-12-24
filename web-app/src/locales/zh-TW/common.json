@@ -574,5 +574,13 @@
     "description": "Jan 會保留此對話,並將其作為 Cowork 任務繼續。任務可以在自己的工作區中使用工具、寫入檔案和執行命令,而不必在每一步詢問。它無法再改回聊天。",
     "descriptionFolder": "Jan 會保留此對話,並將其作為 Cowork 任務繼續。任務可以在 {{folder}} 中編輯檔案和執行命令,而不必在每次變更時詢問。它無法再改回聊天。",
     "confirm": "以任務繼續"
+  },
+  "activity": {
+    "title": "活動",
+    "running": "執行中",
+    "waiting": "等待你處理",
+    "finish": "已完成，尚未檢視",
+    "error": "失敗",
+    "dismiss": "忽略"
   }
 }

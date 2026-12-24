@@ -574,5 +574,13 @@
     "description": "Jan behält diese Unterhaltung und setzt sie als Cowork-Aufgabe fort. Eine Aufgabe kann Werkzeuge ausführen, Dateien schreiben und Befehle in ihrem eigenen Arbeitsbereich ausführen, ohne bei jedem Schritt zu fragen. Sie kann nicht wieder in einen Chat umgewandelt werden.",
     "descriptionFolder": "Jan behält diese Unterhaltung und setzt sie als Cowork-Aufgabe fort. Eine Aufgabe kann Dateien in {{folder}} bearbeiten und dort Befehle ausführen, ohne bei jeder Änderung zu fragen. Sie kann nicht wieder in einen Chat umgewandelt werden.",
     "confirm": "Als Aufgabe fortsetzen"
+  },
+  "activity": {
+    "title": "Aktivität",
+    "running": "Läuft",
+    "waiting": "Wartet auf Sie",
+    "finish": "Fertig, noch nicht angesehen",
+    "error": "Fehlgeschlagen",
+    "dismiss": "Verwerfen"
   }
 }

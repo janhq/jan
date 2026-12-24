@@ -37,6 +37,7 @@ export const localStorageKey = {
   // Value predates the Cowork rename; changing it would orphan saved sessions.
   coworkSessions: 'code-sessions',
   cotDuration: 'cot-duration',
+  runOutcomes: 'run-outcomes',
 }
 
 export const CACHE_EXPIRY_MS = 1000 * 60 * 60 * 24

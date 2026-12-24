@@ -22,6 +22,7 @@ vi.mock('@/stores/titlebar-layout-store', () => ({
 vi.mock('@/containers/DownloadManegement', () => ({
   DownloadManagement: () => <div data-testid="downloads" />,
 }))
+vi.mock('../NavActivity', () => ({ NavActivity: () => null }))
 vi.mock('../NavCoworkTools', () => ({ NavCoworkTools: () => null }))
 vi.mock('../NavHistory', () => ({ NavHistory: () => null }))
 vi.mock('../NavMain', () => ({ NavMain: () => null }))
