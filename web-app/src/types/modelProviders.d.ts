@@ -49,6 +49,9 @@ type Model = {
   /** Chat-template kwargs the model's template accepts (llamacpp only). */
   template_kwargs?: TemplateKwarg[]
   settings?: Record<string, ProviderSetting>
+  /** Context window in tokens set by the user for a remote model. Wins over
+   *  the window the provider's `/models` listing reports. */
+  context_window?: number
   /** Whether this model is an embedding model (e.g., BERT-based) */
   embedding?: boolean
   /** Whether this model was imported from a user-supplied local file

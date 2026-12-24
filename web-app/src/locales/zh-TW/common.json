@@ -466,7 +466,10 @@
     "samplingParameters": "取樣參數",
     "openAssistantSettings": "開啟助理設定",
     "samplingSaveFailed": "無法儲存取樣參數，請再試一次。",
-    "context": "上下文：{{tokens}}"
+    "context": "上下文：{{tokens}}",
+    "contextStreamingHint": "根據串流中的回覆估算。此步驟結束後，將由回報的用量取代。",
+    "contextStreamingThinking": "思考（估算）",
+    "contextStreamingOutput": "回覆（估算）"
   },
   "modelPicker": {
     "selectModel": "選擇模型",

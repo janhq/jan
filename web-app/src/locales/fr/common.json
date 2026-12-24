@@ -469,7 +469,10 @@
     "samplingParameters": "Paramètres d'échantillonnage",
     "openAssistantSettings": "Ouvrir les paramètres de l'assistant",
     "samplingSaveFailed": "Impossible d'enregistrer les paramètres d'échantillonnage. Veuillez réessayer.",
-    "context": "Contexte : {{tokens}}"
+    "context": "Contexte : {{tokens}}",
+    "contextStreamingHint": "Estimé à partir de la réponse pendant sa diffusion. L'utilisation signalée le remplace à la fin de l'étape.",
+    "contextStreamingThinking": "Réflexion (estimation)",
+    "contextStreamingOutput": "Réponse (estimation)"
   },
   "modelPicker": {
     "selectModel": "Sélectionner un modèle",

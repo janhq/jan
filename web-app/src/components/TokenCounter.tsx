@@ -20,7 +20,12 @@ import {
   IconMicrophone,
   IconMoon,
   IconAdjustmentsAlt,
+  IconArrowsMinimize,
+  IconBulb,
+  IconPencil,
 } from '@tabler/icons-react'
+import type { CompactionPoint } from '@/lib/model-window'
+import type { StreamedTokenEstimate } from '@/lib/streamed-tokens'
 
 interface TokenCounterProps {
   messages?: ThreadMessage[]
@@ -35,6 +40,118 @@ const WARN_PCT = 85
 const OVER_PCT = 100
 
 const formatExact = (num: number) => num.toLocaleString()
+
+type Tier = 'ok' | 'warn' | 'over'
+
+const tierOf = (pct: number | undefined): Tier => {
+  if (pct === undefined) return 'ok'
+  if (pct >= OVER_PCT) return 'over'
+  if (pct >= WARN_PCT) return 'warn'
+  return 'ok'
+}
+
+/**
+ * The colour of the streamed estimate, by where it would take the window.
+ * Never the settled value's plain foreground, so an estimate reads as one.
+ */
+const streamedCls = (tier: Tier) =>
+  tier === 'over'
+    ? 'text-destructive'
+    : tier === 'warn'
+      ? 'text-amber-500'
+      : 'text-primary'
+
+/** Stripes in the segment's text colour: the bar's estimated part. */
+const STREAMED_STRIPES =
+  'repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px)'
+
+const streamedTotal = (streamed: StreamedTokenEstimate | undefined) =>
+  streamed ? streamed.reasoningTokens + streamed.outputTokens : 0
+
+/**
+ * The "+N" after the composer's count while a reply streams: what the request
+ * in flight has added so far, estimated, coloured by where it would take the
+ * window. It goes away once the step reports its usage, which then is the
+ * count.
+ */
+function StreamedSuffix({ tokens, tier }: { tokens: number; tier: Tier }) {
+  const { t } = useTranslation()
+  if (tokens <= 0) return null
+  return (
+    <span
+      data-testid="streamed-estimate"
+      title={t('common:composer.contextStreamingHint')}
+      className={cn('ml-1 italic', streamedCls(tier))}
+    >
+      +{formatTokenCount(tokens)}
+    </span>
+  )
+}
+
+/** The popup's rows for the streamed estimate, each shown once it has any. */
+function StreamedRows({
+  streamed,
+  tier,
+}: {
+  streamed: StreamedTokenEstimate | undefined
+  tier: Tier
+}) {
+  const { t } = useTranslation()
+  if (!streamed) return null
+  const valueClassName = cn('italic', streamedCls(tier))
+  return (
+    <>
+      {streamed.reasoningTokens > 0 && (
+        <Row
+          icon={<IconBulb className="size-3.5" />}
+          label={t('common:composer.contextStreamingThinking')}
+          value={`+${formatExact(streamed.reasoningTokens)}`}
+          valueClassName={valueClassName}
+        />
+      )}
+      {streamed.outputTokens > 0 && (
+        <Row
+          icon={<IconPencil className="size-3.5" />}
+          label={t('common:composer.contextStreamingOutput')}
+          value={`+${formatExact(streamed.outputTokens)}`}
+          valueClassName={valueClassName}
+        />
+      )}
+    </>
+  )
+}
+
+/**
+ * When the history stops being sent whole: the threshold and how far off it
+ * is, or that the thread never compacts. The threshold is where the next
+ * request is compacted, so once past it the next message does it.
+ */
+function CompactionRows({
+  compaction,
+  totalTokens,
+}: {
+  compaction: CompactionPoint | undefined
+  totalTokens: number
+}) {
+  const icon = <IconArrowsMinimize className="size-3.5" />
+  if (!compaction) return <Row icon={icon} label="Auto compact" value="Off" />
+  const verb = compaction.mode === 'compact' ? 'compact' : 'trim'
+  const left = compaction.atTokens - totalTokens
+  return (
+    <>
+      <Row
+        icon={icon}
+        label={compaction.mode === 'compact' ? 'Auto compact at' : 'Trims at'}
+        value={formatExact(compaction.atTokens)}
+      />
+      <Row
+        icon={icon}
+        label={`Until ${verb}`}
+        value={left > 0 ? formatExact(left) : 'Next message'}
+      />
+    </>
+  )
+}
 
 export const TokenCounter = memo(function TokenCounter({
   messages = [],
@@ -81,23 +198,32 @@ export const TokenCounter = memo(function TokenCounter({
     return (totalTokens / tokenData.maxTokens) * 100
   }, [totalTokens, tokenData.maxTokens])
 
-  const tier: 'ok' | 'warn' | 'over' = useMemo(() => {
-    if (pct === undefined) return 'ok'
-    if (pct >= OVER_PCT) return 'over'
-    if (pct >= WARN_PCT) return 'warn'
-    return 'ok'
-  }, [pct])
+  const tier = tierOf(pct)
+
+  // The settled count is what the provider reported; the streamed estimate
+  // sits on top of it, apart, until the step's own usage replaces both.
+  const streamed = streamedTotal(tokenData.streamedTokens)
+  const streamedPct = tokenData.maxTokens
+    ? (streamed / tokenData.maxTokens) * 100
+    : undefined
+  const streamedTier = tierOf(
+    pct === undefined || streamedPct === undefined
+      ? undefined
+      : pct + streamedPct
+  )
 
   // Remote providers report no context-window denominator, so a percentage is
   // meaningless. Show a plain total-tokens badge once a turn has counted tokens.
   if (!tokenData.maxTokens) {
-    if (totalTokens <= 0) return null
+    if (totalTokens + streamed <= 0) return null
     return (
       <TokenCountOnly
         totalTokens={totalTokens}
         inputTokens={tokenData.inputTokens}
         outputTokens={tokenData.outputTokens}
         modelDisplayName={tokenData.modelDisplayName}
+        compaction={tokenData.compaction}
+        streamedTokens={tokenData.streamedTokens}
         className={className}
       />
     )
@@ -117,6 +243,9 @@ export const TokenCounter = memo(function TokenCounter({
         : 'bg-primary'
 
   const { inputTokens, outputTokens, modelProps, modelDisplayName } = tokenData
+  const settledWidth = Math.min(pct ?? 0, 100)
+  const streamedWidth =
+    Math.min((pct ?? 0) + (streamedPct ?? 0), 100) - settledWidth
   const remaining = Math.max(0, tokenData.maxTokens - totalTokens)
   const showFittedBadge =
     tokenData.fitEnabled &&
@@ -142,6 +271,7 @@ export const TokenCounter = memo(function TokenCounter({
               {t('common:composer.context', {
                 tokens: formatTokenCount(totalTokens),
               })}
+              <StreamedSuffix tokens={streamed} tier={streamedTier} />
             </div>
           </div>
         </TooltipTrigger>
@@ -176,27 +306,64 @@ export const TokenCounter = memo(function TokenCounter({
           {/* Progress block */}
           <div className="px-3 py-2.5">
             <div className="flex items-baseline justify-between mb-1.5">
-              <span
-                className={cn(
-                  'text-xl font-semibold tabular-nums leading-none',
-                  textCls
+              <span className="flex items-baseline gap-1.5">
+                <span
+                  className={cn(
+                    'text-xl font-semibold tabular-nums leading-none',
+                    textCls
+                  )}
+                >
+                  {pct?.toFixed(1) ?? '0.0'}%
+                </span>
+                {streamed > 0 && streamedPct !== undefined && (
+                  <span
+                    data-testid="streamed-pct"
+                    className={cn(
+                      'text-xs italic tabular-nums',
+                      streamedCls(streamedTier)
+                    )}
+                  >
+                    +{streamedPct.toFixed(1)}%
+                  </span>
                 )}
-              >
-                {pct?.toFixed(1) ?? '0.0'}%
               </span>
               <span className="text-xs text-muted-foreground tabular-nums font-mono">
                 {formatTokenCount(totalTokens)} /{' '}
                 {formatTokenCount(tokenData.maxTokens)}
               </span>
             </div>
-            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+            <div className="relative w-full h-1.5 bg-muted rounded-full overflow-hidden">
               <div
                 className={cn(
                   'h-full rounded-full transition-all duration-500 ease-out',
                   barCls
                 )}
-                style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
+                style={{ width: `${settledWidth}%` }}
               />
+              {streamedWidth > 0 && (
+                <div
+                  data-testid="streamed-segment"
+                  className={cn(
+                    'absolute top-0 h-full opacity-70 transition-all duration-500 ease-out',
+                    streamedCls(streamedTier)
+                  )}
+                  style={{
+                    left: `${settledWidth}%`,
+                    width: `${streamedWidth}%`,
+                    backgroundImage: STREAMED_STRIPES,
+                  }}
+                />
+              )}
+              {tokenData.compaction && (
+                <div
+                  data-testid="compaction-marker"
+                  title={`${tokenData.compaction.mode === 'compact' ? 'Auto compact' : 'Trims'} at ${formatExact(tokenData.compaction.atTokens)}`}
+                  className="absolute top-0 h-full w-0.5 bg-foreground/60"
+                  style={{
+                    left: `${Math.min((tokenData.compaction.atTokens / tokenData.maxTokens) * 100, 100)}%`,
+                  }}
+                />
+              )}
             </div>
             {tokenData.isOverflow && (
               <div className="mt-1.5 text-[11px] text-destructive leading-snug">
@@ -227,10 +394,18 @@ export const TokenCounter = memo(function TokenCounter({
               value={formatExact(totalTokens)}
               strong
             />
+            <StreamedRows
+              streamed={tokenData.streamedTokens}
+              tier={streamedTier}
+            />
             <Row
               icon={<IconRulerMeasure className="size-3.5" />}
               label="Remaining"
               value={formatExact(remaining)}
+            />
+            <CompactionRows
+              compaction={tokenData.compaction}
+              totalTokens={totalTokens}
             />
           </div>
 
@@ -284,12 +459,16 @@ function TokenCountOnly({
   inputTokens,
   outputTokens,
   modelDisplayName,
+  compaction,
+  streamedTokens,
   className,
 }: {
   totalTokens: number
   inputTokens?: number
   outputTokens?: number
   modelDisplayName?: string
+  compaction?: CompactionPoint
+  streamedTokens?: StreamedTokenEstimate
   className?: string
 }) {
   const { t } = useTranslation()
@@ -303,6 +482,10 @@ function TokenCountOnly({
                 {t('common:composer.context', {
                   tokens: formatTokenCount(totalTokens),
                 })}
+                <StreamedSuffix
+                  tokens={streamedTotal(streamedTokens)}
+                  tier="ok"
+                />
               </span>
             </div>
           </div>
@@ -348,6 +531,8 @@ function TokenCountOnly({
               value={formatExact(totalTokens)}
               strong
             />
+            <StreamedRows streamed={streamedTokens} tier="ok" />
+            <CompactionRows compaction={compaction} totalTokens={totalTokens} />
           </div>
         </TooltipContent>
       </Tooltip>
@@ -360,11 +545,13 @@ function Row({
   label,
   value,
   strong,
+  valueClassName,
 }: {
   icon: React.ReactNode
   label: string
   value: string
   strong?: boolean
+  valueClassName?: string
 }) {
   return (
     <div className="flex items-center justify-between text-xs">
@@ -375,7 +562,8 @@ function Row({
       <span
         className={cn(
           'font-mono tabular-nums',
-          strong ? 'text-foreground font-semibold' : 'text-foreground'
+          strong ? 'text-foreground font-semibold' : 'text-foreground',
+          valueClassName
         )}
       >
         {value}

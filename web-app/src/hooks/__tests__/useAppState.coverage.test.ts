@@ -171,6 +171,45 @@ describe('useAppState - coverage', () => {
     expect(result.current.liveTokenStatsByThread['t1']).toBeUndefined()
   })
 
+  it('keeps the streamed estimate per thread until it is cleared', () => {
+    const { result } = renderHook(() => useAppState())
+    const estimate = { reasoningTokens: 120, outputTokens: 30 }
+
+    act(() => {
+      result.current.updateThreadStreamedTokens('t1', estimate)
+    })
+    expect(result.current.streamedTokensByThread['t1']).toEqual(estimate)
+
+    act(() => {
+      result.current.updateThreadStreamedTokens('t1', undefined)
+    })
+    expect(result.current.streamedTokensByThread['t1']).toBeUndefined()
+  })
+
+  it('leaves the state alone when clearing an estimate that is not there', () => {
+    act(() => {
+      useAppState.setState({ streamedTokensByThread: {} })
+    })
+    const before = useAppState.getState()
+    act(() => {
+      useAppState.getState().updateThreadStreamedTokens('t1', undefined)
+    })
+    expect(useAppState.getState()).toBe(before)
+  })
+
+  it('should clear streamedTokensByThread on clearThreadState', () => {
+    const { result } = renderHook(() => useAppState())
+
+    act(() => {
+      result.current.updateThreadStreamedTokens('t1', {
+        reasoningTokens: 1,
+        outputTokens: 2,
+      })
+      result.current.clearThreadState('t1')
+    })
+    expect(result.current.streamedTokensByThread['t1']).toBeUndefined()
+  })
+
   it('should update model load progress globally and per-thread', () => {
     const { result } = renderHook(() => useAppState())
     const progress = { modelId: 'model-1', value: 0.42, stage: 'text_model' }

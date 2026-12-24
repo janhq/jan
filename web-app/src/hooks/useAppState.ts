@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ThreadMessage } from '@janhq/core'
 import { MCPTool } from '@/types/completion'
 import type { ExtensionTool } from '@/lib/extensions/tools'
+import type { StreamedTokenEstimate } from '@/lib/streamed-tokens'
 
 export type PromptProgress = {
   cache: number
@@ -52,6 +53,10 @@ type AppState = {
   loadingModels: Record<string, boolean>
   promptProgresses: Record<string, PromptProgress>
   liveTokenStatsByThread: Record<string, LiveTokenStats>
+  /** What the request in flight has streamed, estimated, until the step
+   * reports its usage. Keyed like the other per-thread slots; a Cowork run
+   * writes its session id. */
+  streamedTokensByThread: Record<string, StreamedTokenEstimate>
   modelLoadProgressByThread: Record<string, ModelLoadProgress>
   cancelToolCalls: Record<string, () => void>
   errorMessages: Record<string, AppErrorMessage>
@@ -99,6 +104,10 @@ type AppState = {
     threadId: string,
     stats: LiveTokenStats | undefined
   ) => void
+  updateThreadStreamedTokens: (
+    threadId: string,
+    estimate: StreamedTokenEstimate | undefined
+  ) => void
   updateThreadModelLoadProgress: (
     threadId: string,
     progress: ModelLoadProgress | undefined
@@ -136,6 +145,7 @@ export const useAppState = create<AppState>()((set) => ({
   loadingModels: {},
   promptProgresses: {},
   liveTokenStatsByThread: {},
+  streamedTokensByThread: {},
   modelLoadProgressByThread: {},
   cancelToolCalls: {},
   errorMessages: {},
@@ -281,6 +291,16 @@ export const useAppState = create<AppState>()((set) => ({
       else delete next[threadId]
       return { liveTokenStatsByThread: next }
     }),
+  updateThreadStreamedTokens: (threadId, estimate) =>
+    set((state) => {
+      // Cleared on every stream start and release, so most clears find
+      // nothing: leave the state alone rather than wake every subscriber.
+      if (!estimate && !(threadId in state.streamedTokensByThread)) return state
+      const next = { ...state.streamedTokensByThread }
+      if (estimate) next[threadId] = estimate
+      else delete next[threadId]
+      return { streamedTokensByThread: next }
+    }),
   updateThreadModelLoadProgress: (threadId, progress) =>
     set((state) => {
       const next = { ...state.modelLoadProgressByThread }
@@ -308,6 +328,7 @@ export const useAppState = create<AppState>()((set) => ({
       const loadingModels = { ...state.loadingModels }
       const promptProgresses = { ...state.promptProgresses }
       const liveTokenStatsByThread = { ...state.liveTokenStatsByThread }
+      const streamedTokensByThread = { ...state.streamedTokensByThread }
       const modelLoadProgressByThread = { ...state.modelLoadProgressByThread }
       const cancelToolCalls = { ...state.cancelToolCalls }
       const errorMessages = { ...state.errorMessages }
@@ -317,6 +338,7 @@ export const useAppState = create<AppState>()((set) => ({
       delete loadingModels[threadId]
       delete promptProgresses[threadId]
       delete liveTokenStatsByThread[threadId]
+      delete streamedTokensByThread[threadId]
       delete modelLoadProgressByThread[threadId]
       delete cancelToolCalls[threadId]
       delete errorMessages[threadId]
@@ -327,6 +349,7 @@ export const useAppState = create<AppState>()((set) => ({
         loadingModels,
         promptProgresses,
         liveTokenStatsByThread,
+        streamedTokensByThread,
         modelLoadProgressByThread,
         cancelToolCalls,
         errorMessages,

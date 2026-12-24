@@ -466,7 +466,10 @@
     "samplingParameters": "Sampling-Parameter",
     "openAssistantSettings": "Assistenteneinstellungen öffnen",
     "samplingSaveFailed": "Die Sampling-Parameter konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
-    "context": "Kontext: {{tokens}}"
+    "context": "Kontext: {{tokens}}",
+    "contextStreamingHint": "Aus der Antwort geschätzt, während sie gestreamt wird. Sobald der Schritt endet, ersetzt die gemeldete Nutzung den Wert.",
+    "contextStreamingThinking": "Denken (Schätzung)",
+    "contextStreamingOutput": "Antwort (Schätzung)"
   },
   "modelPicker": {
     "selectModel": "Modell auswählen",

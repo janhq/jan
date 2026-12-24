@@ -536,7 +536,10 @@
     "samplingParameters": "Parámetros de muestreo",
     "openAssistantSettings": "Abrir configuración del asistente",
     "samplingSaveFailed": "No se pudieron guardar los parámetros de muestreo. Inténtalo de nuevo.",
-    "context": "Contexto: {{tokens}}"
+    "context": "Contexto: {{tokens}}",
+    "contextStreamingHint": "Estimado a partir de la respuesta mientras se transmite. El uso informado lo reemplaza cuando termina el paso.",
+    "contextStreamingThinking": "Razonamiento (estimación)",
+    "contextStreamingOutput": "Respuesta (estimación)"
   },
   "modelPicker": {
     "selectModel": "Selecciona un modelo",

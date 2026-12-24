@@ -35,6 +35,7 @@ export interface ModelParameters {
   repeat_penalty?: number
   max_output_tokens?: number
   max_context_tokens?: number
+  compaction_reserve_tokens?: number
   auto_compact?: boolean
   presence_penalty?: number
   frequency_penalty?: number
@@ -204,6 +205,7 @@ const providerMetadataExtractor: MetadataExtractor = {
 const CLIENT_SIDE_PARAM_KEYS: ReadonlySet<string> = new Set([
   'ctx_len',
   'max_context_tokens',
+  'compaction_reserve_tokens',
   'auto_compact',
 ])
 

@@ -470,7 +470,10 @@
     "samplingParameters": "Paràmetres de mostreig",
     "openAssistantSettings": "Obre la configuració de l'assistent",
     "samplingSaveFailed": "No s'han pogut desar els paràmetres de mostreig. Torna-ho a provar.",
-    "context": "Context: {{tokens}}"
+    "context": "Context: {{tokens}}",
+    "contextStreamingHint": "Estimat a partir de la resposta mentre es transmet. L'ús informat el substitueix quan el pas acaba.",
+    "contextStreamingThinking": "Raonament (estimació)",
+    "contextStreamingOutput": "Resposta (estimació)"
   },
   "modelPicker": {
     "selectModel": "Selecciona un model",

@@ -466,7 +466,10 @@
     "samplingParameters": "Parametry próbkowania",
     "openAssistantSettings": "Otwórz ustawienia asystenta",
     "samplingSaveFailed": "Nie udało się zapisać parametrów próbkowania. Spróbuj ponownie.",
-    "context": "Kontekst: {{tokens}}"
+    "context": "Kontekst: {{tokens}}",
+    "contextStreamingHint": "Szacowane na podstawie odpowiedzi podczas strumieniowania. Po zakończeniu kroku zastępuje je zgłoszone użycie.",
+    "contextStreamingThinking": "Myślenie (szacunek)",
+    "contextStreamingOutput": "Odpowiedź (szacunek)"
   },
   "modelPicker": {
     "selectModel": "Wybierz model",

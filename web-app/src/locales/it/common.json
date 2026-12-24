@@ -561,7 +561,10 @@
     "samplingParameters": "Parametri di campionamento",
     "openAssistantSettings": "Apri le impostazioni dell'assistente",
     "samplingSaveFailed": "Impossibile salvare i parametri di campionamento. Riprova.",
-    "context": "Contesto: {{tokens}}"
+    "context": "Contesto: {{tokens}}",
+    "contextStreamingHint": "Stimato dalla risposta durante lo streaming. L'utilizzo riportato lo sostituisce al termine del passaggio.",
+    "contextStreamingThinking": "Ragionamento (stima)",
+    "contextStreamingOutput": "Risposta (stima)"
   },
   "modelPicker": {
     "selectModel": "Seleziona un modello",

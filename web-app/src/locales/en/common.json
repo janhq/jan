@@ -838,7 +838,10 @@
     "samplingParameters": "Sampling parameters",
     "openAssistantSettings": "Open assistant settings",
     "samplingSaveFailed": "Could not save sampling parameters. Please try again.",
-    "context": "Context: {{tokens}}"
+    "context": "Context: {{tokens}}",
+    "contextStreamingHint": "Estimated from the reply as it streams. The reported usage replaces it when the step finishes.",
+    "contextStreamingThinking": "Thinking (estimate)",
+    "contextStreamingOutput": "Reply (estimate)"
   },
   "modelPicker": {
     "selectModel": "Select a model",
