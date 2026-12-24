@@ -105,6 +105,24 @@ export const paramsSettings: Record<string, ParamDef> = {
     controllerType: 'checkbox',
     capability: 'client_only',
   },
+  reasoning_level: {
+    key: 'reasoning_level',
+    title: 'Reasoning',
+    description:
+      "How much the model thinks before it answers. Overrides the model's own reasoning setting; a level the model does not accept goes out as its closest one.",
+    value: 'medium',
+    controllerType: 'dropdown',
+    controllerProps: {
+      options: [
+        { value: 'off', name: 'Off' },
+        { value: 'low', name: 'Low' },
+        { value: 'medium', name: 'Medium' },
+        { value: 'high', name: 'High' },
+        { value: 'xhigh', name: 'XHigh' },
+      ],
+    },
+    capability: 'client_only',
+  },
   temperature: {
     key: 'temperature',
     title: 'Temperature',
@@ -586,6 +604,7 @@ export const paramCategories: CategoryDef[] = [
       'auto_compact',
       'max_context_tokens',
       'ignore_eos',
+      'reasoning_level',
       'thinking_budget_tokens',
     ],
     groupIds: [],

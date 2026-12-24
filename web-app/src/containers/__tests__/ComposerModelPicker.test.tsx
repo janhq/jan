@@ -66,6 +66,13 @@ describe('getComposerEffortChoices', () => {
     const m: Model = { id: 'gpt-5.2', settings: { thinking_budget_tokens: { key: 'thinking_budget_tokens', title: '', description: '', controller_type: 'dropdown', controller_props: { options: [{ name: 'High', value: 'high' }] } } } }
     expect(getComposerEffortChoices('openai', m)?.choices.map((c) => c.value)).toEqual(['high'])
   })
+  it("offers a custom server's model the levels it accepts", () => {
+    const values = (id: string, p?: Pick<ProviderObject, 'provider' | 'api_type'>) =>
+      getComposerEffortChoices('vllm', model(id), p)?.choices.map((c) => c.value)
+    expect(values('Qwen4-35B-A3B')).toEqual(['off', 'low', 'high', 'xhigh'])
+    expect(values('Qwen3-32B')).toEqual(['on', 'off'])
+    expect(values('Qwen4-35B-A3B', { provider: 'vllm', api_type: 'anthropic' })).toBeUndefined()
+  })
   it('offers context-relative budgets only for reasoning-capable local models', () => {
     expect(getComposerEffortChoices('llamacpp', { id: 'local', capabilities: ['reasoning'] })?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high', 'xhigh', 'unlimited'])
   })

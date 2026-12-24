@@ -54,7 +54,17 @@
     "warning": {
       "title": "Будьте осторожны",
       "description": "Модификация возможностей модели может повлиять на производительность и функциональность. Неправильные настройки могут вызвать неожиданное поведение или ошибки."
-    }
+    },
+    "reasoning": "Рассуждение",
+    "reasoningDescription": "Как сообщить этому серверу, сколько модели думать. Используется выбором «Рассуждение» в чате и параметром Reasoning ассистента.",
+    "reasoningWireDefault": "По умолчанию для этого семейства моделей ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "поле reasoning_effort (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "Нет: ничего не отправлять"
+    },
+    "reasoningLevels": "Уровни, которые принимает модель. Неподдерживаемый уровень отправляется как ближайший."
   },
   "addProvider": "Добавить поставщика",
   "addOpenAIProvider": "Добавить поставщика OpenAI",

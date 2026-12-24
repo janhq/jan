@@ -101,7 +101,17 @@
     "warning": {
       "title": "Proceed with Caution",
       "description": "Modifying model capabilities may affect performance and functionality. Incorrect settings could cause unexpected behavior or errors."
-    }
+    },
+    "reasoning": "Reasoning",
+    "reasoningDescription": "How this server is told how much the model thinks. Used by the Reasoning choice in the chat and by the assistant's Reasoning parameter.",
+    "reasoningWireDefault": "Default for this model family ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "reasoning_effort field (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "None: send nothing"
+    },
+    "reasoningLevels": "Levels the model accepts. A level it does not accept is sent as its closest one."
   },
   "addProvider": "Add Provider",
   "addOpenAIProvider": "Add OpenAI Provider",

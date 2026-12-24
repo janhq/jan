@@ -54,7 +54,17 @@
     "warning": {
       "title": "Lanjutkan dengan Hati-hati",
       "description": "Memodifikasi kemampuan model dapat mempengaruhi kinerja dan fungsionalitas. Pengaturan yang salah dapat menyebabkan perilaku atau kesalahan yang tidak terduga."
-    }
+    },
+    "reasoning": "Penalaran",
+    "reasoningDescription": "Cara memberi tahu server ini seberapa banyak model berpikir. Dipakai oleh pilihan Penalaran di chat dan parameter Reasoning asisten.",
+    "reasoningWireDefault": "Bawaan untuk keluarga model ini ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "kolom reasoning_effort (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "Tidak ada: jangan kirim apa pun"
+    },
+    "reasoningLevels": "Tingkat yang diterima model. Tingkat yang tidak diterima dikirim sebagai tingkat terdekat."
   },
   "addProvider": "Tambah Penyedia",
   "addOpenAIProvider": "Tambah Penyedia OpenAI",

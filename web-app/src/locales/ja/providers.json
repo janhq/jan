@@ -82,7 +82,17 @@
     "warning": {
       "title": "注意して進めてください",
       "description": "モデルの機能を変更すると、パフォーマンスや機能に影響を与える可能性があります。不正な設定は、予期しない動作やエラーを引き起こす可能性があります。"
-    }
+    },
+    "reasoning": "推論",
+    "reasoningDescription": "モデルにどれだけ考えさせるかをこのサーバーに伝える方法です。チャットの推論の選択とアシスタントの Reasoning パラメーターで使われます。",
+    "reasoningWireDefault": "このモデルファミリーの既定 ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "reasoning_effort フィールド (OpenAI、vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "なし: 何も送信しない"
+    },
+    "reasoningLevels": "モデルが受け付けるレベルです。受け付けないレベルは最も近いレベルとして送信されます。"
   },
   "addProvider": "プロバイダーを追加",
   "addOpenAIProvider": "OpenAIプロバイダーを追加",

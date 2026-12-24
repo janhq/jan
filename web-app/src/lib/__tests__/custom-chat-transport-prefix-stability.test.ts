@@ -443,6 +443,48 @@ describe('CustomChatTransport output-token cap', () => {
   })
 })
 
+describe('CustomChatTransport reasoning for a custom server', () => {
+  beforeEach(() => {
+    streamTextCalls.length = 0
+    h.providerId = 'vllm'
+    provider.provider = 'vllm'
+    provider.settings = []
+    selectedModel.id = 'Qwen4-35B-A3B'
+    h.getRelevantTools.mockReset()
+    h.getRelevantTools.mockResolvedValue([])
+    vi.mocked(ModelFactory.createModel).mockClear()
+  })
+
+  afterAll(() => {
+    h.providerId = 'openai'
+    provider.provider = 'openai'
+    selectedModel.id = 'gpt'
+  })
+
+  const sentParams = () =>
+    vi.mocked(ModelFactory.createModel).mock.calls[0][2] as Record<
+      string,
+      unknown
+    >
+
+  // Qwen4 rejects `medium`; the assistant's level reaches it as its closest.
+  it("sends the assistant's level in the field the model reads", async () => {
+    h.assistantParameters = { reasoning_level: 'medium' }
+    const transport = new CustomChatTransport('you are jan', 'thread-1')
+    await drain(await send(transport, [user('u1', 'hello')]))
+
+    expect(sentParams().reasoning_effort).toBe('high')
+  })
+
+  it('sends nothing when neither the assistant nor the model sets a level', async () => {
+    h.assistantParameters = {}
+    const transport = new CustomChatTransport('you are jan', 'thread-1')
+    await drain(await send(transport, [user('u1', 'hello')]))
+
+    expect(sentParams()).not.toHaveProperty('reasoning_effort')
+  })
+})
+
 it('keeps a Cowork run on its chosen model when the viewed model changes between steps', async () => {
   provider.provider = 'openai'
   h.providerId = 'openai'

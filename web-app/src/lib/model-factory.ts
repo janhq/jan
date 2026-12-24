@@ -36,6 +36,7 @@ export interface ModelParameters {
   max_output_tokens?: number
   max_context_tokens?: number
   auto_compact?: boolean
+  reasoning_level?: 'off' | 'low' | 'medium' | 'high' | 'xhigh'
   presence_penalty?: number
   frequency_penalty?: number
   stop_sequences?: string[]
@@ -205,6 +206,7 @@ const CLIENT_SIDE_PARAM_KEYS: ReadonlySet<string> = new Set([
   'ctx_len',
   'max_context_tokens',
   'auto_compact',
+  'reasoning_level',
 ])
 
 /**

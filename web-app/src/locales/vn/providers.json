@@ -54,7 +54,17 @@
     "warning": {
       "title": "Hãy Thận Trọng",
       "description": "Việc sửa đổi khả năng của mô hình có thể ảnh hưởng đến hiệu suất và chức năng. Cài đặt không chính xác có thể gây ra hành vi hoặc lỗi không mong muốn."
-    }
+    },
+    "reasoning": "Lý luận",
+    "reasoningDescription": "Cách cho máy chủ này biết mô hình suy nghĩ bao nhiêu. Được dùng bởi lựa chọn Lý luận trong chat và tham số Reasoning của trợ lý.",
+    "reasoningWireDefault": "Mặc định cho họ mô hình này ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "trường reasoning_effort (OpenAI, vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "Không: không gửi gì"
+    },
+    "reasoningLevels": "Các mức mô hình chấp nhận. Mức không được chấp nhận sẽ được gửi dưới dạng mức gần nhất."
   },
   "addProvider": "Thêm nhà cung cấp",
   "addOpenAIProvider": "Thêm nhà cung cấp OpenAI",

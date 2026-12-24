@@ -54,7 +54,17 @@
     "warning": {
       "title": "谨慎操作",
       "description": "修改模型功能可能会影响性能和功能。错误的设置可能导致意外行为或错误。"
-    }
+    },
+    "reasoning": "推理",
+    "reasoningDescription": "告诉此服务器模型要思考多少的方式。聊天中的推理选项和助手的 Reasoning 参数都会使用它。",
+    "reasoningWireDefault": "此模型系列的默认值 ({{wire}})",
+    "reasoningWire": {
+      "reasoning_effort": "reasoning_effort 字段 (OpenAI、vLLM)",
+      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "none": "无：不发送任何内容"
+    },
+    "reasoningLevels": "模型接受的级别。不接受的级别会以最接近的级别发送。"
   },
   "addProvider": "添加提供商",
   "addOpenAIProvider": "添加 OpenAI 提供商",
