@@ -15,6 +15,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
@@ -35,6 +36,7 @@ import { useCoworkRun, useIsSessionActive } from '@/hooks/useCoworkRun'
 import { deleteCoworkConversation, hasCoworkSession } from '@/lib/coworkDelete'
 import { isCoworkThread } from '@/lib/threadMode'
 import { ThreadItem } from '@/containers/ThreadList'
+import { ThreadProjectMenuItems } from '@/containers/ThreadProjectMenuItems'
 import { RenameThreadDialog } from '@/containers/dialogs/RenameThreadDialog'
 import { DeleteAllThreadsDialog } from '@/containers/dialogs/DeleteAllThreadsDialog'
 import { mergeHistory } from '@/lib/mergeHistory'
@@ -57,6 +59,7 @@ type PendingDelete = { id: string; title: string; collision: boolean }
 const CoworkRow = memo(function CoworkRow({
   id,
   title,
+  project,
   unavailable,
   isCurrent,
   isMobile,
@@ -64,6 +67,7 @@ const CoworkRow = memo(function CoworkRow({
 }: {
   id: string
   title: string
+  project?: { id: string; name: string }
   unavailable?: string
   isCurrent: boolean
   isMobile: boolean
@@ -118,6 +122,14 @@ const CoworkRow = memo(function CoworkRow({
               <Pencil />
               <span>{t('common:rename')}</span>
             </DropdownMenuItem>
+          )}
+          {/* A move persists through the session as a rename does, so an
+              unavailable one is refused the same way. */}
+          {!unavailable && (
+            <>
+              <ThreadProjectMenuItems threadId={id} project={project} />
+              <DropdownMenuSeparator />
+            </>
           )}
           <DropdownMenuItem
             variant="destructive"
@@ -253,6 +265,7 @@ export function NavHistory() {
                 key={`session:${row.id}`}
                 id={row.id}
                 title={row.session.title}
+                project={row.session.project}
                 unavailable={row.session.unavailable}
                 isCurrent={row.id === activeSessionId}
                 isMobile={isMobile}
@@ -269,6 +282,8 @@ export function NavHistory() {
                 key={`thread:${row.id}`}
                 id={row.id}
                 title={session?.title ?? row.thread.title}
+                // The session owns the project; the mirror stands in until it loads.
+                project={session ? session.project : row.thread.metadata?.project}
                 unavailable={session?.unavailable}
                 isCurrent={row.id === activeSessionId}
                 isMobile={isMobile}
