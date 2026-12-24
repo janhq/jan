@@ -45,10 +45,14 @@ vi.mock('@/lib/coworkMonitor', async (importOriginal) => ({
 vi.mock('@/containers/ThreadList', () => ({
   ThreadItem: ({ thread }: { thread: { id: string } }) => <li data-testid={`thread-${thread.id}`} />,
 }))
-const projects = vi.hoisted(() => ({
-  folders: [] as { id: string }[],
-  foldersLoaded: true,
-}))
+const projects = vi.hoisted(() => {
+  const state = {
+    folders: [] as { id: string; name?: string; updated_at?: number }[],
+    foldersLoaded: true,
+    getFolderById: (id: string) => state.folders.find((f) => f.id === id),
+  }
+  return state
+})
 vi.mock('@/hooks/useThreadManagement', () => ({
   useThreadManagement: () => projects,
 }))
@@ -64,14 +68,29 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenuItem: ({
     children,
     onSelect,
+    onClick,
+    disabled,
   }: {
     children: ReactNode
     onSelect?: () => void
+    onClick?: (e: { stopPropagation: () => void }) => void
+    disabled?: boolean
   }) => (
-    <button role="menuitem" onClick={() => onSelect?.()}>
+    <button
+      role="menuitem"
+      disabled={disabled}
+      onClick={(e) => {
+        onSelect?.()
+        onClick?.(e)
+      }}
+    >
       {children}
     </button>
   ),
+  DropdownMenuSeparator: () => <hr />,
+  DropdownMenuSub: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuSubTrigger: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuSubContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('@/components/ui/sidebar', () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>
@@ -124,6 +143,7 @@ beforeEach(() => {
   useThreads.setState({ threads: {} })
   router.navigate.mockClear()
   toast.error.mockClear()
+  toast.success.mockClear()
   router.sessionId = undefined
   useCoworkSessions.setState({ sessions: [session('open', 'Open one'), session('other', 'Other one')] })
 })
@@ -202,6 +222,45 @@ describe('NavHistory rename Cowork session', () => {
     const renamed = useCoworkSessions.getState().sessions.find((s) => s.id === 'open')
     expect(renamed?.title).toBe('Renamed one')
     expect(useCoworkSessions.getState().sessions.find((s) => s.id === 'other')?.title).toBe('Other one')
+  })
+})
+
+// Chats had Add to project in their menu and tasks did not, though a task's
+// move already went through its session (updateThreadProject).
+describe('NavHistory moves a Cowork task between projects', () => {
+  const row = (id: string) =>
+    screen.getByTestId(`history-cowork-${id}`).closest('li') as HTMLElement
+
+  it('adds a task to a project through its session', () => {
+    projects.folders = [{ id: 'p1', name: 'Research', updated_at: 1 }]
+    render(<NavHistory />)
+    fireEvent.click(within(row('open')).getByRole('menuitem', { name: 'Research' }))
+    const moved = useCoworkSessions.getState().sessions.find((s) => s.id === 'open')
+    expect(moved?.project).toMatchObject({ id: 'p1', name: 'Research' })
+    expect(toast.success).toHaveBeenCalled()
+  })
+
+  it('removes a task from its project', () => {
+    useCoworkSessions.setState({
+      sessions: [
+        { ...session('open', 'Open one'), project: { id: 'p1', name: 'Research', updated_at: 1 } },
+      ],
+    })
+    render(<NavHistory />)
+    fireEvent.click(
+      within(row('open')).getByRole('menuitem', { name: 'common:projects.removeFromProject' })
+    )
+    const s = useCoworkSessions.getState().sessions.find((x) => x.id === 'open')
+    expect(s?.project).toBeUndefined()
+  })
+
+  it('offers no move for an unavailable task, which cannot be saved', () => {
+    projects.folders = [{ id: 'p1', name: 'Research', updated_at: 1 }]
+    useCoworkSessions.setState({
+      sessions: [{ ...session('open', 'Open one'), unavailable: 'unreadable-sidecar' }],
+    })
+    render(<NavHistory />)
+    expect(within(row('open')).queryByText('common:projects.addToProject')).toBeNull()
   })
 })
 

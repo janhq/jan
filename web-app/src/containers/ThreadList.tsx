@@ -1,13 +1,11 @@
-import { Folder, Loader2, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react'
+import { Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useThreads } from '@/hooks/useThreads'
 import { useCoworkSessions } from '@/hooks/useCoworkSessions'
 import { hasCoworkSession } from '@/lib/coworkDelete'
 import { isCoworkThread } from '@/lib/threadMode'
-import { updateThreadProject } from '@/lib/threadProject'
 import { useIsThreadActive } from '@/hooks/useAppState'
 import { useChatSessions } from '@/stores/chat-session-store'
 import { useMessages } from '@/hooks/useMessages'
-import { useThreadManagement } from '@/hooks/useThreadManagement'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useEffect, useRef } from 'react'
 
@@ -17,9 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
   SidebarMenuAction,
@@ -32,10 +27,10 @@ import { memo, useMemo, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
 import { RenameThreadDialog, DeleteThreadDialog } from '@/containers/dialogs'
-import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { ThreadMessage } from '@janhq/core'
 import { ContributedMenuItems } from '@/containers/extensions/ContributedMenuItems'
+import { ThreadProjectMenuItems } from '@/containers/ThreadProjectMenuItems'
 
 /**
  * A conversation opens in the view that can run it: a Cowork thread in the
@@ -65,8 +60,6 @@ export const ThreadItem = memo(
   }) => {
     const deleteThread = useThreads((state) => state.deleteThread)
     const renameThread = useThreads((state) => state.renameThread)
-    const getFolderById = useThreadManagement().getFolderById
-    const { folders } = useThreadManagement()
     const { t } = useTranslation()
     const [renameOpen, setRenameOpen] = useState(false)
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
@@ -129,37 +122,6 @@ export const ThreadItem = memo(
     const plainTitleForRename = useMemo(() => {
       return (thread.title || '').replace(/<span[^>]*>|<\/span>/g, '')
     }, [thread.title])
-
-    const availableProjects = useMemo(() => {
-      return folders
-        .filter((f) => {
-          if (f.id === currentProjectId) return false
-          if (f.id === thread.metadata?.project?.id) return false
-          return true
-        })
-        .sort((a, b) => b.updated_at - a.updated_at)
-    }, [folders, currentProjectId, thread.metadata?.project?.id])
-
-    const assignThreadToProject = (threadId: string, projectId: string) => {
-      const project = getFolderById(projectId)
-      if (project) {
-        // Cowork persists from its session, so the move goes through it and
-        // can be refused; only a move that happened is reported as success.
-        const moved = updateThreadProject(threadId, {
-          id: project.id,
-          name: project.name,
-          updated_at: project.updated_at,
-        })
-
-        if (moved) {
-          toast.success(t('common:toast.threadAssignedToProject.description', {
-            projectName: project.name,
-          }))
-        } else {
-          toast.error(t('common:toast.threadProjectMoveFailed.description'))
-        }
-      }
-    }
 
     const isAppStateActive = useIsThreadActive(thread.id)
     const isSessionStreaming = useChatSessions(
@@ -229,61 +191,11 @@ export const ThreadItem = memo(
               <Pencil className="size-4" />
               <span>{t('common:rename')}</span>
             </DropdownMenuItem>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="gap-2">
-                <Folder className="size-4" />
-                <span>{t('common:projects.addToProject')}</span>
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-60 min-w-44 overflow-y-auto">
-                {availableProjects.length === 0 ? (
-                  <DropdownMenuItem disabled>
-                    <span className="text-muted-foreground">
-                      {t('common:projects.noProjectsAvailable')}
-                    </span>
-                  </DropdownMenuItem>
-                ) : (
-                  availableProjects.map((folder) => (
-                    <DropdownMenuItem
-                      key={folder.id}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        assignThreadToProject(thread.id, folder.id)
-                      }}
-                    >
-                      <Folder className="size-4" />
-                      <span className="truncate max-w-[200px]">
-                        {folder.name}
-                      </span>
-                    </DropdownMenuItem>
-                  ))
-                )}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            {thread.metadata?.project && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    const projectName = thread.metadata?.project?.name
-                    if (updateThreadProject(thread.id, undefined)) {
-                      toast.success(
-                        t('common:toast.threadRemovedFromProject.description', {
-                          projectName,
-                        })
-                      )
-                    } else {
-                      toast.error(
-                        t('common:toast.threadProjectMoveFailed.description')
-                      )
-                    }
-                  }}
-                >
-                  <X className="size-4" />
-                  <span>{t('common:projects.removeFromProject')}</span>
-                </DropdownMenuItem>
-              </>
-            )}
+            <ThreadProjectMenuItems
+              threadId={thread.id}
+              project={thread.metadata?.project}
+              currentProjectId={currentProjectId}
+            />
             <ContributedMenuItems
               location="thread/context"
               context={{ location: 'thread/context', threadId: thread.id }}
