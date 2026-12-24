@@ -5,7 +5,8 @@
 //! included. The window only streams three kinds of file through
 //! `convertFileSrc`, and each is granted here when it comes into play:
 //!
-//! - the Cowork session sandboxes, at startup ([`allow_cowork_sandboxes`]);
+//! - the agent sandboxes, sessions' and threads', at startup
+//!   ([`allow_cowork_sandboxes`]);
 //! - a file the user picked in the open dialog ([`allow_picked_file`]);
 //! - a Cowork session's attached folder ([`asset_scope_allow_folder`]), which
 //!   is user-chosen and can live anywhere, so it cannot be listed up front.
@@ -17,11 +18,16 @@ use tauri_plugin_agent_tools::workspace;
 
 use crate::core::app::commands::get_jan_data_folder_path;
 
-/// Grant `<jan_data_folder>/agent-workspace/sessions`, where every Cowork
-/// session writes the artifacts its cards and preview pane show.
+/// Grant the agent sandboxes under `<jan_data_folder>/agent-workspace`, where
+/// the artifacts the Cowork cards and preview pane show are written:
+/// `sessions/`, and `threads/`, since a Cowork session runs in its thread's
+/// workspace. Both hold only what the agent writes; the rest of the data
+/// folder stays out.
 pub fn allow_cowork_sandboxes<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let sessions = workspace::sessions_dir(&get_jan_data_folder_path(app.clone()));
-    app.asset_protocol_scope().allow_directory(sessions, true)
+    let data_folder = get_jan_data_folder_path(app.clone());
+    let scope = app.asset_protocol_scope();
+    scope.allow_directory(workspace::sessions_dir(&data_folder), true)?;
+    scope.allow_directory(workspace::threads_dir(&data_folder), true)
 }
 
 /// Grant one file the user just picked, so the renderer can `fetch` it
@@ -96,6 +102,25 @@ mod tests {
         allow_cowork_sandboxes(app.handle()).unwrap();
         assert!(app.asset_protocol_scope().is_allowed(&artifact));
         assert!(!app.asset_protocol_scope().is_allowed(&settings));
+    }
+
+    // A Cowork session writes into its thread's workspace, so its preview
+    // reads from there.
+    #[test]
+    fn a_thread_workspace_is_served() {
+        let app = mock_app();
+        let data = get_jan_data_folder_path(app.handle().clone());
+        let artifact = workspace::threads_dir(&data)
+            .join("t1")
+            .join("research")
+            .join("dashboard.html");
+        std::fs::create_dir_all(artifact.parent().unwrap()).unwrap();
+        std::fs::write(&artifact, b"x").unwrap();
+        let mcp_config = data.join("mcp_config.json");
+        std::fs::write(&mcp_config, b"{}").unwrap();
+        allow_cowork_sandboxes(app.handle()).unwrap();
+        assert!(app.asset_protocol_scope().is_allowed(&artifact));
+        assert!(!app.asset_protocol_scope().is_allowed(&mcp_config));
     }
 
     #[test]

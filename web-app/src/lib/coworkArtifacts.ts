@@ -135,6 +135,13 @@ const pathFromInput = (input: unknown): string | undefined => {
 /** A path-shaped token, quoted or bare, e.g. `cat_video.mp4` or `"Rick ....mp4"`. */
 const PATH_TOKEN_RE = /"([^"]+)"|'([^']+)'|(\S+)/g
 
+/** The source of an `mv <source> <target>`, quoted or not. */
+const MV_SOURCE_RE =
+  /(?:^|[;&|]\s*)mv\s+(?:-\S+\s+)*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s+\S/g
+
+/** A command's leading `cd <dir> &&` or `cd <dir>;`, the directory quoted or not. */
+const LEADING_CD_RE = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s*(?:&&|;)/
+
 /**
  * Artifact paths a `shell` turn produced, recovered from its command and output.
  *
@@ -153,7 +160,8 @@ const PATH_TOKEN_RE = /"([^"]+)"|'([^']+)'|(\S+)/g
  * names but the command token `*.mp4` never reappears verbatim, so nothing is
  * confirmed.
  *
- * Absolute paths pass through; relative paths resolve against `root`.
+ * Absolute paths pass through; relative paths resolve against the directory a
+ * leading `cd <dir> &&` (or `;`) moved to, else against `root`.
  */
 export function bashArtifactPaths(
   command: unknown,
@@ -165,11 +173,22 @@ export function bashArtifactPaths(
   if (!out) return []
   const seen = new Set<string>()
   const found: CoworkArtifact[] = []
+  // Agents run `cd <dir> && <command>`: a relative name in the command is in
+  // <dir>, not in the sandbox root.
+  const cdDir = LEADING_CD_RE.exec(cmd)
+  const cwd =
+    root && cdDir
+      ? (resolveInRoot(root, cdDir[1] ?? cdDir[2] ?? cdDir[3] ?? '') ?? root)
+      : root
+  // What `mv` moved away is gone after the run, so it is no artifact.
+  for (const m of cmd.matchAll(MV_SOURCE_RE)) {
+    seen.add((m[1] ?? m[2] ?? m[3] ?? '').trim())
+  }
   const consider = (raw: string) => {
     const token = raw.trim()
     if (!token || seen.has(token) || !isArtifactPath(token)) return
     seen.add(token)
-    const path = root ? (resolveInRoot(root, token) ?? token) : token
+    const path = cwd ? (resolveInRoot(cwd, token) ?? token) : token
     const artifact = artifactFor(path)
     if (artifact) found.push(artifact)
   }
