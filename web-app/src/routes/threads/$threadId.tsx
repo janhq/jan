@@ -777,7 +777,7 @@ function ThreadDetail() {
           launchedCtxLen: launchedCtxLens.get(threadId),
           modelWindowTokens: useChatSessions
             .getState()
-            .sessions[threadId]?.transport.getModelWindowTokens(),
+            .sessions[threadId]?.transport.getServerWindowTokens(),
         })
 
         hitContextLimit = isContextLimit

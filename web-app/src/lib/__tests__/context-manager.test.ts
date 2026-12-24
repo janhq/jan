@@ -388,6 +388,14 @@ describe('fitContinuation', () => {
     expect(fitContinuation(history, config, 700, prefill)).toBeNull()
   })
 
+  it('keeps the history whole without trimHistory', () => {
+    const prefill = { reasoning: 'R'.repeat(700), text: 'T'.repeat(700) }
+    expect(fitContinuation(history, config, 0, prefill, false)).toEqual({
+      reasoning: undefined,
+      text: 'T'.repeat(700),
+    })
+  })
+
   it('returns null when even the text cannot fit', () => {
     expect(
       fitContinuation(history, config, 0, { text: 'T'.repeat(3500) })

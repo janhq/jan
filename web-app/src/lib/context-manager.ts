@@ -398,16 +398,18 @@ export function estimatePrefillTokens(prefill: ContinuationPrefill): number {
 /**
  * The part of a stopped reply that a Continue can replay within the budget,
  * or `null` when none can. The prefill goes after the history, so it is
- * counted beside the system prompt and the history is trimmed the usual way
- * to make room for it. When the whole partial does not fit, its reasoning is
- * dropped: the visible text is what has to be continued, and a reply that
- * filled the window with its thinking has no room to send that thinking back.
+ * counted beside the system prompt and, with `trimHistory`, the history is
+ * trimmed the usual way to make room for it; without, the history goes whole.
+ * When the whole partial does not fit, its reasoning is dropped: the visible
+ * text is what has to be continued, and a reply that filled the window with
+ * its thinking has no room to send that thinking back.
  */
 export function fitContinuation<T extends ContinuationPrefill>(
   messages: UIMessage[],
   config: ContextManagerConfig,
   systemPromptTokens: number,
-  prefill: T
+  prefill: T,
+  trimHistory = true
 ): T | null {
   const inputBudget = config.maxContextTokens - config.maxOutputTokens
   const candidates =
@@ -416,7 +418,9 @@ export function fitContinuation<T extends ContinuationPrefill>(
       : [prefill]
   for (const candidate of candidates) {
     const fixedTokens = systemPromptTokens + estimatePrefillTokens(candidate)
-    const { messages: kept } = trimMessages(messages, config, fixedTokens)
+    const kept = trimHistory
+      ? trimMessages(messages, config, fixedTokens).messages
+      : messages
     if (estimateConversationTokens(kept) + fixedTokens <= inputBudget) {
       return candidate
     }

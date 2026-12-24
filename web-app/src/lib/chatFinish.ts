@@ -20,7 +20,7 @@ export function providerHasContextSetting(provider: string | undefined): boolean
  * up rather than the output-token cap being hit (keep the partial and offer
  * Continue). A local engine's window is its `ctx_len` (offer a bigger
  * context). A remote server fixes its window server-side, so its stop counts
- * only against the window the turn was budgeted to: without one the `ctx_len`
+ * only against the window the server reported: without one the `ctx_len`
  * fallback would misfire, and the stop is taken as the output cap.
  */
 export function isContextLimitStop({
@@ -35,7 +35,7 @@ export function isContextLimitStop({
   ctxLen: unknown
   /** n_ctx the model actually launched with; decides when ctx_len auto-fits. */
   launchedCtxLen?: number
-  /** A remote model's window, as the transport last budgeted against it. */
+  /** A remote model's window, as its server reported it for the turn. */
   modelWindowTokens?: number
 }): boolean {
   const limit = providerHasContextSetting(provider)

@@ -1110,14 +1110,15 @@ describe('ThreadDetail route', () => {
         h.chatSessionsState.sessions = {}
       })
 
-      // The window the thread's transport budgeted the turn against. Set after
-      // the route mounted, which reads a session as an open chat.
+      // The window the server reported for the turn, which the transport
+      // knows whether or not the assistant manages its context. Set after the
+      // route mounted, which reads a session as an open chat.
       const knowWindow = () => {
         h.chatSessionsState.sessions = {
           'thread-1': {
             transport: {
               getTurnModelSelection: () => null,
-              getModelWindowTokens: () => 131_072,
+              getServerWindowTokens: () => 131_072,
             },
           },
         }
