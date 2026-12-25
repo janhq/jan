@@ -199,6 +199,27 @@ function sessionMonitorLane(sid: string): MonitorLane {
 }
 
 /**
+ * The model a session runs on: its own, else the composer's selection, found
+ * on an active provider.
+ */
+function sessionModel(saved: ThreadModel | undefined) {
+  const modelState = useModelProvider.getState()
+  const choice =
+    saved ??
+    (modelState.selectedModel
+      ? {
+          provider: modelState.selectedProvider,
+          id: modelState.selectedModel.id,
+        }
+      : undefined)
+  const provider = modelState.providers.find(
+    (p) => p.provider === (choice?.provider ?? '') && p.active
+  )
+  const model = provider?.models.find((m) => m.id === choice?.id)
+  return { choice, provider, model }
+}
+
+/**
  * The Cowork conversation view. It reads the current session from the store;
  * `/cowork/$sessionId` keeps that selection in lockstep with the URL.
  */
@@ -480,22 +501,12 @@ export function CoworkPage() {
     )
       return
     if (!text && !(current?.messages?.length ?? 0)) return
-    const modelState = useModelProvider.getState()
-    const modelChoice =
-      current.model ??
-      (modelState.selectedModel
-        ? {
-            provider: modelState.selectedProvider,
-            id: modelState.selectedModel.id,
-          }
-        : undefined)
+    const {
+      choice: modelChoice,
+      provider: runProvider,
+      model: selectedModel,
+    } = sessionModel(current.model)
     const selectedProvider = modelChoice?.provider ?? ''
-    const runProvider = modelState.providers.find(
-      (provider) => provider.provider === selectedProvider && provider.active
-    )
-    const selectedModel = runProvider?.models.find(
-      (model) => model.id === modelChoice?.id
-    )
     if (!selectedModel?.id) {
       toast.error(t('common:selectModel'))
       return
@@ -1179,17 +1190,15 @@ export function CoworkPage() {
       toast(t('common:cmdNothingToCompact'))
       return
     }
-    if (!selectedModel?.id) {
-      toast.error(t('common:selectModel'))
-      return
-    }
-    const provider = providers.find((p) => p.provider === selectedProvider)
-    if (!provider) {
+    // The session's own model, as its runs use: the composer's selection can
+    // lag behind a switch to this session.
+    const { provider, model: compactModel } = sessionModel(session?.model)
+    if (!provider || !compactModel?.id) {
       toast.error(t('common:selectModel'))
       return
     }
     try {
-      const model = await ModelFactory.createModel(selectedModel.id, provider)
+      const model = await ModelFactory.createModel(compactModel.id, provider)
       const result = await compactMessages(msgs, MANUAL_COMPACT_CONFIG, model)
       if (result.trimmedCount === 0 || !result.compactedSummary) {
         toast(t('common:cmdNothingToCompact'))
