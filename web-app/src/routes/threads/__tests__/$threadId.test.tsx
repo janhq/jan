@@ -35,6 +35,7 @@ const h = vi.hoisted(() => {
     },
     setCurrentThreadId: vi.fn(),
     updateThread: vi.fn(),
+    updateThreadTimestamp: vi.fn(),
   }
   const useThreadsMock: any = (selector: any) => selector(threadsState)
   useThreadsMock.getState = () => threadsState
@@ -569,6 +570,7 @@ describe('ThreadDetail route', () => {
     }
     h.threadsState.setCurrentThreadId = vi.fn()
     h.threadsState.updateThread = vi.fn()
+    h.threadsState.updateThreadTimestamp = vi.fn()
     h.messagesState.getMessages = vi.fn(() => [
       {
         id: 'u1',
@@ -653,6 +655,7 @@ describe('ThreadDetail route', () => {
       expect(h.mockSendMessage).toHaveBeenCalled()
     })
     expect(h.messagesState.addMessage).toHaveBeenCalled()
+    expect(h.threadsState.updateThreadTimestamp).toHaveBeenCalledWith('thread-1')
   })
 
   it('keeps the thread in its project when attachments are embedded', async () => {

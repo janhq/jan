@@ -37,9 +37,7 @@ const toMillis = (t: number | undefined): number => {
   return t > 1e12 ? Math.floor(t) : Math.floor(t * 1000)
 }
 
-// The threads service hands back the stored record spread into the app's
-// Thread, so `created` is present at runtime but not in the app type.
-const toThreadInfo = (thread: Thread & { created?: number }): ThreadInfo => ({
+const toThreadInfo = (thread: Thread): ThreadInfo => ({
   id: thread.id,
   title: thread.title,
   updatedAt: toMillis(thread.updated),
@@ -113,12 +111,14 @@ export function createConversationsApi(
     },
 
     createThread: async ({ title }) => {
+      const now = Date.now() / 1000
       const created = await hub()
         .threads()
         .createThread({
           id: ulid(),
           title,
-          updated: Date.now() / 1000,
+          created: now,
+          updated: now,
           assistants: [],
         })
       return toThreadInfo(created)
