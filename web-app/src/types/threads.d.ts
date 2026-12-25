@@ -42,6 +42,9 @@ type Thread = {
   isFavorite?: boolean
 
   model?: ThreadModel
+  /** Seconds. Absent on threads stored before it was recorded. */
+  created?: number
+  /** Seconds: when the last message was added. */
   updated: number
   order?: number
   metadata?: {

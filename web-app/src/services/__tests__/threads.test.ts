@@ -221,6 +221,20 @@ describe('DefaultThreadsService', () => {
         })
       )
     })
+
+    it('stores the dates it is given instead of the time of the write', async () => {
+      await threadsService.updateThread({
+        id: '1',
+        title: 'T',
+        created: 1700000000,
+        updated: 1700000500,
+      } as Thread)
+
+      expect(sentThread(api.modifyThread)).toMatchObject({
+        created: 1700000000,
+        updated: 1700000500,
+      })
+    })
   })
 
   describe('deleteThread', () => {
