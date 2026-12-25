@@ -470,7 +470,13 @@
     "samplingParameters": "Paràmetres de mostreig",
     "openAssistantSettings": "Obre la configuració de l'assistent",
     "samplingSaveFailed": "No s'han pogut desar els paràmetres de mostreig. Torna-ho a provar.",
-    "context": "Context: {{tokens}}"
+    "context": "Context: {{tokens}}",
+    "queue": {
+      "edit": "Fes clic per editar",
+      "clear_one": "Esborra {{count}} missatge en cua",
+      "clear_other": "Esborra {{count}} missatges en cua",
+      "stop": "Atura la generació"
+    }
   },
   "modelPicker": {
     "selectModel": "Selecciona un model",

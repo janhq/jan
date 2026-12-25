@@ -583,7 +583,13 @@
     "samplingParameters": "サンプリングパラメータ",
     "openAssistantSettings": "アシスタント設定を開く",
     "samplingSaveFailed": "サンプリングパラメータを保存できませんでした。もう一度お試しください。",
-    "context": "コンテキスト: {{tokens}}"
+    "context": "コンテキスト: {{tokens}}",
+    "queue": {
+      "edit": "クリックして編集",
+      "clear_one": "キュー内の {{count}} 件のメッセージを消去",
+      "clear_other": "キュー内の {{count}} 件のメッセージを消去",
+      "stop": "生成を停止"
+    }
   },
   "modelPicker": {
     "selectModel": "モデルを選択",

@@ -466,7 +466,13 @@
     "samplingParameters": "Parametry vzorkování",
     "openAssistantSettings": "Otevřít nastavení asistenta",
     "samplingSaveFailed": "Parametry vzorkování nebylo možné uložit. Zkuste to prosím znovu.",
-    "context": "Kontext: {{tokens}}"
+    "context": "Kontext: {{tokens}}",
+    "queue": {
+      "edit": "Klikněte pro úpravu",
+      "clear_one": "Vymazat zprávu ve frontě",
+      "clear_other": "Vymazat frontu ({{count}})",
+      "stop": "Zastavit generování"
+    }
   },
   "modelPicker": {
     "selectModel": "Vyberte model",

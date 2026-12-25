@@ -34,7 +34,7 @@ import {
   type ContextManagerConfig,
 } from '@/lib/context-manager'
 import { ModelFactory } from '@/lib/model-factory'
-import { useMessageQueue } from '@/stores/message-queue-store'
+import { mergeQueued, useMessageQueue } from '@/stores/message-queue-store'
 import {
   useCoworkSessions,
   ensureCurrentSession,
@@ -599,10 +599,13 @@ export function CoworkPage() {
         parsedSkill && (parsedSkill.explicit || !builtIn)
           ? resolveSkillCommand(skillCommands, parsedSkill)
           : null
+      // A request that fails here ends the run without an outcome; like a
+      // failed run, it holds what was queued meanwhile.
       if (parsedSkill?.explicit && !skill) {
         toast.error(
           t('common:coworkSlash.skillUnavailable', { name: parsedSkill.name })
         )
+        useMessageQueue.getState().hold(sid)
         return
       }
       if (skill && parsedSkill) {
@@ -610,6 +613,7 @@ export function CoworkPage() {
           modelText = await invokeSkillCommand(skill.name, parsedSkill.args)
         } catch (error) {
           toast.error(String(error))
+          useMessageQueue.getState().hold(sid)
           return
         }
       }
@@ -1139,30 +1143,59 @@ export function CoworkPage() {
       }
 
       // Message queue (ChatInput enqueues while chatStatus is 'streaming',
-      // scoped to this session): a clean finish sends the next queued message;
-      // an error discards the queue, mirroring the chat route — errors mean the
-      // conversation needs attention, not more unattended sends. A stop or
-      // budget halt leaves the queue in place, visible as chips in the input.
-      if (stop === 'error') {
-        useMessageQueue.getState().clearQueue(sid)
-      } else if (stop === 'done' && !isCoworkClosing()) {
+      // scoped to this session): a clean finish sends what is queued. An
+      // error, a stop, a budget halt or a reply cut off at the length limit
+      // holds it instead: the chips stay, and nothing more is sent unattended
+      // until the user starts the next turn.
+      if (stop && (stop !== 'done' || outcome?.cutOff)) {
+        useMessageQueue.getState().hold(sid)
+      } else if (stop === 'done') {
         // Continue the originating session with its captured model and skill
         // context, even when a different session is now being viewed.
-        setTimeout(() => {
-          if (!useCoworkSessions.getState().sessions.some((s) => s.id === sid))
-            return
-          if (useCoworkRun.getState().runId[sid]) return
-          const next = useMessageQueue.getState().dequeue(sid)
-          if (next) void runRequest(next.text, undefined, sid)
-        }, 0)
+        setTimeout(() => deliverQueuedRun(sid), 0)
       }
     }
+  }
+
+  // Sends what is queued for an idle session as one run. A slash command or
+  // skill at the head goes alone, since runRequest only parses the start of
+  // its text; otherwise everything up to the next one is merged. The messages
+  // leave the queue only once the run is accepted, so a refused one keeps them.
+  const deliverQueuedRun = (sid: string) => {
+    if (isCoworkClosing()) return
+    if (!useCoworkSessions.getState().sessions.some((s) => s.id === sid)) return
+    if (useCoworkRun.getState().runId[sid]) return
+    const queue = useMessageQueue.getState()
+    if (queue.held[sid]) return
+    const queued = queue.getQueue(sid)
+    if (queued.length === 0) return
+    const isCommand = (text: string) => text.trimStart().startsWith('/')
+    const end = queued.findIndex((m) => isCommand(m.text))
+    const batch =
+      end === 0 ? queued.slice(0, 1) : end === -1 ? queued : queued.slice(0, end)
+    const ids = batch.map((m) => m.id)
+    void runRequest(mergeQueued(batch), undefined, sid, () =>
+      useMessageQueue.getState().removeMessages(sid, ids)
+    )
   }
 
   // Read through a ref so the memoized message rows keep a stable callback
   // while still calling the current render's closure.
   const runRequestRef = useRef(runRequest)
   runRequestRef.current = runRequest
+
+  // A run the user asks for (retry, regenerate, an edited question, a slash
+  // command's prompt): once accepted it releases what an earlier stop or
+  // failure held. A monitor's run does not, nor does the queue's own.
+  const runUserRequest = useCallback(
+    (text: string | null, attachments?: CoworkAttachments) => {
+      const sid = ensureCurrentSession()
+      return runRequestRef.current(text, attachments, sid, () =>
+        useMessageQueue.getState().release(sid)
+      )
+    },
+    []
+  )
 
   const sessionUnavailable = !!session?.unavailable
 
@@ -1233,7 +1266,7 @@ export function CoworkPage() {
         t,
         running,
         currentId,
-        submitTurn: (prompt) => void runRequestRef.current(prompt),
+        submitTurn: (prompt) => void runUserRequest(prompt),
         openRail: (kind) => setRail({ kind }),
         compact: () => void handleCompact(),
       })
@@ -1242,6 +1275,7 @@ export function CoworkPage() {
     // Every refusal in runRequest happens before its first await, so whether
     // the run was claimed is known by the time the call returns.
     let accepted = false
+    const sid = ensureCurrentSession()
     void runRequest(
       text,
       {
@@ -1255,9 +1289,11 @@ export function CoworkPage() {
             size: d.size,
           })),
       },
-      undefined,
+      sid,
       () => {
         accepted = true
+        // A turn the user starts releases what an earlier stop or failure held.
+        useMessageQueue.getState().release(sid)
       }
     )
     return accepted ? undefined : 'refused'
@@ -1408,8 +1444,8 @@ export function CoworkPage() {
   const handleRegenerate = useCallback(() => {
     if (running || !session?.id) return
     useCoworkSessions.getState().rewindToLastUser(session.id)
-    void runRequestRef.current(null)
-  }, [running, session?.id])
+    void runUserRequest(null)
+  }, [running, session?.id, runUserRequest])
 
   const handleIncreaseContext = useCallback(async () => {
     if (running || contextRecovery.current.pending) return
@@ -1417,7 +1453,7 @@ export function CoworkPage() {
     contextRecovery.current.pending = true
     try {
       await recoverCoworkContext(serviceHub.models(), () => {
-        if (contextRecovery.current.mounted) void runRequestRef.current(null)
+        if (contextRecovery.current.mounted) void runUserRequest(null)
       })
     } catch (error) {
       toast.error(t('common:modelControls.updateFailed'), {
@@ -1433,7 +1469,7 @@ export function CoworkPage() {
     } finally {
       contextRecovery.current.pending = false
     }
-  }, [running, serviceHub, t, navigate])
+  }, [running, serviceHub, t, navigate, runUserRequest])
   /**
    * The transcript turn a rendered user message came from.
    *
@@ -1482,9 +1518,9 @@ export function CoworkPage() {
       // silently ask something else.
       const { media, files } = displayedTurns[index]
       useCoworkSessions.getState().dropFromTurn(session.id, index)
-      void runRequestRef.current(text, { media, files })
+      void runUserRequest(text, { media, files })
     },
-    [running, session?.id, questionTurnIndex, displayedTurns]
+    [running, session?.id, questionTurnIndex, displayedTurns, runUserRequest]
   )
 
   /** Ask a question again unchanged, from a point partway up the transcript. */
@@ -1738,7 +1774,7 @@ export function CoworkPage() {
                     <CoworkRunNotice
                       kind="error"
                       message={runError}
-                      onRetry={() => void runRequest(null)}
+                      onRetry={() => void runUserRequest(null)}
                       onIncreaseContext={
                         overflowModel?.settings?.ctx_len &&
                         (!overflowContext || overflowContext.next !== undefined)
@@ -1852,6 +1888,7 @@ export function CoworkPage() {
                   supportsAssistants={false}
                   highlightedPrefix={skillCommandPrefix(prompt, skillCommands)}
                   onSubmit={handleSubmit}
+                  onQueued={deliverQueuedRun}
                   onStop={handleStop}
                   chatStatus={running ? 'streaming' : 'ready'}
                   tokenSource={tokenSource}

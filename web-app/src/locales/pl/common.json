@@ -466,7 +466,13 @@
     "samplingParameters": "Parametry próbkowania",
     "openAssistantSettings": "Otwórz ustawienia asystenta",
     "samplingSaveFailed": "Nie udało się zapisać parametrów próbkowania. Spróbuj ponownie.",
-    "context": "Kontekst: {{tokens}}"
+    "context": "Kontekst: {{tokens}}",
+    "queue": {
+      "edit": "Kliknij, aby edytować",
+      "clear_one": "Wyczyść wiadomość w kolejce",
+      "clear_other": "Wyczyść kolejkę ({{count}})",
+      "stop": "Zatrzymaj generowanie"
+    }
   },
   "modelPicker": {
     "selectModel": "Wybierz model",

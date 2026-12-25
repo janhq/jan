@@ -469,7 +469,13 @@
     "samplingParameters": "Paramètres d'échantillonnage",
     "openAssistantSettings": "Ouvrir les paramètres de l'assistant",
     "samplingSaveFailed": "Impossible d'enregistrer les paramètres d'échantillonnage. Veuillez réessayer.",
-    "context": "Contexte : {{tokens}}"
+    "context": "Contexte : {{tokens}}",
+    "queue": {
+      "edit": "Cliquer pour modifier",
+      "clear_one": "Effacer {{count}} message en attente",
+      "clear_other": "Effacer {{count}} messages en attente",
+      "stop": "Arrêter la génération"
+    }
   },
   "modelPicker": {
     "selectModel": "Sélectionner un modèle",

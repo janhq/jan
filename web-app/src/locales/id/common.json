@@ -466,7 +466,13 @@
     "samplingParameters": "Parameter sampling",
     "openAssistantSettings": "Buka pengaturan asisten",
     "samplingSaveFailed": "Tidak dapat menyimpan parameter sampling. Silakan coba lagi.",
-    "context": "Konteks: {{tokens}}"
+    "context": "Konteks: {{tokens}}",
+    "queue": {
+      "edit": "Klik untuk mengedit",
+      "clear_one": "Hapus {{count}} pesan dalam antrean",
+      "clear_other": "Hapus {{count}} pesan dalam antrean",
+      "stop": "Hentikan pembuatan"
+    }
   },
   "modelPicker": {
     "selectModel": "Pilih model",

@@ -250,8 +250,10 @@ vi.mock('ai', () => ({ generateId: () => 'gen-id-1' }))
 
 // Stub heavy children
 vi.mock('@/containers/QueuedMessageBubble', () => ({
-  QueuedMessageChip: ({ message }: any) => (
-    <div data-testid="queued-chip">{message?.text}</div>
+  QueuedMessageChip: ({ message, onEdit }: any) => (
+    <div data-testid="queued-chip" onClick={() => onEdit?.(message)}>
+      {message?.text}
+    </div>
   ),
 }))
 vi.mock('@/containers/DropdownToolsAvailable', () => ({
@@ -558,18 +560,25 @@ describe('ChatInput', () => {
   it('queues the message when streaming with a currentThreadId', async () => {
     promptState = 'queued msg'
     const onSubmit = vi.fn()
-    renderInput({ onSubmit, chatStatus: 'streaming' })
+    const onQueued = vi.fn()
+    renderInput({ onSubmit, onQueued, chatStatus: 'streaming' })
     // During streaming, stop button is shown instead of send; submit path is via Enter on textarea
     fireEvent.keyDown(getTextarea(), { key: 'Enter' })
     await waitFor(() =>
       expect(enqueueMock).toHaveBeenCalledWith(
         'thread-1',
-        expect.objectContaining({ text: 'queued msg', id: 'gen-id-1' })
+        expect.objectContaining({
+          text: 'queued msg',
+          draft: 'queued msg',
+          id: 'gen-id-1',
+        })
       )
     )
     // onSubmit should NOT fire when queued
     expect(onSubmit).not.toHaveBeenCalled()
     expect(setPromptMock).toHaveBeenCalledWith('')
+    // The surface hears of it, for a run that ended while it was prepared.
+    expect(onQueued).toHaveBeenCalledWith('thread-1')
   })
 
   // Tools running means the stream is over (`ready`), but the turn is not: a new
@@ -673,6 +682,21 @@ describe('ChatInput', () => {
         'read this'
       )
     )
+  })
+
+  // The chip sends the expanded text, but editing it gives back what was typed.
+  it('puts the typed draft back in the input when a queued chip is edited', () => {
+    queueState['thread-1'] = [
+      {
+        id: 'q1',
+        text: 'summarise\n\n---\nReferenced file contents:\n\nbody',
+        draft: 'summarise @notes.md',
+        createdAt: 1,
+      },
+    ]
+    renderInput()
+    fireEvent.click(screen.getByTestId('queued-chip'))
+    expect(setPromptMock).toHaveBeenCalledWith('summarise @notes.md')
   })
 
   it('shows the queued-message chips from the message queue', () => {
