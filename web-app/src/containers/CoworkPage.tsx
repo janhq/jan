@@ -120,7 +120,7 @@ import { monitorLaneFor, type MonitorLane } from '@/lib/coworkMonitor'
 import { CoworkParkedNotice } from '@/containers/CoworkParkedNotice'
 import type { MonitorView } from '@/types/coworkSession'
 import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
-import { MAX_AGENT_STEPS } from '@/lib/coworkBudget'
+import { MAX_AGENT_STEPS, stepOutputCap } from '@/lib/coworkBudget'
 import {
   abortRun,
   createHandle,
@@ -928,6 +928,7 @@ export function CoworkPage() {
                         // The parent's instance: a second one would mean a
                         // second llama-server load for the same model.
                         model,
+                        maxOutputTokens: stepOutputCap(selectedProvider),
                         parentTools: transport.advertisedTools,
                         system: {
                           workspacePath,

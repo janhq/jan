@@ -569,6 +569,21 @@ describe('runSubagent', () => {
     )
   })
 
+  // A child looping in its reasoning stops at the cap, not at the window.
+  it('caps how much one child step may write', async () => {
+    mockSteps([textStep('done')])
+    await runSubagent(baseOpts({ maxOutputTokens: 32_768 }))
+    expect(streamText).toHaveBeenCalledWith(
+      expect.objectContaining({ maxOutputTokens: 32_768 })
+    )
+  })
+
+  it('sends no cap when the parent gives none', async () => {
+    mockSteps([textStep('done')])
+    await runSubagent(baseOpts())
+    expect(streamText.mock.calls[0][0].maxOutputTokens).toBeUndefined()
+  })
+
   it('never advertises the parent-only tools to the child', async () => {
     mockSteps([textStep('done')])
     await runSubagent(baseOpts())

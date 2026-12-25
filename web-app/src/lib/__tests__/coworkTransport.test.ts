@@ -15,6 +15,8 @@ vi.mock('@/lib/coworkTools', async (orig) => ({
 
 import { CoworkChatTransport } from '../coworkTransport'
 import { CHAT_SLOT_ID } from '@/constants/models'
+import { MAX_STEP_OUTPUT_TOKENS } from '../coworkBudget'
+import { EngineManager, type AIEngine } from '@janhq/core'
 
 const config = (over = {}) => ({
   model: { provider: 'test', id: 'test-model' },
@@ -121,6 +123,24 @@ describe('CoworkChatTransport', () => {
         []
       )
     ).not.toThrow()
+  })
+
+  // A hosted provider can reject a cap above its model's own output limit.
+  it("caps a step's output only on Jan's own engines", () => {
+    const manager = new EngineManager()
+    for (const provider of ['llamacpp', 'mlx'])
+      manager.register({ provider, load: vi.fn() } as unknown as AIEngine)
+    const instance = vi
+      .spyOn(EngineManager, 'instance')
+      .mockReturnValue(manager)
+    const t = new CoworkChatTransport('s1', config()) as unknown as {
+      defaultMaxOutputTokens: (providerId: string) => number | undefined
+    }
+    expect(t.defaultMaxOutputTokens('llamacpp')).toBe(MAX_STEP_OUTPUT_TOKENS)
+    expect(t.defaultMaxOutputTokens('mlx')).toBe(MAX_STEP_OUTPUT_TOKENS)
+    expect(t.defaultMaxOutputTokens('openai')).toBeUndefined()
+    expect(t.defaultMaxOutputTokens('my-server')).toBeUndefined()
+    instance.mockRestore()
   })
 })
 

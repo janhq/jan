@@ -1,3 +1,5 @@
+import { isLocalProvider } from '@/lib/utils'
+
 /**
  * Bounds on a Cowork run.
  *
@@ -12,6 +14,25 @@ export const MAX_AGENT_STEPS = 100
 
 /** Tighter for a nested run, which should be a focused errand. */
 export const MAX_SUBAGENT_STEPS = 30
+
+/**
+ * Most tokens one agent step may generate, reasoning included. Without a cap a
+ * model looping in its reasoning writes until prompt and reply fill the context
+ * window, and the server rejects the request; with it the step ends at the cap
+ * and the runner nudges the model on. Far above what a step of honest work
+ * writes. An assistant's own Max Tokens still wins.
+ */
+export const MAX_STEP_OUTPUT_TOKENS = 32_768
+
+/**
+ * The output cap to send with a step when the assistant sets none. Only Jan's
+ * own engines get one: a hosted model has an output limit of its own, and its
+ * provider can reject a request whose cap is above it. Repetition is still
+ * caught for every model.
+ */
+export function stepOutputCap(providerId: string): number | undefined {
+  return isLocalProvider(providerId) ? MAX_STEP_OUTPUT_TOKENS : undefined
+}
 
 /**
  * Token spend for one user request, matching what the Rust loop enforced.

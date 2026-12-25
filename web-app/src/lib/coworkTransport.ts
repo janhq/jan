@@ -1,5 +1,6 @@
 import type { Tool } from 'ai'
 import { CustomChatTransport } from '@/lib/custom-chat-transport'
+import { stepOutputCap } from '@/lib/coworkBudget'
 import { useCoworkRun } from '@/hooks/useCoworkRun'
 import type { ModelLoadProgress } from '@/hooks/useAppState'
 import { CHAT_SLOT_ID, coworkThreadId } from '@/constants/models'
@@ -157,6 +158,12 @@ export class CoworkChatTransport extends CustomChatTransport {
    * here it would abort a healthy long run.
    */
   protected override assertSendable(): void {}
+
+  protected override defaultMaxOutputTokens(
+    providerId: string
+  ): number | undefined {
+    return stepOutputCap(providerId)
+  }
 
   override async refreshTools(): Promise<void> {
     // Frozen means frozen: once a run is under way the advertised set is fixed
