@@ -59,6 +59,9 @@ export type StepResult = {
    * transport stamps on the stream's `finish` chunk. Rides the step's transcript
    * row so `MessageItem` renders the token-speed popover chat shows. */
   metadata?: Record<string, unknown>
+  /** Why the step ended, from the stream's `finish` chunk. `'length'` means the
+   * reply was cut off at the output or context limit. */
+  finishReason?: string
   errorText?: string
   aborted: boolean
 }
@@ -264,6 +267,7 @@ export async function consumeStep(
           result.aborted = true
           break
         case 'finish': {
+          result.finishReason = chunk.finishReason ?? result.finishReason
           result.usage = usageOf(chunk.messageMetadata) ?? result.usage
           const meta = chunk.messageMetadata
           if (meta && typeof meta === 'object') {
@@ -399,6 +403,9 @@ export type RunOutcome = {
   sessionTokens: number
   stoppedBy: BudgetStop | 'error' | 'aborted' | 'done'
   errorText?: string
+  /** A step of this run was cut off at the length limit
+   * (`StepResult.finishReason`), not necessarily the last one. */
+  cutOff?: boolean
 }
 
 /**
@@ -424,6 +431,7 @@ export async function runTurn(opts: {
   // conversation, so summing totals charges the same context once per step.
   let spend = newSpend(opts.sessionTokens ?? 0)
   let usage: Usage | null = null
+  let cutOff = false
 
   for (;;) {
     if (signal.aborted) {
@@ -587,6 +595,7 @@ export async function runTurn(opts: {
     if (result.text || result.toolCalls.length > 0) {
       messages.push(assistantMessageFor(deps.nextMessageId(), result, outcomes))
     }
+    if (result.finishReason === 'length') cutOff = true
     deps.onStep({ step, result, turns: turnsFor(result, outcomes), outcomes })
 
     if (result.aborted || signal.aborted) {
@@ -628,6 +637,7 @@ export async function runTurn(opts: {
         usage,
         sessionTokens: spend.spent,
         stoppedBy: 'done',
+        cutOff,
       }
     }
   }

@@ -561,7 +561,13 @@
     "samplingParameters": "Parametri di campionamento",
     "openAssistantSettings": "Apri le impostazioni dell'assistente",
     "samplingSaveFailed": "Impossibile salvare i parametri di campionamento. Riprova.",
-    "context": "Contesto: {{tokens}}"
+    "context": "Contesto: {{tokens}}",
+    "queue": {
+      "edit": "Clicca per modificare",
+      "clear_one": "Cancella {{count}} messaggio in coda",
+      "clear_other": "Cancella {{count}} messaggi in coda",
+      "stop": "Interrompi la generazione"
+    }
   },
   "modelPicker": {
     "selectModel": "Seleziona un modello",

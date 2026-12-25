@@ -206,6 +206,44 @@ describe('runTurn', () => {
     expect(sent[sent.length - 2].role).toBe('assistant')
   })
 
+  // The page holds the queue after a reply cut off at the length limit. The
+  // cut-off step need not be the last: a ping can resume the run after it.
+  it('reports a step cut off at the length limit, even when one followed', async () => {
+    const lengthStep = [
+      ...textStep('dispatched'),
+      { type: 'finish', finishReason: 'length' } as UIMessageChunk,
+    ]
+    const d = deps([lengthStep, textStep('and here it is')])
+    const queue: string[] = []
+    let running = 1
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        inbox: {
+          take: () => queue.splice(0, queue.length),
+          pending: () => queue.length > 0 || running > 0,
+          wait: async () => {
+            queue.push("Subagent 'researcher' finished")
+            running -= 1
+          },
+        },
+      },
+    })
+    expect(d.sendStep).toHaveBeenCalledTimes(2)
+    expect(out).toMatchObject({ stoppedBy: 'done', cutOff: true })
+  })
+
+  it('does not report a cut-off for a run that ended normally', async () => {
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: deps([textStep('done')]),
+    })
+    expect(out.cutOff).toBe(false)
+  })
+
   /// The park is the one stretch where nothing is generated; the display is
   /// told when it starts and when it ends, in that order, around the wait.
   it('brackets the park with onParked so the display can say watching', async () => {

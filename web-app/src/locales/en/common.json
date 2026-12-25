@@ -838,7 +838,13 @@
     "samplingParameters": "Sampling parameters",
     "openAssistantSettings": "Open assistant settings",
     "samplingSaveFailed": "Could not save sampling parameters. Please try again.",
-    "context": "Context: {{tokens}}"
+    "context": "Context: {{tokens}}",
+    "queue": {
+      "edit": "Click to edit",
+      "clear_one": "Clear {{count}} queued message",
+      "clear_other": "Clear {{count}} queued messages",
+      "stop": "Stop generating"
+    }
   },
   "modelPicker": {
     "selectModel": "Select a model",
