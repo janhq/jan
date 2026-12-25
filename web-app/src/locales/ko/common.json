@@ -535,7 +535,13 @@
     "samplingParameters": "샘플링 매개변수",
     "openAssistantSettings": "어시스턴트 설정 열기",
     "samplingSaveFailed": "샘플링 매개변수를 저장할 수 없어요. 다시 시도해 주세요.",
-    "context": "컨텍스트: {{tokens}}"
+    "context": "컨텍스트: {{tokens}}",
+    "queue": {
+      "edit": "클릭하여 편집",
+      "clear_one": "대기 중인 메시지 {{count}}개 지우기",
+      "clear_other": "대기 중인 메시지 {{count}}개 지우기",
+      "stop": "생성 중지"
+    }
   },
   "modelPicker": {
     "selectModel": "모델 선택",

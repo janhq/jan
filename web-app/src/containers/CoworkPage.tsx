@@ -34,7 +34,8 @@ import {
   type ContextManagerConfig,
 } from '@/lib/context-manager'
 import { ModelFactory } from '@/lib/model-factory'
-import { useMessageQueue } from '@/stores/message-queue-store'
+import { mergeQueued, useMessageQueue } from '@/stores/message-queue-store'
+import { neutralizePingMarkers } from '@/lib/coworkPing'
 import {
   useCoworkSessions,
   ensureCurrentSession,
@@ -202,6 +203,36 @@ function sessionMonitorLane(sid: string): MonitorLane {
  * The Cowork conversation view. It reads the current session from the store;
  * `/cowork/$sessionId` keeps that selection in lockstep with the URL.
  */
+// A queued slash command or skill needs runRequest's expansion, so it is never
+// delivered into a running run, and draining stops at it to keep the order.
+const isQueuedCommand = (text: string) => text.trimStart().startsWith('/')
+// What can go into a running run: text, and not a command. An entry without
+// text (attachments stay in the composer) waits for the run to end.
+const steersRun = (text: string) => !!text.trim() && !isQueuedCommand(text)
+
+/** Whether a queued message can be delivered into the session's running run. */
+function steerPending(sid: string): boolean {
+  const queue = useMessageQueue.getState()
+  const head = queue.getQueue(sid)[0]
+  return !!head && !queue.held[sid] && steersRun(head.text)
+}
+
+/** Resolves once `steerPending(sid)` holds, or when `signal` aborts. */
+function waitForSteer(sid: string, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted || steerPending(sid)) return resolve()
+    const done = () => {
+      unsubscribe()
+      signal.removeEventListener('abort', done)
+      resolve()
+    }
+    const unsubscribe = useMessageQueue.subscribe(() => {
+      if (steerPending(sid)) done()
+    })
+    signal.addEventListener('abort', done, { once: true })
+  })
+}
+
 export function CoworkPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -562,6 +593,11 @@ export function CoworkPage() {
       }
     })
     let runTurns: CoworkTurn[] = []
+    // Where the rows of the step being streamed start. A run can answer more
+    // than once (after a ping or a steered message), so the streaming writers
+    // and the settling in onStep keep to the current step's rows and never
+    // touch an earlier answer.
+    let stepStart = 0
     let liveFrame: number | null = null
     const syncLive = () => {
       if (liveFrame != null) {
@@ -599,10 +635,13 @@ export function CoworkPage() {
         parsedSkill && (parsedSkill.explicit || !builtIn)
           ? resolveSkillCommand(skillCommands, parsedSkill)
           : null
+      // A request that fails here ends the run without an outcome; like a
+      // failed run, it holds what was queued meanwhile.
       if (parsedSkill?.explicit && !skill) {
         toast.error(
           t('common:coworkSlash.skillUnavailable', { name: parsedSkill.name })
         )
+        useMessageQueue.getState().hold(sid)
         return
       }
       if (skill && parsedSkill) {
@@ -610,6 +649,7 @@ export function CoworkPage() {
           modelText = await invokeSkillCommand(skill.name, parsedSkill.args)
         } catch (error) {
           toast.error(String(error))
+          useMessageQueue.getState().hold(sid)
           return
         }
       }
@@ -639,7 +679,9 @@ export function CoworkPage() {
               parts: [
                 {
                   type: 'text',
-                  text: withAttachedFiles(modelText ?? text, files),
+                  text: neutralizePingMarkers(
+                    withAttachedFiles(modelText ?? text, files)
+                  ),
                 },
                 ...(attachments?.media ?? []),
               ],
@@ -672,7 +714,9 @@ export function CoworkPage() {
         runTurns = [userTurn(text, attachments?.media, files)]
         messages[messages.length - 1].parts[0] = {
           type: 'text',
-          text: withAttachedFiles(modelText ?? text, files),
+          text: neutralizePingMarkers(
+            withAttachedFiles(modelText ?? text, files)
+          ),
         }
         syncLive()
       }
@@ -709,7 +753,8 @@ export function CoworkPage() {
 
       const sink: StreamSink = {
         onText: (delta) => {
-          const last = runTurns[runTurns.length - 1]
+          const last =
+            runTurns.length > stepStart ? runTurns[runTurns.length - 1] : null
           if (last && last.role === 'assistant') {
             last.content += delta
             scheduleLiveSync()
@@ -721,7 +766,8 @@ export function CoworkPage() {
         // thinking block fills in live instead of the transcript sitting silent
         // for the whole chain of thought.
         onReasoning: (delta) => {
-          const last = runTurns[runTurns.length - 1]
+          const last =
+            runTurns.length > stepStart ? runTurns[runTurns.length - 1] : null
           if (last && last.role === 'assistant') {
             last.reasoning = (last.reasoning ?? '') + delta
             scheduleLiveSync()
@@ -758,6 +804,7 @@ export function CoworkPage() {
         },
       }
 
+      stepStart = runTurns.length
       outcome = await runTurn({
         messages,
         signal: controller.signal,
@@ -1044,11 +1091,13 @@ export function CoworkPage() {
             // Replace the optimistic running rows with the settled ones so the
             // transcript shows results, not spinners.
             runTurns = runTurns.filter(
-              (turn) =>
-                !(turn.role === 'tool' && outcomes.has(turn.callId ?? '')) &&
-                !(turn.role === 'assistant' && turn.content === result.text)
+              (turn, i) =>
+                i < stepStart ||
+                (!(turn.role === 'tool' && outcomes.has(turn.callId ?? '')) &&
+                  !(turn.role === 'assistant' && turn.content === result.text))
             )
             pushLive(turns)
+            stepStart = runTurns.length
             for (const [callId, outcome] of outcomes) {
               if (outcome.diff) {
                 useToolCallRuntime.getState().recordDiff(callId, outcome.diff)
@@ -1059,6 +1108,25 @@ export function CoworkPage() {
             let n = baseMessages.length
             return () => `${sid}-asst-${n++}`
           })(),
+          // What the user queued while this run goes on. Shown as it is
+          // delivered, like the inbox below and before its notes, so the
+          // transcript keeps the order the model saw. Held queues and slash
+          // commands wait for the end of the run.
+          steering: {
+            take: () => {
+              const batch = steerPending(sid)
+                ? useMessageQueue
+                    .getState()
+                    .drain(sid, (m) => steersRun(m.text))
+                : []
+              if (batch.length === 0) return []
+              const text = mergeQueued(batch)
+              pushLive([userTurn(text)])
+              return [neutralizePingMarkers(text)]
+            },
+            pending: () => steerPending(sid),
+            wait: (signal) => waitForSteer(sid, signal),
+          },
           inbox: {
             // Shown as it is delivered, not as it is queued: the transcript
             // then reads in the order the model saw things, and the turn that
@@ -1079,11 +1147,8 @@ export function CoworkPage() {
             // A running watcher is not pending work: only a queued match is,
             // so the run ends under a monitor and the user can keep talking.
             pending: () => inbox.pending() || monitorLane.hasQueued(),
-            wait: () =>
-              Promise.race([
-                inbox.wait(controller.signal),
-                monitorLane.wait(controller.signal),
-              ]),
+            wait: (signal) =>
+              Promise.race([inbox.wait(signal), monitorLane.wait(signal)]),
             // The model is idle for the whole wait; the transcript says so
             // instead of showing a "Working…" spinner over nothing.
             onParked: (p) => useCoworkRun.getState().setParked(sid, p),
@@ -1139,30 +1204,58 @@ export function CoworkPage() {
       }
 
       // Message queue (ChatInput enqueues while chatStatus is 'streaming',
-      // scoped to this session): a clean finish sends the next queued message;
-      // an error discards the queue, mirroring the chat route — errors mean the
-      // conversation needs attention, not more unattended sends. A stop or
-      // budget halt leaves the queue in place, visible as chips in the input.
-      if (stop === 'error') {
-        useMessageQueue.getState().clearQueue(sid)
-      } else if (stop === 'done' && !isCoworkClosing()) {
+      // scoped to this session): a clean finish sends what is queued. An
+      // error, a stop, a budget halt or a reply cut off at the length limit
+      // holds it instead: the chips stay, and nothing more is sent unattended
+      // until the user starts the next turn.
+      if (stop && (stop !== 'done' || outcome?.cutOff)) {
+        useMessageQueue.getState().hold(sid)
+      } else if (stop === 'done') {
         // Continue the originating session with its captured model and skill
         // context, even when a different session is now being viewed.
-        setTimeout(() => {
-          if (!useCoworkSessions.getState().sessions.some((s) => s.id === sid))
-            return
-          if (useCoworkRun.getState().runId[sid]) return
-          const next = useMessageQueue.getState().dequeue(sid)
-          if (next) void runRequest(next.text, undefined, sid)
-        }, 0)
+        setTimeout(() => deliverQueuedRun(sid), 0)
       }
     }
+  }
+
+  // Sends what is queued for an idle session as one run. A slash command or
+  // skill at the head goes alone, since runRequest only parses the start of
+  // its text; otherwise everything up to the next one is merged. The messages
+  // leave the queue only once the run is accepted, so a refused one keeps them.
+  const deliverQueuedRun = (sid: string) => {
+    if (isCoworkClosing()) return
+    if (!useCoworkSessions.getState().sessions.some((s) => s.id === sid)) return
+    if (useCoworkRun.getState().runId[sid]) return
+    const queue = useMessageQueue.getState()
+    if (queue.held[sid]) return
+    const queued = queue.getQueue(sid)
+    if (queued.length === 0) return
+    const end = queued.findIndex((m) => isQueuedCommand(m.text))
+    const batch =
+      end === 0 ? queued.slice(0, 1) : end === -1 ? queued : queued.slice(0, end)
+    const ids = batch.map((m) => m.id)
+    void runRequest(mergeQueued(batch), undefined, sid, () =>
+      useMessageQueue.getState().removeMessages(sid, ids)
+    )
   }
 
   // Read through a ref so the memoized message rows keep a stable callback
   // while still calling the current render's closure.
   const runRequestRef = useRef(runRequest)
   runRequestRef.current = runRequest
+
+  // A run the user asks for (retry, regenerate, an edited question, a slash
+  // command's prompt): once accepted it releases what an earlier stop or
+  // failure held. A monitor's run does not, nor does the queue's own.
+  const runUserRequest = useCallback(
+    (text: string | null, attachments?: CoworkAttachments) => {
+      const sid = ensureCurrentSession()
+      return runRequestRef.current(text, attachments, sid, () =>
+        useMessageQueue.getState().release(sid)
+      )
+    },
+    []
+  )
 
   const sessionUnavailable = !!session?.unavailable
 
@@ -1233,7 +1326,7 @@ export function CoworkPage() {
         t,
         running,
         currentId,
-        submitTurn: (prompt) => void runRequestRef.current(prompt),
+        submitTurn: (prompt) => void runUserRequest(prompt),
         openRail: (kind) => setRail({ kind }),
         compact: () => void handleCompact(),
       })
@@ -1242,6 +1335,7 @@ export function CoworkPage() {
     // Every refusal in runRequest happens before its first await, so whether
     // the run was claimed is known by the time the call returns.
     let accepted = false
+    const sid = ensureCurrentSession()
     void runRequest(
       text,
       {
@@ -1255,9 +1349,11 @@ export function CoworkPage() {
             size: d.size,
           })),
       },
-      undefined,
+      sid,
       () => {
         accepted = true
+        // A turn the user starts releases what an earlier stop or failure held.
+        useMessageQueue.getState().release(sid)
       }
     )
     return accepted ? undefined : 'refused'
@@ -1408,8 +1504,8 @@ export function CoworkPage() {
   const handleRegenerate = useCallback(() => {
     if (running || !session?.id) return
     useCoworkSessions.getState().rewindToLastUser(session.id)
-    void runRequestRef.current(null)
-  }, [running, session?.id])
+    void runUserRequest(null)
+  }, [running, session?.id, runUserRequest])
 
   const handleIncreaseContext = useCallback(async () => {
     if (running || contextRecovery.current.pending) return
@@ -1417,7 +1513,7 @@ export function CoworkPage() {
     contextRecovery.current.pending = true
     try {
       await recoverCoworkContext(serviceHub.models(), () => {
-        if (contextRecovery.current.mounted) void runRequestRef.current(null)
+        if (contextRecovery.current.mounted) void runUserRequest(null)
       })
     } catch (error) {
       toast.error(t('common:modelControls.updateFailed'), {
@@ -1433,7 +1529,7 @@ export function CoworkPage() {
     } finally {
       contextRecovery.current.pending = false
     }
-  }, [running, serviceHub, t, navigate])
+  }, [running, serviceHub, t, navigate, runUserRequest])
   /**
    * The transcript turn a rendered user message came from.
    *
@@ -1482,9 +1578,9 @@ export function CoworkPage() {
       // silently ask something else.
       const { media, files } = displayedTurns[index]
       useCoworkSessions.getState().dropFromTurn(session.id, index)
-      void runRequestRef.current(text, { media, files })
+      void runUserRequest(text, { media, files })
     },
-    [running, session?.id, questionTurnIndex, displayedTurns]
+    [running, session?.id, questionTurnIndex, displayedTurns, runUserRequest]
   )
 
   /** Ask a question again unchanged, from a point partway up the transcript. */
@@ -1738,7 +1834,7 @@ export function CoworkPage() {
                     <CoworkRunNotice
                       kind="error"
                       message={runError}
-                      onRetry={() => void runRequest(null)}
+                      onRetry={() => void runUserRequest(null)}
                       onIncreaseContext={
                         overflowModel?.settings?.ctx_len &&
                         (!overflowContext || overflowContext.next !== undefined)
@@ -1852,6 +1948,7 @@ export function CoworkPage() {
                   supportsAssistants={false}
                   highlightedPrefix={skillCommandPrefix(prompt, skillCommands)}
                   onSubmit={handleSubmit}
+                  onQueued={deliverQueuedRun}
                   onStop={handleStop}
                   chatStatus={running ? 'streaming' : 'ready'}
                   tokenSource={tokenSource}

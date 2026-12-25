@@ -128,6 +128,16 @@ describe('MonitorLane', () => {
     aborted.abort()
     await new MonitorLane().wait(aborted.signal)
   })
+
+  // A run parks once per step; a cancelled park's wait must not stay behind.
+  it('forgets a wait that was cancelled', async () => {
+    const lane = new MonitorLane()
+    const park = new AbortController()
+    const waited = lane.wait(park.signal)
+    park.abort()
+    await waited
+    expect((lane as unknown as { waiters: unknown[] }).waiters).toHaveLength(0)
+  })
 })
 
 describe('monitorLaneFor', () => {

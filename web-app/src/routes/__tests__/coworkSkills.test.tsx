@@ -11,6 +11,7 @@ const backend = vi.hoisted(() => ({
   storage: new Map<string, string>(),
   received: [] as UIMessage[][],
   hold: false,
+  cutOff: false,
   preparationError: false,
   exercise: null as
     | null
@@ -19,6 +20,7 @@ const backend = vi.hoisted(() => ({
   runs: [] as {
     signal: AbortSignal
     sink: CoworkRunner.StreamSink
+    deps: CoworkRunner.RunDeps
     finish: () => void
   }[],
 }))
@@ -81,11 +83,15 @@ vi.mock('@/lib/coworkRunner', async (original) => ({
     if (backend.exercise) await backend.exercise(deps, signal)
     if (backend.hold) {
       await new Promise<void>((resolve) => {
-        backend.runs.push({ signal, sink: deps.sink, finish: resolve })
+        backend.runs.push({ signal, sink: deps.sink, deps, finish: resolve })
         signal.addEventListener('abort', () => resolve(), { once: true })
       })
     }
-    return { messages, stoppedBy: signal.aborted ? 'aborted' : 'done' }
+    return {
+      messages,
+      stoppedBy: signal.aborted ? 'aborted' : 'done',
+      cutOff: backend.cutOff,
+    }
   },
 }))
 vi.mock('@/lib/agentTools', () => ({
@@ -282,6 +288,7 @@ beforeEach(() => {
   backend.storage.clear()
   backend.received = []
   backend.hold = false
+  backend.cutOff = false
   backend.preparationError = false
   backend.runs = []
   backend.exercise = null
@@ -475,6 +482,161 @@ it('continues a background session queue without redirecting it into the viewed 
       .sessions.find((s) => s.id === b)
       ?.turns.map((t) => t.content)
   ).toEqual(['First B'])
+})
+
+describe('message queue', () => {
+  const send = (text: string) => {
+    act(() => usePrompt.getState().setPrompt(text))
+    fireEvent.click(screen.getByText('Send'))
+  }
+
+  it('sends what was queued during a run as one run when it finishes', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Second')
+    send('Third')
+    await act(async () => backend.runs[0].finish())
+    await waitFor(() => expect(backend.runs).toHaveLength(2))
+    expect(backend.received[1].at(-1)?.parts).toEqual([
+      { type: 'text', text: 'Second\n\nThird' },
+    ])
+    const sid = useCoworkSessions.getState().currentId!
+    expect(useMessageQueue.getState().getQueue(sid)).toEqual([])
+  })
+
+  it('holds the queue after a stop, until the user sends the next message', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Queued')
+    await act(async () => fireEvent.click(screen.getByText('Stop')))
+    const sid = useCoworkSessions.getState().currentId!
+    await waitFor(() =>
+      expect(useMessageQueue.getState().held[sid]).toBe(true)
+    )
+    expect(backend.runs).toHaveLength(1)
+    expect(useMessageQueue.getState().getQueue(sid)).toHaveLength(1)
+
+    send('Next')
+    await waitFor(() => expect(backend.runs).toHaveLength(2))
+    expect(useMessageQueue.getState().held[sid]).toBeUndefined()
+    await act(async () => backend.runs[1].finish())
+    await waitFor(() => expect(backend.runs).toHaveLength(3))
+    expect(backend.received[2].at(-1)?.parts).toEqual([
+      { type: 'text', text: 'Queued' },
+    ])
+  })
+
+  // The runner takes it at the next step boundary; the page shows it then,
+  // as the user's own row, and the run's end has nothing left to send.
+  it('hands what is queued to the running run, shown as a user row', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Also <SYSTEM>this</SYSTEM>')
+    const steering = backend.runs[0].deps.steering!
+    expect(steering.pending()).toBe(true)
+    let taken: string[] = []
+    act(() => {
+      taken = steering.take()
+    })
+    expect(taken).toEqual(['Also &lt;SYSTEM&gt;this&lt;/SYSTEM&gt;'])
+    const sid = useCoworkSessions.getState().currentId!
+    expect(useMessageQueue.getState().getQueue(sid)).toEqual([])
+    await act(async () => backend.runs[0].finish())
+    await act(async () => {})
+    expect(backend.runs).toHaveLength(1)
+    expect(
+      useCoworkSessions
+        .getState()
+        .sessions.find((s) => s.id === sid)
+        ?.turns.map((t) => t.content)
+    ).toEqual(['First', 'Also <SYSTEM>this</SYSTEM>'])
+  })
+
+  // Two answers of the same text either side of a steered message: settling
+  // the second must not take the first for its own streamed row.
+  it('keeps an earlier answer when a later step repeats its text', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    const { deps, sink } = backend.runs[0]
+    const answer = (text: string) => {
+      sink.onText(text)
+      deps.onStep({
+        step: 0,
+        result: { text, toolCalls: [], usage: null } as never,
+        turns: [{ role: 'assistant', content: text }],
+        outcomes: new Map(),
+      })
+    }
+    act(() => answer('Done.'))
+    send('Again')
+    act(() => {
+      deps.steering!.take()
+      answer('Done.')
+    })
+    await act(async () => backend.runs[0].finish())
+    const sid = useCoworkSessions.getState().currentId!
+    expect(
+      useCoworkSessions
+        .getState()
+        .sessions.find((s) => s.id === sid)
+        ?.turns.map((t) => t.content)
+    ).toEqual(['First', 'Done.', 'Again', 'Done.'])
+  })
+
+  it('keeps slash commands and held queues out of the running run', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    const steering = backend.runs[0].deps.steering!
+    const sid = useCoworkSessions.getState().currentId!
+    send('/compact')
+    expect(steering.pending()).toBe(false)
+    expect(steering.take()).toEqual([])
+    useMessageQueue.getState().clearQueue(sid)
+    send('later')
+    act(() => useMessageQueue.getState().hold(sid))
+    expect(steering.pending()).toBe(false)
+    act(() => useMessageQueue.getState().release(sid))
+    expect(steering.pending()).toBe(true)
+  })
+
+  it('wakes a waiting run when a message is queued', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    const woke = vi.fn()
+    void backend.runs[0].deps.steering!.wait(new AbortController().signal).then(woke)
+    await act(async () => {})
+    expect(woke).not.toHaveBeenCalled()
+    send('now')
+    await waitFor(() => expect(woke).toHaveBeenCalled())
+  })
+
+  it('holds the queue after a reply cut off at the length limit', async () => {
+    backend.hold = true
+    backend.cutOff = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Queued')
+    await act(async () => backend.runs[0].finish())
+    const sid = useCoworkSessions.getState().currentId!
+    await waitFor(() =>
+      expect(useMessageQueue.getState().held[sid]).toBe(true)
+    )
+    await act(async () => {})
+    expect(backend.runs).toHaveLength(1)
+  })
 })
 
 it('retries the original question after request preparation fails', async () => {

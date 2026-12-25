@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useMessageQueue } from '../message-queue-store'
+import { mergeQueued, useMessageQueue } from '../message-queue-store'
 
 function resetStore() {
-  useMessageQueue.setState({ queues: {} })
+  useMessageQueue.setState({ queues: {}, held: {} })
 }
 
 function makeMessage(id: string, text: string) {
@@ -66,6 +66,78 @@ describe('useMessageQueue', () => {
     it('returns undefined for a non-existent thread', () => {
       const { dequeue } = useMessageQueue.getState()
       expect(dequeue('non-existent')).toBeUndefined()
+    })
+  })
+
+  describe('drain', () => {
+    it('takes every message, oldest first, and empties the queue', () => {
+      const { enqueue, drain, getQueue } = useMessageQueue.getState()
+      enqueue('thread-1', makeMessage('m1', 'first'))
+      enqueue('thread-1', makeMessage('m2', 'second'))
+
+      expect(drain('thread-1').map((m) => m.id)).toEqual(['m1', 'm2'])
+      expect(getQueue('thread-1')).toHaveLength(0)
+    })
+
+    it('stops at the first message it does not accept, keeping the order', () => {
+      const { enqueue, drain, getQueue } = useMessageQueue.getState()
+      enqueue('thread-1', makeMessage('m1', 'first'))
+      enqueue('thread-1', makeMessage('m2', '/skill'))
+      enqueue('thread-1', makeMessage('m3', 'third'))
+
+      const taken = drain('thread-1', (m) => !m.text.startsWith('/'))
+      expect(taken.map((m) => m.id)).toEqual(['m1'])
+      expect(getQueue('thread-1').map((m) => m.id)).toEqual(['m2', 'm3'])
+    })
+
+    it('takes nothing when the head is not accepted', () => {
+      const { enqueue, drain, getQueue } = useMessageQueue.getState()
+      enqueue('thread-1', makeMessage('m1', '/skill'))
+
+      expect(drain('thread-1', (m) => !m.text.startsWith('/'))).toEqual([])
+      expect(getQueue('thread-1')).toHaveLength(1)
+    })
+
+    it('returns an empty list for a non-existent thread', () => {
+      expect(useMessageQueue.getState().drain('nope')).toEqual([])
+    })
+  })
+
+  describe('removeMessages', () => {
+    it('removes the given messages and keeps the rest in order', () => {
+      const { enqueue, removeMessages, getQueue } = useMessageQueue.getState()
+      enqueue('thread-1', makeMessage('m1', 'a'))
+      enqueue('thread-1', makeMessage('m2', 'b'))
+      enqueue('thread-1', makeMessage('m3', 'c'))
+
+      removeMessages('thread-1', ['m1', 'm3'])
+      expect(getQueue('thread-1').map((m) => m.id)).toEqual(['m2'])
+    })
+  })
+
+  describe('hold', () => {
+    it('holds and releases a thread queue', () => {
+      const { hold, release } = useMessageQueue.getState()
+      hold('thread-1')
+      expect(useMessageQueue.getState().held['thread-1']).toBe(true)
+      expect(useMessageQueue.getState().held['thread-2']).toBeUndefined()
+      release('thread-1')
+      expect(useMessageQueue.getState().held['thread-1']).toBeUndefined()
+    })
+
+    it('is released by clearing the queue, even an empty one', () => {
+      const { hold, clearQueue } = useMessageQueue.getState()
+      hold('thread-1')
+      clearQueue('thread-1')
+      expect(useMessageQueue.getState().held['thread-1']).toBeUndefined()
+    })
+  })
+
+  describe('mergeQueued', () => {
+    it('joins the texts as paragraphs of one message', () => {
+      expect(
+        mergeQueued([makeMessage('m1', 'first'), makeMessage('m2', 'second')])
+      ).toBe('first\n\nsecond')
     })
   })
 

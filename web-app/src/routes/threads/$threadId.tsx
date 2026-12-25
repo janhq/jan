@@ -46,7 +46,7 @@ import {
   ConversationScrollButton,
 } from '@/components/ai-elements/conversation'
 import { generateId, lastAssistantMessageIsCompleteWithToolCalls } from 'ai'
-import type { UIMessage } from '@ai-sdk/react'
+import type { Chat, UIMessage } from '@ai-sdk/react'
 import { useChatSessions } from '@/stores/chat-session-store'
 import {
   convertThreadMessagesToUIMessages,
@@ -137,7 +137,8 @@ import { getExtensionHost } from '@/lib/extensions/host'
 import { extensionAuthorOf } from '@/lib/extensions/authorship'
 import { ServiceKeys } from '@janhq/core'
 import { Shimmer } from '@/components/ai-elements/shimmer'
-import { useMessageQueue } from '@/stores/message-queue-store'
+import { mergeQueued, useMessageQueue } from '@/stores/message-queue-store'
+import { isChatClosing } from '@/lib/chatClose'
 import { generateThreadTitle } from '@/lib/thread-title-summarizer'
 import { useAutoScroll } from '@/hooks/useAutoScroll'
 import {
@@ -320,6 +321,72 @@ function rewriteStoredTurn(
       ...(toolErrors ? { toolErrors } : {}),
     },
   })
+}
+
+// Once a thread has branches, link a new user turn into the active path so the
+// assistant reply attaches to it. Legacy threads stay linear.
+function linkToActivePath(
+  threadId: string,
+  message: ThreadMessage
+): ThreadMessage {
+  const branchedMessages = useMessages.getState().getMessages(threadId)
+  if (!hasBranching(branchedMessages)) return message
+  const activeRootId = (
+    useThreads.getState().threads[threadId]?.metadata as
+      | Record<string, unknown>
+      | undefined
+  )?.activeRootId as string | undefined
+  const path = computeActivePath(branchedMessages, activeRootId)
+  const parentId = path.length ? path[path.length - 1].id : null
+  pendingAssistantParents.set(threadId, message.id)
+  return {
+    ...message,
+    metadata: { ...(message.metadata ?? {}), parentId },
+  }
+}
+
+// Sends queued text as a user turn, text only: attachments in the composer
+// belong to the next message the user sends, not to one queued earlier. Works
+// on the thread's own chat, so a thread running in the background is served
+// as well as the open one.
+function sendQueuedTurn(threadId: string, chat: Chat<UIMessage>, text: string) {
+  const messageId = generateId()
+  const userMessage = linkToActivePath(
+    threadId,
+    newUserThreadContent(threadId, text, [], messageId)
+  )
+  useMessages.getState().addMessage(userMessage)
+  void chat.sendMessage({
+    parts: [{ type: 'text', text }],
+    id: messageId,
+    metadata: userMessage.metadata,
+  })
+}
+
+// Sends everything queued for the thread as one user turn once nothing is
+// running there. Checked and taken in one synchronous step, so a refused
+// delivery keeps the queue and two callers cannot both send it. Not while
+// the window closes: the close guard would swallow the send, and the message
+// would be gone from the queue without having been sent.
+function deliverQueued(threadId: string): boolean {
+  const queue = useMessageQueue.getState()
+  if (queue.held[threadId] || queue.getQueue(threadId).length === 0) {
+    return false
+  }
+  if (isChatClosing()) return false
+  const chat = useChatSessions.getState().sessions[threadId]?.chat
+  if (!chat || chat.status !== 'ready') return false
+  // Busy covers the tool loop, which runs after the stream has ended and
+  // status is already 'ready'; a typed message never answers an approval.
+  if (useAppState.getState().busyThreads[threadId]) return false
+  const approvals = useToolApprovalRequests.getState().pending
+  if (Object.values(approvals).some((a) => a.threadId === threadId)) {
+    return false
+  }
+  const batch = queue.drain(threadId)
+  if (batch.length === 0) return false
+  sendQueuedTurn(threadId, chat, mergeQueued(batch))
+  return true
 }
 
 // Recorded for an approved call whose tool came to be served by someone else
@@ -799,8 +866,15 @@ function ThreadDetail() {
         isError ||
         hitContextLimit ||
         isEmptyReply({ message, isAbort, isError, finishReason })
+      // A failed or stopped turn holds the queue until the user acts; only the
+      // open thread sends what is queued (see deliverQueued).
+      if (isAbort || failed) useMessageQueue.getState().hold(threadId)
       const queuedNext =
-        !isAbort && !failed && useMessageQueue.getState().getQueue(threadId).length > 0
+        !isAbort &&
+        !failed &&
+        openThreadIdRef.current === threadId &&
+        !useMessageQueue.getState().held[threadId] &&
+        useMessageQueue.getState().getQueue(threadId).length > 0
       if (finishReason !== 'tool-calls' && !queuedNext) {
         void notifyRun({
           kind: isAbort ? 'cancel' : failed ? 'error' : 'finish',
@@ -1025,11 +1099,22 @@ function ThreadDetail() {
       // running call, but the loop still records the calls it cuts short.
       const stoppedByUser = () => stopSignal.aborted && !released
 
+      // The SDK applies each output in its own job queue, and decides on the
+      // follow-up request in the job of the last one. The loop waits for them
+      // before it lets go of the turn (busy, controllers): until then the
+      // thread must not look idle, or what is queued would be sent ahead of
+      // that follow-up, and the late output would land on the queued turn.
+      const recorded: Array<void | PromiseLike<void>> = []
       const record = (output: Parameters<typeof addToolOutput>[0]) => {
-        void addToolOutput(output)
+        recorded.push(addToolOutput(output))
       }
 
       ;(async () => {
+        // Record nothing before onFinish has returned: the SDK checks for the
+        // follow-up right after it, and an output that is already in place
+        // then (a refused call is recorded at once) would be followed up a
+        // second time by the output's own check.
+        await Promise.resolve()
         for (const toolCall of sessionData.tools) {
           if (stoppedByUser()) break
           // The thread was deleted before this call's turn came: it will not run.
@@ -1257,6 +1342,7 @@ function ThreadDetail() {
           }
         }
 
+        await Promise.allSettled(recorded)
         unwatchSession?.()
         if (!hasTools || toolLoopGeneration.get(threadId) !== generation) return
         useToolCallRuntime.getState().settleRemaining(threadId)
@@ -1415,6 +1501,10 @@ function ThreadDetail() {
   // drops the approval prompts, and settles whatever tool call never got to
   // finish so its card stops saying "Running" (and stays settled on reload).
   const handleStop = useCallback(() => {
+    // Nothing queued is sent after a Stop; the next turn the user starts
+    // releases it. Set here, not only in onFinish: a Stop while the tools run
+    // ends no stream, so onFinish does not run again.
+    useMessageQueue.getState().hold(threadId)
     // The Stop controller is what says which turn is still running a call. One
     // already aborted was stopped earlier; its loop is only winding down.
     const stopping = toolStopControllers.get(threadId)
@@ -1913,24 +2003,7 @@ function ThreadDetail() {
         processedAttachments,
         messageId
       )
-      // Once a thread has branches, link new turns into the active path so the
-      // assistant reply attaches to this message. Legacy threads stay linear.
-      const branchedMessages = useMessages.getState().getMessages(threadId)
-      let userMessage = baseUserMessage
-      if (hasBranching(branchedMessages)) {
-        const activeRootId = (
-          useThreads.getState().threads[threadId]?.metadata as
-            | Record<string, unknown>
-            | undefined
-        )?.activeRootId as string | undefined
-        const path = computeActivePath(branchedMessages, activeRootId)
-        const parentId = path.length ? path[path.length - 1].id : null
-        userMessage = {
-          ...baseUserMessage,
-          metadata: { ...(baseUserMessage.metadata ?? {}), parentId },
-        }
-        pendingAssistantParents.set(threadId, messageId)
-      }
+      const userMessage = linkToActivePath(threadId, baseUserMessage)
       addMessage(userMessage)
 
       // Build parts for AI SDK. Derive media file parts from the resolved
@@ -1956,6 +2029,11 @@ function ThreadDetail() {
         }
       })
 
+      // The turn the user starts releases what an earlier stop or failure
+      // held. Only here, as it is handed to the chat: a send cancelled while
+      // its attachments were prepared starts nothing, so it releases nothing,
+      // and neither does one the closing window swallows.
+      if (!isChatClosing()) useMessageQueue.getState().release(threadId)
       sendMessage({
         parts,
         id: messageId,
@@ -1975,23 +2053,6 @@ function ThreadDetail() {
       serviceHub,
       selectedProvider,
     ]
-  )
-
-  // Sends a text-only queued message, bypassing attachment processing entirely.
-  // This prevents stale or new attachments from leaking into auto-sent queue items.
-  const sendQueuedMessage = useCallback(
-    async (text: string) => {
-      const messageId = generateId()
-      const userMessage = newUserThreadContent(threadId, text, [], messageId)
-      addMessage(userMessage)
-
-      sendMessage({
-        parts: [{ type: 'text', text }],
-        id: messageId,
-        metadata: userMessage.metadata,
-      })
-    },
-    [sendMessage, threadId, addMessage]
   )
 
   // Check for and send initial message from sessionStorage
@@ -2200,6 +2261,17 @@ function ThreadDetail() {
       )
 
       endRunningTools()
+      // As in processAndSendMessage: released as the turn is handed over, and
+      // only if the chat will take it. It refuses a message that is not in
+      // its history, which a delayed regenerate can meet after a version
+      // switch.
+      const live = useChatSessions.getState().sessions[threadId]?.chat?.messages
+      if (
+        !isChatClosing() &&
+        (!messageId || !live || live.some((m) => m.id === messageId))
+      ) {
+        useMessageQueue.getState().release(threadId)
+      }
       regenerate(messageId ? { messageId } : undefined)
     },
     [
@@ -2254,6 +2326,7 @@ function ThreadDetail() {
         pendingAssistantParents.set(threadId, newId)
         syncActivePath()
         endRunningTools()
+        if (!isChatClosing()) useMessageQueue.getState().release(threadId)
         regenerate({ messageId: newId })
       } else {
         syncActivePath()
@@ -2441,34 +2514,30 @@ function ThreadDetail() {
     if (status === 'error') clearPendingContinue(threadId)
   }, [status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Message queue: auto-send the next queued message when the stream finishes.
-  // No reactive subscription to the queue here — ChatInput owns the UI.
-  // We only read the store imperatively when status transitions to 'ready'.
-  const processingQueueRef = useRef(false)
-
-  useEffect(() => {
-    if (status !== 'ready' || processingQueueRef.current) return
-    if (sessionData.tools.length > 0) return
-
-    const next = useMessageQueue.getState().dequeue(threadId)
-    if (!next) return
-
-    processingQueueRef.current = true
-    sendQueuedMessage(next.text)
-      .catch((err) => {
-        console.error('Failed to send queued message:', err)
-      })
-      .finally(() => {
-        processingQueueRef.current = false
-      })
-  }, [status, threadId, sendQueuedMessage, sessionData.tools.length])
-
-  // If streaming errors out, discard any queued messages so they don't sit there stuck
-  useEffect(() => {
-    if (status === 'error') {
-      useMessageQueue.getState().clearQueue(threadId)
+  // Message queue: what was typed while the reply ran goes out as the next
+  // turn once the thread is idle. Only the open thread starts such a turn: it
+  // runs on the composer's model, which is the one the user sees. A thread
+  // that finishes in the background keeps its queue until it is opened. Also
+  // re-checked when something is queued or released, since a message whose
+  // references took a while to expand can arrive after the run has ended. A
+  // failed or stopped turn holds the queue: it stays as chips, and nothing is
+  // sent until the user starts the next turn.
+  // A message can be queued for a thread the user has since left (its
+  // references were still expanding), for another thread or for a screen
+  // without one: it then waits for that thread to open.
+  const deliverQueuedIfOpen = useCallback((queueId: string) => {
+    if (queueId === useThreads.getState().currentThreadId) {
+      deliverQueued(queueId)
     }
-  }, [status, threadId])
+  }, [])
+  const queuedCount = useMessageQueue(
+    (state) => state.queues[threadId]?.length ?? 0
+  )
+  const queueHeld = useMessageQueue((state) => !!state.held[threadId])
+  useEffect(() => {
+    if (status !== 'ready' || toolsBusy) return
+    deliverQueued(threadId)
+  }, [status, toolsBusy, queuedCount, queueHeld, threadId])
 
   // Attach the error to the assistant turn it belongs to so the banner renders
   // alongside any tool-call parts the model already produced. Falls back to the
@@ -2561,13 +2630,6 @@ function ThreadDetail() {
       })
     }
   }, [localThreadMessages, errorEntries, updateMessage])
-
-  // Clear the queue when navigating away from this thread
-  useEffect(() => {
-    return () => {
-      useMessageQueue.getState().clearQueue(threadId)
-    }
-  }, [threadId])
 
   const threadModel = useMemo(
     () => searchThreadModel ?? thread?.model,
@@ -2762,6 +2824,7 @@ function ThreadDetail() {
           <ChatInput
             model={threadModel}
             onSubmit={handleSubmit}
+            onQueued={deliverQueuedIfOpen}
             onStop={handleStop}
             chatStatus={effectiveStatus}
             toolsRunning={toolsRunning}

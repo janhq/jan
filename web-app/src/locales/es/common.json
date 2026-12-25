@@ -536,7 +536,13 @@
     "samplingParameters": "Parámetros de muestreo",
     "openAssistantSettings": "Abrir configuración del asistente",
     "samplingSaveFailed": "No se pudieron guardar los parámetros de muestreo. Inténtalo de nuevo.",
-    "context": "Contexto: {{tokens}}"
+    "context": "Contexto: {{tokens}}",
+    "queue": {
+      "edit": "Haz clic para editar",
+      "clear_one": "Borrar {{count}} mensaje en cola",
+      "clear_other": "Borrar {{count}} mensajes en cola",
+      "stop": "Detener la generación"
+    }
   },
   "modelPicker": {
     "selectModel": "Selecciona un modelo",

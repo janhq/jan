@@ -466,7 +466,13 @@
     "samplingParameters": "Sampling-Parameter",
     "openAssistantSettings": "Assistenteneinstellungen öffnen",
     "samplingSaveFailed": "Die Sampling-Parameter konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
-    "context": "Kontext: {{tokens}}"
+    "context": "Kontext: {{tokens}}",
+    "queue": {
+      "edit": "Zum Bearbeiten klicken",
+      "clear_one": "{{count}} wartende Nachricht löschen",
+      "clear_other": "{{count}} wartende Nachrichten löschen",
+      "stop": "Generierung stoppen"
+    }
   },
   "modelPicker": {
     "selectModel": "Modell auswählen",
