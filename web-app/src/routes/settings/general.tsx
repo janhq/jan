@@ -30,6 +30,7 @@ import { useHardware } from '@/hooks/useHardware'
 import LanguageSwitcher from '@/containers/LanguageSwitcher'
 import { isRootDir } from '@/utils/path'
 import { relaunchAfterSave } from '@/lib/coworkSync'
+import { forgetWorkspacePaths } from '@/lib/coworkWorkspace'
 const TOKEN_VALIDATION_TIMEOUT_MS = 10_000
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,6 +142,8 @@ function General() {
             if (isRootDir(selectedNewPath))
               throw new Error(t('settings:general.couldNotRelocateToRoot'))
             await serviceHub.app().relocateJanDataFolder(selectedNewPath)
+            // Cowork's known sandbox paths sit in the old folder.
+            forgetWorkspacePaths()
             setJanDataFolder(selectedNewPath)
             // Only relaunch if relocation was successful
             await relaunchAfterSave(() => window.core?.api?.relaunch())

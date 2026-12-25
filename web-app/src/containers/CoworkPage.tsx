@@ -10,6 +10,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { route } from '@/constants/routes'
 import { useServiceHub } from '@/hooks/useServiceHub'
+import { knownWorkspacePath, lookUpWorkspace } from '@/lib/coworkWorkspace'
 import {
   Fragment,
   useCallback,
@@ -24,7 +25,6 @@ import { Bot, Command, PanelRight, Sparkles } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { getLoadedModels } from '@janhq/tauri-plugin-llamacpp-api'
-import { threadWorkspacePath } from '@janhq/tauri-plugin-agent-tools-api'
 import { getModelDisplayName, getProviderTitle } from '@/lib/utils'
 import { predefinedProviders } from '@/constants/providers'
 import { providerHasRemoteApiKeys } from '@/lib/provider-api-keys'
@@ -248,7 +248,14 @@ export function CoworkPage() {
   const localModel = coworkLocalModel(modelProvider, selectedModel?.id)
   const [gitBranch, setGitBranch] = useState<string | null>(null)
   const [subagentDefs, setSubagentDefs] = useState<SubagentDefinition[]>([])
-  const [workspacePath, setWorkspacePath] = useState<string | null>(null)
+  // Keyed by session: until a switch's lookup returns, the page has no path
+  // rather than the previous session's.
+  const [workspace, setWorkspace] = useState<{
+    sid: string
+    path: string
+  } | null>(null)
+  const workspacePath =
+    workspace && workspace.sid === session?.id ? workspace.path : null
   // The step just finished, so the counter tracks a run instead of jumping once
   // at the end. Falls back to the committed usage between runs.
   const liveUsage = useCoworkRun((s) =>
@@ -290,17 +297,13 @@ export function CoworkPage() {
   // directory writes actually land in.
   useEffect(() => {
     let alive = true
-    if (!session?.id) return
-    void (async () => {
-      try {
-        const dataFolder = await serviceHub.app().getJanDataFolder()
-        if (!dataFolder) return
-        const path = await threadWorkspacePath(dataFolder, session.id)
-        if (alive) setWorkspacePath(path)
-      } catch {
-        // A missing path only costs the pill a subtitle.
-      }
-    })()
+    const sid = session?.id
+    if (!sid) return
+    // A missing path costs the pill its subtitle, and artifacts their sandbox
+    // root.
+    void lookUpWorkspace(serviceHub, sid).then((path) => {
+      if (alive && path !== null) setWorkspace({ sid, path })
+    })
     return () => {
       alive = false
     }
@@ -685,6 +688,10 @@ export function CoworkPage() {
       const webSearch = useWebSearchConfig.getState().webSearchEnabled
       // One snapshot per run, shared with every child this run dispatches.
       const environment = await getCoworkEnvironment()
+      // By id, not the page's: a background run is not the viewed one. Not
+      // known yet (a question sent the instant its session opened) gives the
+      // prompt its generic wording, never another session's path.
+      const runWorkspacePath = knownWorkspacePath(sid)
       const failedReadPaths = current?.planMode ? new Set<string>() : undefined
       const runConfig = {
         model: { provider: selectedProvider, id: selectedModel.id },
@@ -694,7 +701,7 @@ export function CoworkPage() {
         // a focused general-purpose subagent, as it does in Rust.
         allowSubagents: true,
         webSearch,
-        workspacePath,
+        workspacePath: runWorkspacePath,
         readOnlyFolder: current?.folder ?? null,
       }
       const transport = new CoworkChatTransport(sid, runConfig)
@@ -930,7 +937,7 @@ export function CoworkPage() {
                         model,
                         parentTools: transport.advertisedTools,
                         system: {
-                          workspacePath,
+                          workspacePath: runWorkspacePath,
                           readOnlyFolder: current?.folder ?? null,
                           bashAvailable: sandboxEnforces(),
                           environment,
