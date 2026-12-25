@@ -11,6 +11,7 @@ const backend = vi.hoisted(() => ({
   storage: new Map<string, string>(),
   received: [] as UIMessage[][],
   hold: false,
+  cutOff: false,
   preparationError: false,
   exercise: null as
     | null
@@ -85,7 +86,11 @@ vi.mock('@/lib/coworkRunner', async (original) => ({
         signal.addEventListener('abort', () => resolve(), { once: true })
       })
     }
-    return { messages, stoppedBy: signal.aborted ? 'aborted' : 'done' }
+    return {
+      messages,
+      stoppedBy: signal.aborted ? 'aborted' : 'done',
+      cutOff: backend.cutOff,
+    }
   },
 }))
 vi.mock('@/lib/agentTools', () => ({
@@ -282,6 +287,7 @@ beforeEach(() => {
   backend.storage.clear()
   backend.received = []
   backend.hold = false
+  backend.cutOff = false
   backend.preparationError = false
   backend.runs = []
   backend.exercise = null
@@ -475,6 +481,69 @@ it('continues a background session queue without redirecting it into the viewed 
       .sessions.find((s) => s.id === b)
       ?.turns.map((t) => t.content)
   ).toEqual(['First B'])
+})
+
+describe('message queue', () => {
+  const send = (text: string) => {
+    act(() => usePrompt.getState().setPrompt(text))
+    fireEvent.click(screen.getByText('Send'))
+  }
+
+  it('sends what was queued during a run as one run when it finishes', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Second')
+    send('Third')
+    await act(async () => backend.runs[0].finish())
+    await waitFor(() => expect(backend.runs).toHaveLength(2))
+    expect(backend.received[1].at(-1)?.parts).toEqual([
+      { type: 'text', text: 'Second\n\nThird' },
+    ])
+    const sid = useCoworkSessions.getState().currentId!
+    expect(useMessageQueue.getState().getQueue(sid)).toEqual([])
+  })
+
+  it('holds the queue after a stop, until the user sends the next message', async () => {
+    backend.hold = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Queued')
+    await act(async () => fireEvent.click(screen.getByText('Stop')))
+    const sid = useCoworkSessions.getState().currentId!
+    await waitFor(() =>
+      expect(useMessageQueue.getState().held[sid]).toBe(true)
+    )
+    expect(backend.runs).toHaveLength(1)
+    expect(useMessageQueue.getState().getQueue(sid)).toHaveLength(1)
+
+    send('Next')
+    await waitFor(() => expect(backend.runs).toHaveLength(2))
+    expect(useMessageQueue.getState().held[sid]).toBeUndefined()
+    await act(async () => backend.runs[1].finish())
+    await waitFor(() => expect(backend.runs).toHaveLength(3))
+    expect(backend.received[2].at(-1)?.parts).toEqual([
+      { type: 'text', text: 'Queued' },
+    ])
+  })
+
+  it('holds the queue after a reply cut off at the length limit', async () => {
+    backend.hold = true
+    backend.cutOff = true
+    render(<CoworkPage />)
+    send('First')
+    await waitFor(() => expect(backend.runs).toHaveLength(1))
+    send('Queued')
+    await act(async () => backend.runs[0].finish())
+    const sid = useCoworkSessions.getState().currentId!
+    await waitFor(() =>
+      expect(useMessageQueue.getState().held[sid]).toBe(true)
+    )
+    await act(async () => {})
+    expect(backend.runs).toHaveLength(1)
+  })
 })
 
 it('retries the original question after request preparation fails', async () => {

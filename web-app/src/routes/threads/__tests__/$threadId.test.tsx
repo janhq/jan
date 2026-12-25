@@ -135,6 +135,7 @@ const h = vi.hoisted(() => {
   useToolAvailableMock.getState = () => toolAvailableState
 
   const toolApprovalState: any = {
+    pending: {},
     clearPendingForThread: vi.fn(),
     requestApproval: vi.fn().mockResolvedValue(true),
   }
@@ -147,12 +148,17 @@ const h = vi.hoisted(() => {
   useAgentModeMock.getState = () => agentModeState
 
   const messageQueueState: any = {
+    queues: {} as Record<string, unknown[]>,
+    held: {} as Record<string, true>,
     dequeue: vi.fn(() => null),
+    drain: vi.fn((): unknown[] => []),
+    hold: vi.fn(),
+    release: vi.fn(),
     clearQueue: vi.fn(),
     getQueue: vi.fn((): unknown[] => []),
   }
   const notifyRunMock = vi.fn()
-  const useMessageQueueMock: any = (_selector: any) => undefined
+  const useMessageQueueMock: any = (selector: any) => selector(messageQueueState)
   useMessageQueueMock.getState = () => messageQueueState
 
   return {
@@ -216,8 +222,14 @@ vi.mock('@/containers/ConversationHeaderTitle', () => ({
 }))
 
 vi.mock('@/containers/ChatInput', () => ({
-  default: ({ onSubmit, onStop, chatStatus }: any) => (
+  default: ({ onSubmit, onStop, onQueued, chatStatus }: any) => (
     <div data-testid="chat-input">
+      <button
+        data-testid="chat-queued-elsewhere"
+        onClick={() => onQueued?.('thread-2')}
+      >
+        queued for another thread
+      </button>
       <span data-testid="chat-status">{chatStatus}</span>
       <button
         data-testid="chat-send"
@@ -479,7 +491,10 @@ vi.mock('@/hooks/useToolApprovalRequests', () => ({
 }))
 vi.mock('@/hooks/useAgentMode', () => ({ useAgentMode: h.useAgentModeMock }))
 vi.mock('@/lib/runNotifications', () => ({ notifyRun: h.notifyRunMock }))
-vi.mock('@/stores/message-queue-store', () => ({ useMessageQueue: h.useMessageQueueMock }))
+vi.mock('@/stores/message-queue-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/stores/message-queue-store')>()),
+  useMessageQueue: h.useMessageQueueMock,
+}))
 
 vi.mock('@/hooks/useAutoScroll', () => ({
   useAutoScroll: () => ({
@@ -588,6 +603,11 @@ describe('ThreadDetail route', () => {
     h.chatSessionsState.getSessionData = vi.fn(() => ({ tools: [] }))
     h.messageQueueState.dequeue = vi.fn(() => null)
     h.messageQueueState.clearQueue = vi.fn()
+    h.messageQueueState.queues = {}
+    h.messageQueueState.held = {}
+    h.messageQueueState.drain = vi.fn(() => [])
+    h.messageQueueState.hold = vi.fn()
+    h.messageQueueState.release = vi.fn()
     h.agentModeState.agentThreads = {}
     h.modelProviderState.selectedProvider = 'openai'
     h.appStateState.oomError = undefined
@@ -1105,6 +1125,25 @@ describe('ThreadDetail route', () => {
       expect(h.notifyRunMock).toHaveBeenCalledWith(
         expect.objectContaining({ kind: 'error', threadId: 'thread-1' })
       )
+    })
+
+    // The context is full: a queued message sent now would fail the same way.
+    it('holds the queue after a context-limit stop', () => {
+      h.modelProviderState.selectedProvider = 'llamacpp'
+      renderComponent()
+      act(() => {
+        finishAtLength()
+      })
+      expect(h.messageQueueState.hold).toHaveBeenCalledWith('thread-1')
+    })
+
+    it('does not hold the queue after a truncated cloud reply', () => {
+      h.modelProviderState.selectedProvider = 'anthropic'
+      renderComponent()
+      act(() => {
+        finishAtLength()
+      })
+      expect(h.messageQueueState.hold).not.toHaveBeenCalled()
     })
 
     it('notifies a finish for a truncated cloud reply', () => {
@@ -1864,6 +1903,27 @@ describe('ThreadDetail route', () => {
       }
     )
 
+    // The SDK checks for the follow-up right after onFinish returns. A refusal
+    // recorded before that would be followed up by that check and by the
+    // output's own, sending the next request twice.
+    it('records a refused call only after onFinish has returned', async () => {
+      webConfig.enabled = false
+      h.appStateState.mcpToolNames = new Set()
+      renderComponent()
+      await act(async () => {
+        await (h as any).capturedOnToolCall(webCall('w-sync'))
+      })
+      act(() => {
+        finish()
+        expect(h.mockAddToolOutput).not.toHaveBeenCalled()
+      })
+      await waitFor(() =>
+        expect(h.mockAddToolOutput).toHaveBeenCalledWith(
+          expect.objectContaining({ toolCallId: 'w-sync', state: 'output-error' })
+        )
+      )
+    })
+
     it('refuses the call, before any prompt, when web search is off and no server provides the tool', async () => {
       webConfig.enabled = false
       h.appStateState.mcpToolNames = new Set(['fetch'])
@@ -1965,6 +2025,39 @@ describe('ThreadDetail route', () => {
       // Global setup mock resolves callTool to { error: '', content: [] }.
       expect(h.mockAddToolOutput).toHaveBeenCalledWith(
         expect.objectContaining({ toolCallId: 'tc2', tool: 'fetch' })
+      )
+    })
+
+    // The chat applies outputs in its own job queue and decides on the
+    // follow-up in the last one. Until then the thread must not look idle, or
+    // a queued message would be sent ahead of that follow-up.
+    it('keeps the thread busy until the chat has applied every tool output', async () => {
+      h.appStateState.mcpToolNames = new Set(['fetch'])
+      h.toolApprovalState.requestApproval = vi.fn().mockResolvedValue(true)
+      let applied!: () => void
+      h.mockAddToolOutput.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (applied = resolve))
+      )
+      renderComponent()
+
+      await act(async () => {
+        await (h as any).capturedOnToolCall(toolCall('tc-busy'))
+      })
+      await act(async () => {
+        await finishWithToolCalls()
+      })
+      await waitFor(() => expect(h.mockAddToolOutput).toHaveBeenCalled())
+      expect(h.appStateState.setThreadBusy).not.toHaveBeenCalledWith(
+        'thread-1',
+        false
+      )
+
+      await act(async () => applied())
+      await waitFor(() =>
+        expect(h.appStateState.setThreadBusy).toHaveBeenCalledWith(
+          'thread-1',
+          false
+        )
       )
     })
 
@@ -3260,10 +3353,156 @@ describe('ThreadDetail route', () => {
     expect(sessionStorage.getItem('initial-message-thread-1')).toBeNull()
   })
 
-  it('clears queue on unmount', () => {
+  // The thread's run goes on in the background, and so does its queue: the
+  // chips are still there when the user comes back.
+  it('keeps the queue when the thread is left', () => {
     const { unmount } = renderComponent()
     unmount()
-    expect(h.messageQueueState.clearQueue).toHaveBeenCalledWith('thread-1')
+    expect(h.messageQueueState.clearQueue).not.toHaveBeenCalled()
+  })
+
+  describe('message queue', () => {
+    const queued = (id: string, text: string) => ({ id, text, createdAt: 1 })
+    let chat: {
+      status: string
+      sendMessage: ReturnType<typeof vi.fn>
+      messages: unknown[]
+    }
+
+    beforeEach(() => {
+      chat = { status: 'ready', sendMessage: vi.fn(), messages: [] } as any
+      h.chatSessionsState.sessions = { 'thread-1': { chat } }
+      const items = [queued('q1', 'first'), queued('q2', 'second')]
+      h.messageQueueState.queues = { 'thread-1': items }
+      h.messageQueueState.getQueue.mockImplementation(
+        (id: string) => h.messageQueueState.queues[id] ?? []
+      )
+      h.messageQueueState.drain.mockImplementation((id: string) => {
+        const taken = h.messageQueueState.queues[id] ?? []
+        h.messageQueueState.queues = { ...h.messageQueueState.queues, [id]: [] }
+        return taken
+      })
+    })
+
+    afterEach(() => {
+      h.chatSessionsState.sessions = {}
+      h.messageQueueState.getQueue.mockReset()
+      h.messageQueueState.getQueue.mockReturnValue([])
+    })
+
+    it('sends everything queued as one turn once the thread is idle', () => {
+      renderComponent()
+      expect(chat.sendMessage).toHaveBeenCalledTimes(1)
+      expect(chat.sendMessage.mock.calls[0][0].parts).toEqual([
+        { type: 'text', text: 'first\n\nsecond' },
+      ])
+      const stored = h.messagesState.addMessage.mock.calls.map(
+        (c: any[]) => c[0]
+      )
+      expect(stored.at(-1).id).toBe(chat.sendMessage.mock.calls[0][0].id)
+    })
+
+    it('sends nothing while the queue is held', () => {
+      h.messageQueueState.held = { 'thread-1': true }
+      renderComponent()
+      expect(chat.sendMessage).not.toHaveBeenCalled()
+      expect(h.messageQueueState.drain).not.toHaveBeenCalled()
+    })
+
+    it('sends nothing while the turn is running or its tools are', () => {
+      chat.status = 'streaming'
+      renderComponent()
+      expect(chat.sendMessage).not.toHaveBeenCalled()
+      chat.status = 'ready'
+      h.appStateState.busyThreads = { 'thread-1': true }
+      renderComponent()
+      expect(chat.sendMessage).not.toHaveBeenCalled()
+      h.appStateState.busyThreads = {}
+    })
+
+    // Queued in thread-2, whose references finished expanding after the user
+    // had moved to this thread: thread-2 keeps it until it is opened.
+    it('does not send for a thread the user has left', () => {
+      const other = { status: 'ready', sendMessage: vi.fn(), messages: [] }
+      h.chatSessionsState.sessions = { 'thread-1': { chat }, 'thread-2': { chat: other } }
+      h.messageQueueState.queues = { 'thread-2': [queued('q3', 'later')] }
+      renderComponent()
+      screen.getByTestId('chat-queued-elsewhere').click()
+      expect(other.sendMessage).not.toHaveBeenCalled()
+      expect(h.messageQueueState.queues['thread-2']).toHaveLength(1)
+    })
+
+    // A delayed regenerate (Increase Context Size reloads the model first) can
+    // target a message a version switch has since taken out of the chat. The
+    // chat refuses it, so nothing starts, and the hold stays.
+    it('releases the hold on regenerate only when the chat holds the message', () => {
+      h.messageQueueState.queues = {}
+      h.chatState.messages = [
+        { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
+        { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'hello' }] },
+      ]
+      renderComponent()
+      screen.getByTestId('regen-u1').click()
+      expect(h.messageQueueState.release).not.toHaveBeenCalled()
+
+      chat.messages = [{ id: 'u1' }]
+      screen.getByTestId('regen-u1').click()
+      expect(h.messageQueueState.release).toHaveBeenCalledWith('thread-1')
+      h.chatState.messages = []
+    })
+
+    it('sends nothing while a tool approval is waiting for the user', () => {
+      h.toolApprovalState.pending = {
+        tc1: { toolCallId: 'tc1', threadId: 'thread-1' },
+      }
+      renderComponent()
+      expect(chat.sendMessage).not.toHaveBeenCalled()
+      h.toolApprovalState.pending = {}
+    })
+
+    it('links the queued turn into the active path of a branched thread', () => {
+      h.messagesState.getMessages = vi.fn(() => [
+        {
+          id: 'u1',
+          role: 'user',
+          created_at: 1,
+          content: [{ type: 'text', text: { value: 'hi', annotations: [] } }],
+          metadata: { parentId: null },
+        },
+        {
+          id: 'a1',
+          role: 'assistant',
+          created_at: 2,
+          content: [{ type: 'text', text: { value: 'r1', annotations: [] } }],
+          metadata: { parentId: 'u1' },
+        },
+      ])
+      renderComponent()
+      expect(chat.sendMessage.mock.calls[0][0].metadata.parentId).toBe('a1')
+    })
+
+    it('holds the queue on Stop, and the next send releases it', () => {
+      h.messageQueueState.queues = {}
+      renderComponent()
+      screen.getByTestId('chat-stop').click()
+      expect(h.messageQueueState.hold).toHaveBeenCalledWith('thread-1')
+      screen.getByTestId('chat-send').click()
+      expect(h.messageQueueState.release).toHaveBeenCalledWith('thread-1')
+    })
+
+    it('holds the queue when a turn fails', () => {
+      h.messageQueueState.queues = {}
+      h.chatSessionsState.sessions = {}
+      renderComponent()
+      act(() => {
+        ;(h as any).capturedOnFinish({
+          message: { id: 'a-err', role: 'assistant', parts: [], metadata: {} },
+          isAbort: false,
+          isError: true,
+        })
+      })
+      expect(h.messageQueueState.hold).toHaveBeenCalledWith('thread-1')
+    })
   })
 
   it('updates RAG tool availability based on thread/model capabilities', async () => {

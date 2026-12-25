@@ -536,7 +536,13 @@
     "samplingParameters": "सैंपलिंग पैरामीटर",
     "openAssistantSettings": "असिस्टेंट सेटिंग्स खोलें",
     "samplingSaveFailed": "सैंपलिंग पैरामीटर सेव नहीं किए जा सके। कृपया फिर से प्रयास करें।",
-    "context": "कॉन्टेक्स्ट: {{tokens}}"
+    "context": "कॉन्टेक्स्ट: {{tokens}}",
+    "queue": {
+      "edit": "संपादित करने के लिए क्लिक करें",
+      "clear_one": "कतार में {{count}} संदेश हटाएँ",
+      "clear_other": "कतार में {{count}} संदेश हटाएँ",
+      "stop": "जनरेट करना रोकें"
+    }
   },
   "modelPicker": {
     "selectModel": "एक मॉडल चुनें",

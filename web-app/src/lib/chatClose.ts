@@ -4,6 +4,9 @@ type Participant = { stop: () => void | Promise<void>; settle: () => Promise<voi
 const participants = new Map<Chat<UIMessage>, Participant>()
 let closing = false
 export function resumeChatsAfterPreventedClose() { closing = false }
+/** While the window closes, a send is swallowed by the guard below: callers
+ * that take something to send (a queued message) check this first. */
+export function isChatClosing() { return closing }
 
 /** Retained Chat objects, not mounted routes, own these registrations. */
 export function trackChat(chat: Chat<UIMessage>, pending: Set<Promise<unknown>>) {

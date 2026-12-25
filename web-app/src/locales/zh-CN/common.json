@@ -639,7 +639,13 @@
     "samplingParameters": "采样参数",
     "openAssistantSettings": "打开助手设置",
     "samplingSaveFailed": "无法保存采样参数，请重试。",
-    "context": "上下文：{{tokens}}"
+    "context": "上下文：{{tokens}}",
+    "queue": {
+      "edit": "点击编辑",
+      "clear_one": "清除 {{count}} 条排队消息",
+      "clear_other": "清除 {{count}} 条排队消息",
+      "stop": "停止生成"
+    }
   },
   "modelPicker": {
     "selectModel": "选择模型",
