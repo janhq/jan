@@ -14,10 +14,7 @@ import {
   TODO_TOOL_NAME,
 } from '@/lib/coworkTools'
 import { MONITOR_TOOL_NAME } from '@/lib/coworkMonitor'
-import {
-  MAX_STEP_OUTPUT_TOKENS,
-  MAX_SUBAGENT_STEPS,
-} from '@/lib/coworkBudget'
+import { MAX_SUBAGENT_STEPS } from '@/lib/coworkBudget'
 import { createStepMetadata } from '@/lib/stepMetadata'
 import {
   runTurn,
@@ -667,6 +664,8 @@ export type RunSubagentOptions = {
   /** Session tokens already spent, so a child cannot outrun the session cap. */
   sessionTokens?: number
   maxSteps?: number
+  /** Output cap per step; see `stepOutputCap`. */
+  maxOutputTokens?: number
 }
 
 export type SubagentResult = {
@@ -684,6 +683,7 @@ function childStep(opts: {
   tools: Record<string, Tool>
   messages: UIMessage[]
   signal: AbortSignal
+  maxOutputTokens?: number
 }): Promise<ReadableStream<UIMessageChunk>> {
   return (async () => {
     const modelMessages = await convertToModelMessages(opts.messages, {
@@ -694,7 +694,7 @@ function childStep(opts: {
       system: opts.system,
       messages: modelMessages,
       abortSignal: opts.signal,
-      maxOutputTokens: MAX_STEP_OUTPUT_TOKENS,
+      maxOutputTokens: opts.maxOutputTokens,
       tools: Object.keys(opts.tools).length > 0 ? opts.tools : undefined,
       toolChoice: Object.keys(opts.tools).length > 0 ? 'auto' : undefined,
     })
@@ -790,6 +790,7 @@ export async function runSubagent(
             tools,
             messages: msgs,
             signal,
+            maxOutputTokens: opts.maxOutputTokens,
           }),
         dispatch: opts.dispatch,
         sink,

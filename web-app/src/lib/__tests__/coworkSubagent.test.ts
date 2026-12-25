@@ -33,7 +33,7 @@ import {
   type SubagentResult,
 } from '../coworkSubagent'
 import type { StreamEvent } from '@/hooks/useCoworkRun'
-import { MAX_STEP_OUTPUT_TOKENS, MAX_SUBAGENT_STEPS } from '../coworkBudget'
+import { MAX_SUBAGENT_STEPS } from '../coworkBudget'
 
 const tools = (...names: string[]): Record<string, Tool> =>
   Object.fromEntries(names.map((n) => [n, {} as Tool]))
@@ -572,10 +572,16 @@ describe('runSubagent', () => {
   // A child looping in its reasoning stops at the cap, not at the window.
   it('caps how much one child step may write', async () => {
     mockSteps([textStep('done')])
-    await runSubagent(baseOpts())
+    await runSubagent(baseOpts({ maxOutputTokens: 32_768 }))
     expect(streamText).toHaveBeenCalledWith(
-      expect.objectContaining({ maxOutputTokens: MAX_STEP_OUTPUT_TOKENS })
+      expect.objectContaining({ maxOutputTokens: 32_768 })
     )
+  })
+
+  it('sends no cap when the parent gives none', async () => {
+    mockSteps([textStep('done')])
+    await runSubagent(baseOpts())
+    expect(streamText.mock.calls[0][0].maxOutputTokens).toBeUndefined()
   })
 
   it('never advertises the parent-only tools to the child', async () => {

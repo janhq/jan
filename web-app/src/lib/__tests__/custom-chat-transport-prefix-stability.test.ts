@@ -441,17 +441,20 @@ describe('CustomChatTransport output-token cap', () => {
   // Cowork's default: a model looping in its reasoning stops at the cap
   // instead of filling the context window.
   class CappedTransport extends CustomChatTransport {
-    protected override defaultMaxOutputTokens() {
+    providers: string[] = []
+    protected override defaultMaxOutputTokens(providerId: string) {
+      this.providers.push(providerId)
       return 32_768
     }
   }
 
   it("sends a subclass's default cap when the assistant sets none", async () => {
     h.assistantParameters = {}
-    await drain(
-      await send(new CappedTransport('you are jan', 'thread-1'), [user('u1', 'hello')])
-    )
+    const transport = new CappedTransport('you are jan', 'thread-1')
+    await drain(await send(transport, [user('u1', 'hello')]))
     expect(streamTextCalls[0].maxOutputTokens).toBe(32_768)
+    // Asked for the request's provider, which decides whether to cap.
+    expect(transport.providers).toEqual([h.providerId])
   })
 
   it("keeps the assistant's own cap, or its 0, over the default", async () => {

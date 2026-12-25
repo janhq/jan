@@ -1,6 +1,6 @@
 import type { Tool } from 'ai'
 import { CustomChatTransport } from '@/lib/custom-chat-transport'
-import { MAX_STEP_OUTPUT_TOKENS } from '@/lib/coworkBudget'
+import { stepOutputCap } from '@/lib/coworkBudget'
 import { useCoworkRun } from '@/hooks/useCoworkRun'
 import type { ModelLoadProgress } from '@/hooks/useAppState'
 import { CHAT_SLOT_ID, coworkThreadId } from '@/constants/models'
@@ -159,8 +159,10 @@ export class CoworkChatTransport extends CustomChatTransport {
    */
   protected override assertSendable(): void {}
 
-  protected override defaultMaxOutputTokens(): number {
-    return MAX_STEP_OUTPUT_TOKENS
+  protected override defaultMaxOutputTokens(
+    providerId: string
+  ): number | undefined {
+    return stepOutputCap(providerId)
   }
 
   override async refreshTools(): Promise<void> {

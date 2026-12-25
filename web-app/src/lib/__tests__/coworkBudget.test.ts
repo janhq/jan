@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { EngineManager, type AIEngine } from '@janhq/core'
 import {
   budgetExceeded,
   newSpend,
@@ -6,6 +7,8 @@ import {
   MAX_AGENT_STEPS,
   MAX_SUBAGENT_STEPS,
   MAX_SESSION_TOKENS,
+  MAX_STEP_OUTPUT_TOKENS,
+  stepOutputCap,
 } from '../coworkBudget'
 
 describe('budgetExceeded', () => {
@@ -112,5 +115,29 @@ describe('recordSpend', () => {
 
   it('carries a starting spend', () => {
     expect(newSpend(1_000).spent).toBe(1_000)
+  })
+})
+
+describe('stepOutputCap', () => {
+  it("caps Jan's own engines", () => {
+    const manager = new EngineManager()
+    for (const provider of ['llamacpp', 'mlx'])
+      manager.register({ provider, load: vi.fn() } as unknown as AIEngine)
+    const instance = vi
+      .spyOn(EngineManager, 'instance')
+      .mockReturnValue(manager)
+    expect(stepOutputCap('llamacpp')).toBe(MAX_STEP_OUTPUT_TOKENS)
+    expect(stepOutputCap('mlx')).toBe(MAX_STEP_OUTPUT_TOKENS)
+    instance.mockRestore()
+  })
+
+  // A hosted model can reject a cap above its own output limit.
+  it('sends hosted and custom providers none', () => {
+    const instance = vi
+      .spyOn(EngineManager, 'instance')
+      .mockReturnValue(new EngineManager())
+    expect(stepOutputCap('openai')).toBeUndefined()
+    expect(stepOutputCap('my-server')).toBeUndefined()
+    instance.mockRestore()
   })
 })

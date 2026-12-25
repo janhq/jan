@@ -1016,7 +1016,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    * The request's output cap when the assistant sets none: none, so the server
    * decides.
    */
-  protected defaultMaxOutputTokens(): number | undefined {
+  protected defaultMaxOutputTokens(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _providerId: string
+  ): number | undefined {
     return undefined
   }
 
@@ -1763,6 +1766,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     useAppState.getState().updateLiveTokenStats(undefined)
     useAppState.getState().updateThreadLiveTokenStats(threadId, undefined)
 
+    const defaultOutputCap = this.defaultMaxOutputTokens(providerId)
     const result = streamText({
       model: this.model,
       messages: modelMessages,
@@ -1778,8 +1782,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       // above, which would shrink to fit a cap far above any real reply.
       ...(maxOutputTokens !== undefined && maxOutputTokens >= 1
         ? { maxOutputTokens }
-        : maxOutputTokens === undefined && this.defaultMaxOutputTokens()
-          ? { maxOutputTokens: this.defaultMaxOutputTokens() }
+        : maxOutputTokens === undefined && defaultOutputCap !== undefined
+          ? { maxOutputTokens: defaultOutputCap }
           : {}),
       ...(reasoningProviderOptions
         ? { providerOptions: reasoningProviderOptions }
