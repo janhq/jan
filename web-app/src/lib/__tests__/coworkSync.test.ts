@@ -112,9 +112,11 @@ const closeWindow = vi.hoisted(() => ({
   // The `app-exit-requested` listener Rust fires on tray Quit / Cmd+Q.
   onExitRequested: null as null | (() => Promise<void>),
   destroy: vi.fn(async () => {}),
+  label: 'main',
 }))
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
+    label: closeWindow.label,
     destroy: closeWindow.destroy,
     onCloseRequested: vi.fn(async (callback) => {
       closeWindow.callback = callback
@@ -199,6 +201,8 @@ describe('coworkSync', () => {
     sonner.dismiss.mockClear()
     platform.tauri = true
     closeWindow.callback = null
+    closeWindow.onExitRequested = null
+    closeWindow.label = 'main'
     closeWindow.destroy.mockClear()
     sonner.error.mockClear()
     messageStore.create = async (message) => message
@@ -637,6 +641,14 @@ describe('coworkSync', () => {
 
   describe('window close', () => {
     const closeEvent = () => ({ preventDefault: vi.fn() })
+
+    it('leaves a secondary window (logs, system monitor) without a close handler, so it closes', async () => {
+      closeWindow.label = 'logs-app-window'
+      backend.window.hidesOnClose = true
+      await startCoworkSync()
+      expect(closeWindow.callback).toBeNull()
+      expect(closeWindow.onExitRequested).toBeNull()
+    })
 
     it('waits for live runs to commit, then flushes every write, before letting the window close', async () => {
       await startCoworkSync()

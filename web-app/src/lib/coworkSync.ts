@@ -613,6 +613,12 @@ async function installCloseHandlers() {
   try {
     const { getCurrentWindow } = await import('@tauri-apps/api/window')
     const appWindow = getCurrentWindow()
+    // Secondary windows (logs, system monitor) reuse the same bundle, but
+    // the Cowork runs and the app's lifetime belong to the main window. A
+    // close handler there would keep the window open: it is hidden instead
+    // when the main window hides on close, and otherwise its capabilities do
+    // not allow the destroy() the Tauri API calls after the handler.
+    if (appWindow.label !== 'main') return
     await appWindow.onCloseRequested(async (event) => {
       // When Rust only hides the window (macOS, or the background API server
       // on Windows/Linux) the app keeps running: keep live runs going, save in
