@@ -1195,6 +1195,13 @@ export function CoworkPage() {
         toast(t('common:cmdNothingToCompact'))
         return false
       }
+      // A run started while the summary was written (Keep going, say) owns a
+      // newer history: the summary would overwrite it.
+      const latest = useCoworkSessions
+        .getState()
+        .sessions.find((s) => s.id === sid)
+      if (latest?.messages !== msgs || useCoworkRun.getState().runId[sid])
+        return false
       useCoworkSessions.getState().setMessages(sid, result.messages)
       toast.success(
         t('common:cmdCompacted', {
@@ -1756,11 +1763,15 @@ export function CoworkPage() {
                       // The run stopped mid-task: once compacted, it resumes
                       // the way Keep going does, instead of leaving the notice
                       // up and the agent idle.
-                      onCompact={() =>
+                      // By id: another session may be open by the time the
+                      // summary is written.
+                      onCompact={() => {
+                        const sid = session?.id
                         void handleCompact().then((compacted) => {
-                          if (compacted) handleSubmit('Continue.')
+                          if (compacted && sid)
+                            void runRequest('Continue.', undefined, sid)
                         })
-                      }
+                      }}
                       // A new conversation starts on the home composer; creating a
                       // session here would leave the URL on the old one.
                       onNewSession={() => void navigate({ to: route.home })}
