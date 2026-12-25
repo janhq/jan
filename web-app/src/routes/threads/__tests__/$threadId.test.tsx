@@ -2061,6 +2061,170 @@ describe('ThreadDetail route', () => {
       )
     })
 
+    // A message typed while the tools ran: the loop sends it with their
+    // outcomes, in place of the SDK's follow-up.
+    describe('a message queued while the tools run', () => {
+      const turn = {
+        id: 'a-tc',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-fetch',
+            toolCallId: 'tc-steer',
+            state: 'output-available',
+            input: { url: 'x' },
+            output: 'ok',
+          },
+        ],
+      }
+      let chat: {
+        status: string
+        messages: unknown[]
+        sendMessage: ReturnType<typeof vi.fn>
+      }
+      let claimed: boolean | undefined
+      let fits: boolean
+
+      // `meanwhile` runs once the follow-up is claimed, before the loop ends.
+      const runWithQueued = async (meanwhile?: () => void) => {
+        h.appStateState.mcpToolNames = new Set(['fetch'])
+        h.toolApprovalState.requestApproval = vi.fn().mockResolvedValue(true)
+        h.mockAddToolOutput.mockImplementationOnce(async () => {
+          h.messageQueueState.queues = {
+            'thread-1': [{ id: 'q1', text: 'also b', createdAt: 1 }],
+          }
+          // What the SDK asks once the batch has its outcomes.
+          claimed = !(h as any).capturedSendAutomaticallyWhen({
+            messages: chat.messages,
+          })
+          meanwhile?.()
+        })
+        renderComponent()
+        await act(async () => {
+          await (h as any).capturedOnToolCall(toolCall('tc-steer'))
+        })
+        await act(async () => {
+          await finishWithToolCalls()
+        })
+        await waitFor(() =>
+          expect(h.appStateState.setThreadBusy).toHaveBeenCalledWith(
+            'thread-1',
+            false
+          )
+        )
+      }
+
+      beforeEach(() => {
+        claimed = undefined
+        fits = true
+        chat = {
+          status: 'ready',
+          messages: [{ id: 'u1', role: 'user', parts: [] }, turn],
+          sendMessage: vi.fn(),
+        }
+        h.chatSessionsState.sessions = {
+          'thread-1': {
+            chat,
+            transport: {
+              getTurnModelSelection: () => null,
+              fitsContextBudget: () => fits,
+            },
+          },
+        }
+        h.messageQueueState.getQueue.mockImplementation(
+          (id: string) => h.messageQueueState.queues[id] ?? []
+        )
+        h.messageQueueState.drain.mockImplementation((id: string) => {
+          const taken = h.messageQueueState.queues[id] ?? []
+          h.messageQueueState.queues = { ...h.messageQueueState.queues, [id]: [] }
+          return taken
+        })
+      })
+
+      afterEach(() => {
+        h.chatSessionsState.sessions = {}
+        h.messageQueueState.queues = {}
+        h.messageQueueState.getQueue.mockReset()
+        h.messageQueueState.getQueue.mockReturnValue([])
+        h.messageQueueState.drain.mockReset()
+        h.messageQueueState.drain.mockReturnValue([])
+      })
+
+      it('sends it with the outcomes, marked to stay on the turn', async () => {
+        h.messagesState.getMessages = vi.fn(() => [
+          {
+            id: 'a-tc',
+            thread_id: 'thread-1',
+            role: 'assistant',
+            content: [],
+            metadata: {},
+          },
+        ])
+        await runWithQueued()
+        // The turn is stored with its outcomes, since no reply rewrites it now.
+        expect(h.messagesState.updateMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 'a-tc' })
+        )
+        h.messagesState.getMessages = vi.fn(() => [])
+        expect(claimed).toBe(true)
+        expect(chat.sendMessage).toHaveBeenCalledTimes(1)
+        expect(chat.sendMessage.mock.calls[0][0]).toMatchObject({
+          parts: [{ type: 'text', text: 'also b' }],
+          metadata: { steer: true },
+        })
+        // Stored as an ordinary message; only the chat's copy is marked.
+        const stored = h.messagesState.addMessage.mock.calls.at(-1)[0]
+        expect(stored.id).toBe(chat.sendMessage.mock.calls[0][0].id)
+        expect(stored.metadata?.steer).toBeUndefined()
+        expect(h.messageQueueState.queues['thread-1']).toEqual([])
+      })
+
+      // A version switch while the tools ran: the chat ends elsewhere now.
+      it('holds it when the chat has moved off the tool turn', async () => {
+        await runWithQueued(() => {
+          chat.messages = [{ id: 'u1', role: 'user', parts: [] }]
+        })
+        expect(claimed).toBe(true)
+        expect(chat.sendMessage).not.toHaveBeenCalled()
+        expect(h.messageQueueState.hold).toHaveBeenCalledWith('thread-1')
+        expect(h.messageQueueState.queues['thread-1']).toHaveLength(1)
+      })
+
+      // The chat moved to another version, whose turn also ends on completed
+      // calls: the check is for that turn, not this loop's, and is left as it
+      // was.
+      it("does not claim another version's tool turn", async () => {
+        chat.messages = [
+          { id: 'u1', role: 'user', parts: [] },
+          { ...turn, id: 'a-other' },
+        ]
+        await runWithQueued()
+        expect(claimed).toBe(false)
+        expect(chat.sendMessage).not.toHaveBeenCalled()
+        expect(h.messageQueueState.queues['thread-1']).toHaveLength(1)
+      })
+
+      // With it the history would be trimmed, and the request could keep the
+      // message and drop the outcomes: they go alone, and it waits.
+      it('sends the outcomes alone when the message would not fit', async () => {
+        fits = false
+        await runWithQueued()
+        expect(claimed).toBe(true)
+        expect(chat.sendMessage).toHaveBeenCalledTimes(1)
+        expect(chat.sendMessage.mock.calls[0]).toEqual([])
+        expect(h.messageQueueState.queues['thread-1']).toHaveLength(1)
+        expect(h.messageQueueState.hold).not.toHaveBeenCalled()
+      })
+
+      it('leaves the follow-up to the SDK when the queue is held', async () => {
+        h.messageQueueState.held = { 'thread-1': true }
+        await runWithQueued()
+        h.messageQueueState.held = {}
+        expect(claimed).toBe(false)
+        expect(chat.sendMessage).not.toHaveBeenCalled()
+      })
+    })
+
     it('reuses the early approval instead of prompting twice', async () => {
       h.appStateState.mcpToolNames = new Set(['fetch'])
       h.toolApprovalState.requestApproval = vi.fn().mockResolvedValue(true)
@@ -2522,7 +2686,9 @@ describe('ThreadDetail route', () => {
           })
 
           const followUp = (h as any).capturedSendAutomaticallyWhen
-          expect(followUp({ messages: [] })).toBe(true)
+          expect(
+            followUp({ messages: [{ id: 'a-tc', role: 'assistant', parts: [] }] })
+          ).toBe(true)
         } finally {
           h.routeParams.threadId = 'thread-1'
         }
@@ -2885,7 +3051,11 @@ describe('ThreadDetail route', () => {
           const followUpA = (h as any).capturedSendAutomaticallyWhen
           const followUps: boolean[] = []
           h.mockAddToolOutput.mockImplementation(() => {
-            followUps.push(followUpA({ messages: [] }))
+            followUps.push(
+              followUpA({
+                messages: [{ id: 'a-tc', role: 'assistant', parts: [] }],
+              })
+            )
           })
           await arrive('tcA')
           await act(async () => {

@@ -45,7 +45,7 @@ import {
   ConversationContent,
   ConversationScrollButton,
 } from '@/components/ai-elements/conversation'
-import { generateId, lastAssistantMessageIsCompleteWithToolCalls } from 'ai'
+import { generateId } from 'ai'
 import type { Chat, UIMessage } from '@ai-sdk/react'
 import { useChatSessions } from '@/stores/chat-session-store'
 import {
@@ -139,6 +139,7 @@ import { ServiceKeys } from '@janhq/core'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 import { mergeQueued, useMessageQueue } from '@/stores/message-queue-store'
 import { isChatClosing } from '@/lib/chatClose'
+import { continueWithQueued, followUpUnlessQueued } from '@/lib/queuedFollowUp'
 import { generateThreadTitle } from '@/lib/thread-title-summarizer'
 import { useAutoScroll } from '@/hooks/useAutoScroll'
 import {
@@ -177,6 +178,9 @@ const toolLoopTurns = new WeakMap<AbortController, string>()
 // a regenerate started a newer turn) must not, as it winds down, settle the
 // runtime, drop the approvals or clear the busy flag the newer loop now owns.
 const toolLoopGeneration = new Map<string, number>()
+// The tool turn whose automatic follow-up the user's queued message took over,
+// by thread: its loop sends the two together (continueWithQueued).
+const claimedFollowUps = new Map<string, string>()
 
 // What a handler that starts a generation leaves for the onFinish that ends it,
 // by thread. A turn can finish in the background while another thread is open
@@ -348,8 +352,15 @@ function linkToActivePath(
 // Sends queued text as a user turn, text only: attachments in the composer
 // belong to the next message the user sends, not to one queued earlier. Works
 // on the thread's own chat, so a thread running in the background is served
-// as well as the open one.
-function sendQueuedTurn(threadId: string, chat: Chat<UIMessage>, text: string) {
+// as well as the open one. A message that steers a running turn is marked so
+// the transport keeps that turn's model; only the chat's copy carries the
+// mark, the stored message is an ordinary one.
+function sendQueuedTurn(
+  threadId: string,
+  chat: Chat<UIMessage>,
+  text: string,
+  { steer = false }: { steer?: boolean } = {}
+) {
   const messageId = generateId()
   const userMessage = linkToActivePath(
     threadId,
@@ -359,7 +370,9 @@ function sendQueuedTurn(threadId: string, chat: Chat<UIMessage>, text: string) {
   void chat.sendMessage({
     parts: [{ type: 'text', text }],
     id: messageId,
-    metadata: userMessage.metadata,
+    metadata: steer
+      ? { ...(userMessage.metadata ?? {}), steer: true }
+      : userMessage.metadata,
   })
 }
 
@@ -686,14 +699,28 @@ function ThreadDetail() {
   const openThreadIdRef = useRef(threadId)
   openThreadIdRef.current = threadId
 
-  // Check if we should follow up with tool calls (respects abort signal)
+  // Check if we should follow up with tool calls (respects abort signal).
+  // A message queued while the tools ran takes the follow-up over, so the
+  // model reads it before its next step rather than after the whole turn.
   const followUpMessage = useCallback(
     ({ messages }: { messages: UIMessage[] }) => {
       const controller = toolLoopControllers.get(threadId)
-      if (!controller || controller.signal.aborted) {
-        return false
-      }
-      return lastAssistantMessageIsCompleteWithToolCalls({ messages })
+      return followUpUnlessQueued(
+        messages,
+        !controller || controller.signal.aborted,
+        (messageId) => {
+          // Only for the turn the running loop executes: after a version
+          // switch the chat can end on another turn's completed calls.
+          const stop = toolStopControllers.get(threadId)
+          if (!stop || toolLoopTurns.get(stop) !== messageId) return false
+          const queue = useMessageQueue.getState()
+          if (queue.held[threadId] || queue.getQueue(threadId).length === 0) {
+            return false
+          }
+          claimedFollowUps.set(threadId, messageId)
+          return true
+        }
+      )
     },
     [threadId]
   )
@@ -1053,6 +1080,8 @@ function ThreadDetail() {
       const generation = hasTools
         ? (toolLoopGeneration.get(threadId) ?? 0) + 1
         : -1
+      // The chat this loop's outcomes land in; a follow-up it sends goes there.
+      const loopChat = useChatSessions.getState().sessions[threadId]?.chat
       if (hasTools) {
         toolLoopGeneration.set(threadId, generation)
         toolLoopControllers.set(threadId, callController)
@@ -1344,7 +1373,59 @@ function ThreadDetail() {
 
         await Promise.allSettled(recorded)
         unwatchSession?.()
-        if (!hasTools || toolLoopGeneration.get(threadId) !== generation) return
+        // Whether a queued message took this batch's follow-up over: it is
+        // then sent here, with it, and nowhere else.
+        const claimed = claimedFollowUps.get(threadId) === message.id
+        if (claimed) claimedFollowUps.delete(threadId)
+        if (!hasTools || toolLoopGeneration.get(threadId) !== generation) {
+          if (claimed) useMessageQueue.getState().hold(threadId)
+          return
+        }
+        if (claimed) {
+          continueWithQueued({
+            chat: loopChat!,
+            messageId: message.id,
+            canContinue: () =>
+              !!loopChat &&
+              !signal.aborted &&
+              !stopSignal.aborted &&
+              !failed &&
+              !isChatClosing() &&
+              loopChat.status === 'ready' &&
+              useChatSessions.getState().sessions[threadId]?.chat ===
+                loopChat &&
+              !Object.values(useToolApprovalRequests.getState().pending).some(
+                (approval) => approval.threadId === threadId
+              ),
+            take: () => {
+              // Stored with its outcomes now: a reply to the queued message
+              // goes under that message and no longer rewrites this turn.
+              const turn = loopChat!.messages[loopChat!.messages.length - 1]
+              rewriteStoredTurn(threadId, turn, false)
+              const queue = useMessageQueue.getState()
+              const queued = queue.getQueue(threadId)
+              if (queue.held[threadId] || queued.length === 0) return null
+              // Only when nothing would be trimmed away with it; otherwise the
+              // outcomes go alone and the message waits for the turn's end.
+              const text = mergeQueued(queued)
+              const transport =
+                useChatSessions.getState().sessions[threadId]?.transport
+              const fits = transport?.fitsContextBudget([
+                ...loopChat!.messages,
+                {
+                  id: 'queued',
+                  role: 'user',
+                  parts: [{ type: 'text', text }],
+                },
+              ])
+              if (fits === false) return null
+              return mergeQueued(queue.drain(threadId))
+            },
+            send: (text) =>
+              sendQueuedTurn(threadId, loopChat!, text, { steer: true }),
+            hold: () => useMessageQueue.getState().hold(threadId),
+          })
+        }
         useToolCallRuntime.getState().settleRemaining(threadId)
         forgetApprovals(threadId)
         sessionData.tools = []
@@ -1361,6 +1442,11 @@ function ThreadDetail() {
           console.error('Tool call error:', error)
         }
         unwatchSession?.()
+        // A follow-up claimed for this batch is not sent: the queue waits.
+        if (claimedFollowUps.get(threadId) === message.id) {
+          claimedFollowUps.delete(threadId)
+          useMessageQueue.getState().hold(threadId)
+        }
         if (!hasTools || toolLoopGeneration.get(threadId) !== generation) return
         useToolCallRuntime.getState().settleRemaining(threadId)
         forgetApprovals(threadId)

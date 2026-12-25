@@ -61,6 +61,7 @@ import {
   trimMessages,
   compactMessages,
   estimateTokens,
+  estimateMessageTokens,
   type ContextManagerConfig,
 } from './context-manager'
 import { mcpOrchestrator } from '@/lib/mcp-orchestrator'
@@ -383,6 +384,18 @@ const PCRE_SHORTHAND = /\\[dDwWsS]/
  * when a generation fails before any chunk arrives — the AI SDK leaves a bare
  * placeholder in the message list with empty parts.
  */
+/**
+ * A message the user queued while a turn's tools ran, sent with their
+ * outcomes in place of the automatic follow-up. Only the chat's copy carries
+ * the mark.
+ */
+function isSteerMessage(message: UIMessage | undefined): boolean {
+  return (
+    message?.role === 'user' &&
+    (message.metadata as { steer?: boolean } | undefined)?.steer === true
+  )
+}
+
 function isAssistantMessageEmpty(message: UIMessage): boolean {
   if (message.role !== 'assistant') return false
   const parts = Array.isArray(message.parts) ? message.parts : []
@@ -940,6 +953,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    * sent to that thread's model or provider (#9311).
    */
   private turnModelSelection: ModelSelection | null = null
+  // The context budget the last request was trimmed to, if it had one.
+  private lastContextBudget: ContextManagerConfig | null = null
 
   constructor(systemMessage?: string, threadId?: string) {
     this.systemMessage = systemMessage
@@ -952,6 +967,23 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     return useModelProvider.getState()
   }
 
+  /**
+   * Whether these messages fit, whole, the context budget the last request was
+   * trimmed to, so a request with them would drop nothing. A message queued
+   * during a turn's tools only goes with their outcomes when it does: trimmed,
+   * the request could keep the message and drop the outcomes it follows.
+   */
+  fitsContextBudget(messages: UIMessage[]): boolean {
+    const budget = this.lastContextBudget
+    if (!budget) return true
+    // The system prompt as a request with these messages would build it: its
+    // file instructions depend on them.
+    const split = splitAssistantToolWaves(messages)
+    const system = this.buildSystemPrompt(split)
+    const systemPromptTokens = system ? estimateTokens(system) + 4 : 0
+    return trimMessages(split, budget, systemPromptTokens).trimmedCount === 0
+  }
+
   /** The model of this transport's current (or last) turn, if one has run. */
   getTurnModelSelection(): ModelSelection | null {
     return this.turnModelSelection
@@ -959,18 +991,23 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
   /**
    * The model a request runs on. The SDK's automatic follow-up, sent once the
-   * turn's tool calls all have outcomes, continues that turn on its model.
-   * Anything else starts a turn on the current selection, including a
-   * regenerate, whose history can end on the same completed tool calls.
+   * turn's tool calls all have outcomes, continues that turn on its model, and
+   * so does a message the user queued meanwhile, sent with those outcomes in
+   * its place (marked `steer`). Anything else starts a turn on the current
+   * selection, including a regenerate, whose history can end on the same
+   * completed tool calls.
    */
   private resolveTurnModelSelection(
     messages: UIMessage[],
     trigger: 'submit-message' | 'regenerate-message'
   ): ModelSelection {
+    const steers = isSteerMessage(messages[messages.length - 1])
     const continuesTurn =
       this.turnModelSelection !== null &&
       trigger === 'submit-message' &&
-      lastAssistantMessageIsCompleteWithToolCalls({ messages })
+      lastAssistantMessageIsCompleteWithToolCalls({
+        messages: steers ? messages.slice(0, -1) : messages,
+      })
     if (!continuesTurn) {
       const { selectedProvider, selectedModel } = this.getModelSelection()
       this.turnModelSelection = { selectedProvider, selectedModel }
@@ -1640,6 +1677,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       inferenceParams.auto_compact === 'true'
 
     let effectiveMessages = messagesToConvert
+    this.lastContextBudget = null
     if (maxContextTokens > 0) {
       const contextConfig: ContextManagerConfig = {
         maxContextTokens,
@@ -1652,14 +1690,49 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       const systemPromptTokens = effectiveSystem
         ? estimateTokens(effectiveSystem) + 4
         : 0
+      this.lastContextBudget = contextConfig
+      // A steered message rides with the outcomes of the tools it followed:
+      // the turn it follows (every wave of it) and the message have their
+      // room set aside first, and only the history before them is trimmed,
+      // so the outcomes are never dropped to make room for the message.
+      const sent = options.messages
+      const steered = isSteerMessage(sent[sent.length - 1])
+      const turn = steered ? sent[sent.length - 2] : undefined
+      const kept = steered
+        ? (turn ? splitAssistantToolWaves([turn]).length : 0) + 1
+        : 0
+      const protectedTail = messagesToConvert.slice(
+        messagesToConvert.length - kept
+      )
+      const history = messagesToConvert.slice(
+        0,
+        messagesToConvert.length - kept
+      )
+      const reservedTokens =
+        systemPromptTokens +
+        protectedTail.reduce((sum, m) => sum + estimateMessageTokens(m), 0)
+      // Trimming keeps the newest message of what it trims even when it does
+      // not fit; next to the tail, that one goes too.
+      const inputBudget =
+        contextConfig.maxContextTokens - contextConfig.maxOutputTokens
+      const withSteer = (trimmed: UIMessage[]) => {
+        if (kept === 0) return trimmed
+        const tokens = trimmed.reduce(
+          (sum, m) => sum + estimateMessageTokens(m),
+          reservedTokens
+        )
+        return tokens > inputBudget
+          ? protectedTail
+          : [...trimmed, ...protectedTail]
+      }
       if (autoCompact && !contextShiftEnabled && this.model) {
         const compactResult = await compactMessages(
-          messagesToConvert,
+          history,
           contextConfig,
           this.model,
-          systemPromptTokens
+          reservedTokens
         )
-        effectiveMessages = compactResult.messages
+        effectiveMessages = withSteer(compactResult.messages)
         if (compactResult.trimmedCount > 0) {
           console.debug(
             `[context-manager] Compacted ${compactResult.trimmedCount} messages` +
@@ -1667,12 +1740,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           )
         }
       } else {
-        const trimResult = trimMessages(
-          messagesToConvert,
-          contextConfig,
-          systemPromptTokens
-        )
-        effectiveMessages = trimResult.messages
+        const trimResult = trimMessages(history, contextConfig, reservedTokens)
+        effectiveMessages = withSteer(trimResult.messages)
         if (trimResult.trimmedCount > 0) {
           console.debug(
             `[context-manager] Trimmed ${trimResult.trimmedCount} oldest messages to fit context budget`
