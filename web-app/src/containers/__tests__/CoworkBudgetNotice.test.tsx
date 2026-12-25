@@ -24,16 +24,20 @@ describe('CoworkBudgetNotice', () => {
     expect(onContinue).toHaveBeenCalled()
   })
 
-  it('offers Compact and New session when the token budget is hit', async () => {
+  it('offers Keep going, Compact and New session when the token budget is hit', async () => {
+    const onContinue = vi.fn()
     const onCompact = vi.fn()
     const onNewSession = vi.fn()
     render(
       <CoworkBudgetNotice
         kind="tokens"
+        onContinue={onContinue}
         onCompact={onCompact}
         onNewSession={onNewSession}
       />
     )
+    await userEvent.click(screen.getByText('common:budget.keepGoing'))
+    expect(onContinue).toHaveBeenCalled()
     await userEvent.click(screen.getByText('common:budget.compact'))
     expect(onCompact).toHaveBeenCalled()
     await userEvent.click(screen.getByText('common:budget.newSession'))

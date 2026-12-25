@@ -16,6 +16,8 @@ const backend = vi.hoisted(() => ({
     | null
     | ((deps: CoworkRunner.RunDeps, signal: AbortSignal) => Promise<void>),
   files: new Map<string, string>(),
+  stoppedBy: null as null | 'tokens',
+  compacted: null as null | Promise<void>,
   runs: [] as {
     signal: AbortSignal
     sink: CoworkRunner.StreamSink
@@ -85,7 +87,10 @@ vi.mock('@/lib/coworkRunner', async (original) => ({
         signal.addEventListener('abort', () => resolve(), { once: true })
       })
     }
-    return { messages, stoppedBy: signal.aborted ? 'aborted' : 'done' }
+    return {
+      messages,
+      stoppedBy: signal.aborted ? 'aborted' : (backend.stoppedBy ?? 'done'),
+    }
   },
 }))
 vi.mock('@/lib/agentTools', () => ({
@@ -110,7 +115,21 @@ vi.mock('@/lib/agentTools', () => ({
 vi.mock('@/lib/coworkSubagentRegistry', () => ({
   listSubagents: async () => [],
 }))
-vi.mock('@/lib/model-factory', () => ({ ModelFactory: {} }))
+vi.mock('@/lib/model-factory', () => ({
+  ModelFactory: { createModel: async () => ({}) },
+}))
+vi.mock('@/lib/context-manager', async (original) => ({
+  ...(await original<typeof import('@/lib/context-manager')>()),
+  compactMessages: async (messages: UIMessage[]) => {
+    await backend.compacted
+    // A new array, so a summary written over the history shows.
+    return {
+      messages: [...messages],
+      trimmedCount: 1,
+      compactedSummary: 'Summary',
+    }
+  },
+}))
 vi.mock('@janhq/tauri-plugin-agent-tools-api', () => ({
   threadWorkspacePath: async () => '/sandbox',
 }))
@@ -239,7 +258,18 @@ vi.mock('@/containers/CoworkSandboxChip', () => ({
   CoworkSandboxChip: () => null,
 }))
 vi.mock('@/containers/CoworkBudgetNotice', () => ({
-  CoworkBudgetNotice: () => null,
+  CoworkBudgetNotice: ({
+    onCompact,
+    onContinue,
+  }: {
+    onCompact?: () => void
+    onContinue?: () => void
+  }) => (
+    <>
+      {onCompact && <button onClick={onCompact}>Compact</button>}
+      {onContinue && <button onClick={onContinue}>Keep going</button>}
+    </>
+  ),
 }))
 vi.mock('@/containers/CoworkRunNotice', () => ({
   CoworkRunNotice: ({ onRetry }: { onRetry?: () => void }) =>
@@ -286,6 +316,8 @@ beforeEach(() => {
   backend.runs = []
   backend.exercise = null
   backend.files.clear()
+  backend.stoppedBy = null
+  backend.compacted = null
   const browserStorage = new Map<string, string>()
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => browserStorage.get(key) ?? null,
@@ -653,3 +685,75 @@ it.each([
     ).toBe(planMode)
   }
 )
+
+it('resumes the session it compacted after another one was opened', async () => {
+  backend.stoppedBy = 'tokens'
+  const a = useCoworkSessions.getState().createSession()
+  render(<CoworkPage />)
+  act(() => usePrompt.getState().setPrompt('Question A'))
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() => expect(backend.received).toHaveLength(1))
+  let summarize = () => {}
+  backend.compacted = new Promise<void>((resolve) => (summarize = resolve))
+  fireEvent.click(await screen.findByText('Compact'))
+  let b = ''
+  act(() => {
+    b = openOtherSession()
+  })
+  await act(async () => summarize())
+  await waitFor(() => expect(backend.received).toHaveLength(2))
+  const sessions = useCoworkSessions.getState().sessions
+  expect(sessions.find((s) => s.id === a)?.turns.at(-1)?.content).toBe(
+    'Continue.'
+  )
+  expect(sessions.find((s) => s.id === b)?.turns).toEqual([])
+})
+
+it('keeps a history that moved on while the summary was written', async () => {
+  backend.stoppedBy = 'tokens'
+  const a = useCoworkSessions.getState().createSession()
+  render(<CoworkPage />)
+  act(() => usePrompt.getState().setPrompt('Question A'))
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() => expect(backend.received).toHaveLength(1))
+  let summarize = () => {}
+  backend.compacted = new Promise<void>((resolve) => (summarize = resolve))
+  fireEvent.click(await screen.findByText('Compact'))
+  fireEvent.click(screen.getByText('Keep going'))
+  await waitFor(() => expect(backend.received).toHaveLength(2))
+  await waitFor(() => expect(useCoworkRun.getState().runId[a]).toBeFalsy())
+  const history = useCoworkSessions
+    .getState()
+    .sessions.find((s) => s.id === a)?.messages
+  await act(async () => summarize())
+  await act(async () => {})
+  expect(backend.received).toHaveLength(2)
+  expect(
+    useCoworkSessions.getState().sessions.find((s) => s.id === a)?.messages
+  ).toBe(history)
+})
+
+it('does not write a summary under a run that is still going', async () => {
+  backend.stoppedBy = 'tokens'
+  const a = useCoworkSessions.getState().createSession()
+  render(<CoworkPage />)
+  act(() => usePrompt.getState().setPrompt('Question A'))
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() => expect(backend.received).toHaveLength(1))
+  let summarize = () => {}
+  backend.compacted = new Promise<void>((resolve) => (summarize = resolve))
+  fireEvent.click(await screen.findByText('Compact'))
+  backend.hold = true
+  fireEvent.click(screen.getByText('Keep going'))
+  await waitFor(() => expect(backend.runs).toHaveLength(1))
+  const history = useCoworkSessions
+    .getState()
+    .sessions.find((s) => s.id === a)?.messages
+  await act(async () => summarize())
+  await act(async () => {})
+  expect(
+    useCoworkSessions.getState().sessions.find((s) => s.id === a)?.messages
+  ).toBe(history)
+  await act(async () => backend.runs[0].finish())
+  expect(backend.received).toHaveLength(2)
+})

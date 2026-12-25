@@ -4,7 +4,12 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 
 type Props =
   | { kind: 'steps'; max: number; onContinue: () => void }
-  | { kind: 'tokens'; onCompact: () => void; onNewSession: () => void }
+  | {
+      kind: 'tokens'
+      onContinue: () => void
+      onCompact: () => void
+      onNewSession: () => void
+    }
 
 /**
  * Why a run stopped short of an answer.
@@ -38,6 +43,16 @@ export function CoworkBudgetNotice(props: Props) {
       ) : (
         <>
           <span>{t('common:budget.stoppedTokens')}</span>
+          {/* The budget is per request, so the next one starts a fresh one:
+              a run that is doing what was asked can go on. */}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7"
+            onClick={props.onContinue}
+          >
+            {t('common:budget.keepGoing')}
+          </Button>
           <Button
             variant="outline"
             size="sm"
