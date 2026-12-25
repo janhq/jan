@@ -388,11 +388,25 @@ export type RunDeps = {
   inbox?: {
     take: () => string[]
     pending: () => boolean
-    wait: () => Promise<void>
+    /** Resolves on a ping, when nothing is left to wait for, or when `signal`
+     * aborts. */
+    wait: (signal: AbortSignal) => Promise<void>
     /** Brackets the park: `true` as the wait begins, `false` when it ends
      * (a ping, or the abort). Nothing is generated in between, so a display
      * can say "watching" rather than "working". */
     onParked?: (parked: boolean) => void
+  }
+  /**
+   * What the user typed while the run went on, delivered at the next step
+   * boundary as their own message: after a step's tool results, before the
+   * next request, as Rust's `SteeringRequest` does. Omitted by a child run,
+   * which only its parent talks to.
+   */
+  steering?: {
+    take: () => string[]
+    pending: () => boolean
+    /** Resolves once something is pending, or when `signal` aborts. */
+    wait: (signal: AbortSignal) => Promise<void>
   }
 }
 
@@ -415,18 +429,42 @@ export type RunOutcome = {
  * more work is pending. Stops cleanly on a cap rather than throwing: hitting the
  * step budget is routine on a long task, and the caller offers "Keep going".
  */
-export async function runTurn(opts: {
+type RunTurnOptions = {
   messages: UIMessage[]
   deps: RunDeps
   signal: AbortSignal
   maxSteps?: number
   /** Tokens already spent by this session, which the caps apply across. */
   sessionTokens?: number
-}): Promise<RunOutcome> {
-  const { deps, signal } = opts
-  const maxSteps = opts.maxSteps ?? MAX_AGENT_STEPS
+}
+
+export async function runTurn(opts: RunTurnOptions): Promise<RunOutcome> {
+  // The history the run builds, kept here so a fault in the loop still returns
+  // it: the caller commits the transcript next to it, and once a steered
+  // message is in both, an older history would no longer line up with it.
   const messages = [...opts.messages]
+  try {
+    return await runSteps({ ...opts, messages })
+  } catch (e) {
+    return {
+      messages,
+      steps: 0,
+      usage: null,
+      sessionTokens: opts.sessionTokens ?? 0,
+      stoppedBy: opts.signal.aborted ? 'aborted' : 'error',
+      errorText: e instanceof Error ? e.message : String(e),
+    }
+  }
+}
+
+async function runSteps(opts: RunTurnOptions): Promise<RunOutcome> {
+  const { deps, signal, messages } = opts
+  const maxSteps = opts.maxSteps ?? MAX_AGENT_STEPS
   let step = 0
+  // Whether the step that just ended left an assistant message the model will
+  // see, and was not cut off: only then can a steered message follow it as a
+  // turn of its own. Not before the first step, whose question is unanswered.
+  let steerable = false
   // Not a running sum of each step's `total_tokens`: every step replays the whole
   // conversation, so summing totals charges the same context once per step.
   let spend = newSpend(opts.sessionTokens ?? 0)
@@ -457,9 +495,23 @@ export async function runTurn(opts: {
       }
     }
 
+    // What the user typed while the run went on reaches the model here, as
+    // their own message after the step it follows.
+    if (steerable && deps.steering?.pending()) {
+      const texts = deps.steering.take()
+      if (texts.length > 0) {
+        messages.push({
+          id: `steer-${messages.length}`,
+          role: 'user',
+          parts: texts.map((text) => ({ type: 'text', text })),
+        } as UIMessage)
+      }
+    }
+
     // Anything that finished since the last request reaches the model here, as
     // a marked user turn rather than an invented tool result: nothing was
-    // called this step.
+    // called this step. After a steered message it folds into it, so the
+    // model still sees one user turn.
     attachPings(messages, deps.inbox?.take() ?? [])
 
     // A snapshot, not the live array: the loop pushes to `messages` after the
@@ -592,10 +644,24 @@ export async function runTurn(opts: {
       outcomes.set(call.toolCallId, await deps.dispatch(call, signal))
     }
 
-    if (result.text || result.toolCalls.length > 0) {
-      messages.push(assistantMessageFor(deps.nextMessageId(), result, outcomes))
+    // Not an answer the transport strips as empty (no tool call, and only
+    // blank text and reasoning): the model never sees it, so a user message
+    // after it would be the second in a row, and only the last of those
+    // reaches the model. A reply that is only whitespace is not kept at all.
+    const answered =
+      result.toolCalls.length > 0 ||
+      result.text.trim() !== '' ||
+      (result.text !== '' && result.reasoning.trim() !== '')
+    if (answered) {
+      messages.push({
+        ...assistantMessageFor('', result, outcomes),
+        id: deps.nextMessageId(),
+      })
     }
+    // A reply cut off at the length limit ends what can be steered: what was
+    // queued waits for the run to end, and the page holds it then.
     if (result.finishReason === 'length') cutOff = true
+    steerable = answered && !cutOff
     deps.onStep({ step, result, turns: turnsFor(result, outcomes), outcomes })
 
     if (result.aborted || signal.aborted) {
@@ -613,10 +679,17 @@ export async function runTurn(opts: {
       // that answer on the floor. Park, then let the ping drained at the top of
       // the next step resume the conversation. Re-checked after the wait, which
       // also returns on cancellation.
+      // A message the user typed meanwhile wakes it too, and is delivered at
+      // once; one that cannot follow this step (see `steerable`) waits, and
+      // does not wake the loop only to send the same request again.
+      // A message only wakes it when the run has a step left to send it in.
       if (deps.inbox?.pending()) {
+        const steers =
+          steerable &&
+          !budgetExceeded({ step, sessionTokens: spend.spent }, maxSteps)
         deps.inbox.onParked?.(true)
         try {
-          await deps.inbox.wait()
+          await parkUntilWoken(deps, signal, steers)
         } finally {
           deps.inbox.onParked?.(false)
         }
@@ -629,7 +702,9 @@ export async function runTurn(opts: {
             stoppedBy: 'aborted',
           }
         }
-        if (deps.inbox.pending()) continue
+        if (deps.inbox.pending() || (steers && deps.steering?.pending())) {
+          continue
+        }
       }
       return {
         messages,
@@ -640,6 +715,38 @@ export async function runTurn(opts: {
         cutOff,
       }
     }
+  }
+}
+
+/**
+ * Waits for a ping, or for a steered message when one can follow the last
+ * step. Both waits end with the park, so neither outlives it.
+ */
+async function parkUntilWoken(
+  deps: RunDeps,
+  signal: AbortSignal,
+  steers: boolean
+): Promise<void> {
+  const steering = steers ? deps.steering : undefined
+  if (signal.aborted || steering?.pending()) return
+  const park = new AbortController()
+  const cancel = () => park.abort()
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    const pinged = deps.inbox!.wait(park.signal)
+    if (!steering) return await pinged
+    for (;;) {
+      // Woken for a message that is gone by the time it looks (the chip was
+      // removed): it waits again rather than send the same request again.
+      const woke = await Promise.race([
+        pinged.then(() => 'inbox' as const),
+        steering.wait(park.signal).then(() => 'steering' as const),
+      ])
+      if (woke === 'inbox' || park.signal.aborted || steering.pending()) return
+    }
+  } finally {
+    park.abort()
+    signal.removeEventListener('abort', cancel)
   }
 }
 

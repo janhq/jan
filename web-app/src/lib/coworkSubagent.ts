@@ -212,8 +212,11 @@ export class SubagentInbox {
       return Promise.resolve()
     }
     return new Promise<void>((resolve) => {
+      // Also drops itself when the wait is cancelled: a run parks once per
+      // step, and each park's wait would stay here until the next ping.
       const done = () => {
         signal?.removeEventListener('abort', done)
+        this.waiters = this.waiters.filter((waiter) => waiter !== done)
         resolve()
       }
       this.waiters.push(done)

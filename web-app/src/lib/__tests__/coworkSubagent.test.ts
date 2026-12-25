@@ -163,6 +163,16 @@ describe('SubagentInbox', () => {
     expect(woke).toBe(true)
   })
 
+  it('forgets a wait that was cancelled', async () => {
+    const inbox = new SubagentInbox()
+    inbox.begin()
+    const park = new AbortController()
+    const waiting = inbox.wait(park.signal)
+    park.abort()
+    await waiting
+    expect((inbox as unknown as { waiters: unknown[] }).waiters).toHaveLength(0)
+  })
+
   it('never parks when there is nothing to wait for', async () => {
     await expect(new SubagentInbox().wait()).resolves.toBeUndefined()
   })

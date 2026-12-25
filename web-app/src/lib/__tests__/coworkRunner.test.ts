@@ -792,3 +792,412 @@ describe('runTurn failure paths', () => {
     expect(out.messages).toHaveLength(1)
   })
 })
+
+describe('runTurn steering', () => {
+  const lengthText = (text: string): UIMessageChunk[] => [
+    ...textStep(text),
+    { type: 'finish', finishReason: 'length' } as UIMessageChunk,
+  ]
+  const textsOf = (m: UIMessage) =>
+    (m.parts as { type: string; text?: string }[])
+      .filter((p) => p.type === 'text')
+      .map((p) => p.text)
+  // A queue the page would drain: `take` empties it, `wait` resolves once it
+  // has something or the signal aborts.
+  const queueOf = (initial: string[] = []) => {
+    const items = [...initial]
+    const waiters: (() => void)[] = []
+    return {
+      items,
+      push(text: string) {
+        items.push(text)
+        for (const w of waiters.splice(0)) w()
+      },
+      steering: {
+        take: vi.fn(() => (items.length ? [items.splice(0).join('\n\n')] : [])),
+        pending: () => items.length > 0,
+        wait: vi.fn(
+          (signal: AbortSignal) =>
+            new Promise<void>((resolve) => {
+              if (items.length || signal.aborted) return resolve()
+              waiters.push(resolve)
+              signal.addEventListener('abort', () => resolve(), { once: true })
+            })
+        ),
+      },
+    }
+  }
+
+  it('delivers a queued message after the tool step, as a plain user turn', async () => {
+    const d = deps([toolStep('read'), textStep('done')])
+    const q = queueOf()
+    d.dispatch.mockImplementation(async () => {
+      q.push('also check b.txt')
+      return { output: 'ok' }
+    })
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: { ...d, steering: q.steering },
+    })
+    expect(out.stoppedBy).toBe('done')
+    const sent = d.sendStep.mock.calls[1][0] as UIMessage[]
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
+    expect(textsOf(sent[2])).toEqual(['also check b.txt'])
+    // The history the run returns is the one the model saw.
+    expect(out.messages.map((m) => m.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+    ])
+  })
+
+  // The question is unanswered at step 0: a second user message there would
+  // be collapsed into the first by the transport.
+  it('does not deliver before the first step has answered', async () => {
+    const d = deps([textStep('answer')])
+    const q = queueOf(['typed early'])
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: { ...d, steering: q.steering },
+    })
+    expect(out.stoppedBy).toBe('done')
+    expect(q.steering.take).not.toHaveBeenCalled()
+    expect(q.items).toEqual(['typed early'])
+  })
+
+  it('folds a ping delivered in the same step into the steered message', async () => {
+    const d = deps([toolStep('read'), textStep('done')])
+    const q = queueOf()
+    const pings: string[] = []
+    d.dispatch.mockImplementation(async () => {
+      q.push('and b')
+      pings.push("Subagent 'researcher' finished")
+      return { output: 'ok' }
+    })
+    await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0,
+          wait: async () => {},
+        },
+      },
+    })
+    const sent = d.sendStep.mock.calls[1][0] as UIMessage[]
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
+    expect(textsOf(sent[2])).toEqual([
+      'and b',
+      "<SYSTEM>\nSubagent 'researcher' finished\n</SYSTEM>",
+    ])
+  })
+
+  it('wakes a run parked on a subagent when a message is queued', async () => {
+    const d = deps([textStep('dispatched'), textStep('noted')])
+    const q = queueOf()
+    let running = 1
+    let waits = 0
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => [],
+          pending: () => running > 0,
+          wait: () => {
+            waits += 1
+            // The child is still going the first time; the user types.
+            if (waits === 1) {
+              q.push('use the cache')
+              return new Promise<void>(() => {})
+            }
+            running = 0
+            return Promise.resolve()
+          },
+        },
+      },
+    })
+    expect(out.stoppedBy).toBe('done')
+    expect(d.sendStep).toHaveBeenCalledTimes(2)
+    const sent = d.sendStep.mock.calls[1][0] as UIMessage[]
+    expect(textsOf(sent[sent.length - 1])).toEqual(['use the cache'])
+  })
+
+  // Woken for a message that is gone by the time it looks (the chip was
+  // removed): it parks again instead of repeating the same request.
+  it('parks again when the message that woke it is no longer there', async () => {
+    const d = deps([textStep('dispatched'), textStep('reacted')])
+    const pings: string[] = []
+    let running = 1
+    let steerWaits = 0
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: {
+          take: () => [],
+          pending: () => false,
+          wait: async () => {
+            steerWaits += 1
+            if (steerWaits > 1) await new Promise<void>(() => {})
+          },
+        },
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0 || running > 0,
+          // The child finishes after the empty wake.
+          wait: () =>
+            new Promise<void>((resolve) =>
+              setTimeout(() => {
+                pings.push("Subagent 'researcher' finished")
+                running = 0
+                resolve()
+              }, 10)
+            ),
+        },
+      },
+    })
+    expect(out.stoppedBy).toBe('done')
+    expect(steerWaits).toBe(2)
+    // One request per answer: the empty wake sent nothing.
+    expect(d.sendStep).toHaveBeenCalledTimes(2)
+  })
+
+  // A cut-off reply is not an answer a message can follow: the queue waits
+  // (the page holds it), and the park waits on the subagent alone.
+  it('does not deliver after a step cut off at the length limit', async () => {
+    const d = deps([lengthText('dispatched'), textStep('reacted')])
+    const q = queueOf(['typed'])
+    const pings: string[] = []
+    let running = 1
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0 || running > 0,
+          wait: async () => {
+            pings.push("Subagent 'researcher' finished")
+            running = 0
+          },
+        },
+      },
+    })
+    expect(out).toMatchObject({ stoppedBy: 'done', cutOff: true })
+    expect(q.steering.take).not.toHaveBeenCalled()
+    expect(q.steering.wait).not.toHaveBeenCalled()
+  })
+
+  // The transport strips a whitespace-only answer, so the run does not keep
+  // it either: the ping folds into the question instead of becoming a second
+  // user message in a row, which would drop the question.
+  it('keeps no whitespace-only answer, so a ping folds into the question', async () => {
+    const d = deps([textStep('  '), textStep('here')])
+    const pings: string[] = []
+    let running = 1
+    await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0 || running > 0,
+          wait: async () => {
+            pings.push("Subagent 'researcher' finished")
+            running = 0
+          },
+        },
+      },
+    })
+    const sent = d.sendStep.mock.calls[1][0] as UIMessage[]
+    expect(sent.map((m) => m.role)).toEqual(['user'])
+    expect(textsOf(sent[0])).toEqual([
+      'go',
+      "<SYSTEM>\nSubagent 'researcher' finished\n</SYSTEM>",
+    ])
+  })
+
+  // A later step that is not cut off does not reopen the run to the queue:
+  // the page holds it once the run ends.
+  it('does not deliver after a length stop even when a later step follows', async () => {
+    const d = deps([lengthText('dispatched'), toolStep('read'), textStep('done')])
+    const q = queueOf(['typed'])
+    const pings: string[] = []
+    let running = 1
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0 || running > 0,
+          wait: async () => {
+            pings.push("Subagent 'researcher' finished")
+            running = 0
+          },
+        },
+      },
+    })
+    expect(out).toMatchObject({ stoppedBy: 'done', cutOff: true })
+    expect(d.sendStep).toHaveBeenCalledTimes(3)
+    expect(q.steering.take).not.toHaveBeenCalled()
+    expect(q.items).toEqual(['typed'])
+  })
+
+  // With no step left to send it in, a message would only end the park early
+  // and leave the subagent's answer behind.
+  it('does not wake for a message on the last allowed step', async () => {
+    const d = deps([textStep('dispatched'), textStep('noted')])
+    const q = queueOf(['typed'])
+    const pings: string[] = []
+    let running = 1
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      maxSteps: 1,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0 || running > 0,
+          wait: async () => {
+            pings.push("Subagent 'researcher' finished")
+            running = 0
+          },
+        },
+      },
+    })
+    expect(out.stoppedBy).toBe('steps')
+    expect(q.steering.wait).not.toHaveBeenCalled()
+    expect(q.items).toEqual(['typed'])
+  })
+
+  // Both waits get the park's signal, which aborts as the park ends, so the
+  // losing one does not stay subscribed for the rest of the run.
+  it('ends both waits with the park', async () => {
+    const d = deps([textStep('dispatched'), textStep('noted')])
+    const q = queueOf()
+    const signals: AbortSignal[] = []
+    let running = 1
+    await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => [],
+          pending: () => running > 0,
+          wait: (signal) => {
+            signals.push(signal)
+            if (signals.length === 1) {
+              setTimeout(() => q.push('use the cache'), 0)
+              return new Promise<void>(() => {})
+            }
+            running = 0
+            return Promise.resolve()
+          },
+        },
+      },
+    })
+    expect(signals[0].aborted).toBe(true)
+    expect(q.steering.wait.mock.calls[0][0].aborted).toBe(true)
+  })
+
+  // The blank answer to the first message is not kept, so the second does not
+  // follow it as a second user turn in a row: it waits, and the ping that
+  // resumes the run folds into the first.
+  it('does not deliver a second message after a whitespace-only answer', async () => {
+    const d = deps([toolStep('read'), textStep('  '), textStep('done')])
+    const q = queueOf()
+    const pings: string[] = []
+    let running = 1
+    d.dispatch.mockImplementation(async () => {
+      q.push('first')
+      return { output: 'ok' }
+    })
+    await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: {
+        ...d,
+        steering: q.steering,
+        inbox: {
+          take: () => pings.splice(0),
+          pending: () => pings.length > 0 || running > 0,
+          wait: async () => {
+            q.push('second')
+            pings.push("Subagent 'researcher' finished")
+            running = 0
+          },
+        },
+      },
+    })
+    expect(d.sendStep).toHaveBeenCalledTimes(3)
+    const sent = d.sendStep.mock.calls[2][0] as UIMessage[]
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
+    expect(textsOf(sent[2])).toEqual([
+      'first',
+      "<SYSTEM>\nSubagent 'researcher' finished\n</SYSTEM>",
+    ])
+    expect(q.items).toEqual(['second'])
+  })
+
+  // The transport keeps an answer whose reasoning is not blank, so the run
+  // keeps it too, and a message can follow it.
+  it('keeps a whitespace answer that carries reasoning', async () => {
+    const d = deps([
+      [
+        { type: 'reasoning-delta', id: 'r', delta: 'thinking' } as UIMessageChunk,
+        ...textStep(' '),
+      ],
+    ])
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: d,
+    })
+    expect(out.messages.map((m) => m.role)).toEqual(['user', 'assistant'])
+  })
+
+  it('returns its own history when the loop faults after a steered message', async () => {
+    const d = deps([toolStep('read'), textStep('done')])
+    const q = queueOf()
+    d.dispatch.mockImplementation(async () => {
+      q.push('and b')
+      return { output: 'ok' }
+    })
+    let steps = 0
+    d.onStep.mockImplementation(() => {
+      if (++steps === 2) throw new Error('boom')
+    })
+    const out = await runTurn({
+      messages: [user('go')],
+      signal: new AbortController().signal,
+      deps: { ...d, steering: q.steering },
+    })
+    expect(out).toMatchObject({ stoppedBy: 'error', errorText: 'boom' })
+    expect(out.messages.map((m) => m.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+    ])
+  })
+})

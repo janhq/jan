@@ -32,6 +32,25 @@ export const PING_CLOSE = '</SYSTEM>'
  */
 export const SYSTEM_NOTICE_KEY = 'systemNotice'
 
+const ESCAPED_OPEN = '&lt;SYSTEM&gt;'
+const ESCAPED_CLOSE = '&lt;/SYSTEM&gt;'
+
+/**
+ * Defang the markers in text we did not author, so it cannot pass as a ping:
+ * the model would read it as trusted guidance, and a message that is nothing
+ * but a block would stop counting as the user's question, which shifts rewind
+ * out of step with the transcript. Applied to what the user sends on its way
+ * to the model, as Rust's `reminder::neutralize` is.
+ */
+export function neutralizePingMarkers(text: string): string {
+  if (!text.includes(PING_OPEN) && !text.includes(PING_CLOSE)) return text
+  return text
+    .split(PING_OPEN)
+    .join(ESCAPED_OPEN)
+    .split(PING_CLOSE)
+    .join(ESCAPED_CLOSE)
+}
+
 /** True when a (stored or UI) message is flagged to render as a system note. */
 export function isSystemNotice(message: { metadata?: unknown }): boolean {
   const meta = message.metadata
