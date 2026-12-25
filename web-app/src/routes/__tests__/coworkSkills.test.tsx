@@ -21,6 +21,8 @@ const backend = vi.hoisted(() => ({
     sink: CoworkRunner.StreamSink
     finish: () => void
   }[],
+  configs: [] as { workspacePath: string | null }[],
+  workspaceGate: null as null | Promise<void>,
 }))
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: unknown) => options,
@@ -62,6 +64,9 @@ vi.mock('@/lib/backendStorage', () => ({
 }))
 vi.mock('@/lib/coworkTransport', () => ({
   CoworkChatTransport: class {
+    constructor(_sid: string, config: { workspacePath: string | null }) {
+      backend.configs.push(config)
+    }
     setConfig() {}
     unfreezeTools() {}
     async refreshTools() {
@@ -112,7 +117,10 @@ vi.mock('@/lib/coworkSubagentRegistry', () => ({
 }))
 vi.mock('@/lib/model-factory', () => ({ ModelFactory: {} }))
 vi.mock('@janhq/tauri-plugin-agent-tools-api', () => ({
-  threadWorkspacePath: async () => '/sandbox',
+  threadWorkspacePath: async (_dataFolder: string, sid: string) => {
+    await backend.workspaceGate
+    return `/sandbox/${sid}`
+  },
 }))
 vi.mock('@/containers/ChatInput', () => ({
   default: ({
@@ -286,6 +294,8 @@ beforeEach(() => {
   backend.runs = []
   backend.exercise = null
   backend.files.clear()
+  backend.configs = []
+  backend.workspaceGate = null
   const browserStorage = new Map<string, string>()
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => browserStorage.get(key) ?? null,
@@ -460,6 +470,8 @@ it('continues a background session queue without redirecting it into the viewed 
     [{ type: 'text', text: 'First A' }],
     [{ type: 'text', text: 'Follow-up A' }],
   ])
+  // A's queue drains while B is open, in A's own workspace.
+  expect(backend.configs[2]?.workspacePath).toBe(`/sandbox/${a}`)
   expect(useMessageQueue.getState().getQueue(a)).toEqual([])
   expect(screen.getByLabelText('Composer status')).toHaveTextContent(
     'streaming'
@@ -653,3 +665,35 @@ it.each([
     ).toBe(planMode)
   }
 )
+
+it('does not hold a run for a workspace lookup that is still out', async () => {
+  useCoworkSessions.getState().createSession()
+  render(<CoworkPage />)
+  await act(async () => {})
+  backend.workspaceGate = new Promise<void>(() => {})
+  act(() => {
+    openOtherSession()
+    usePrompt.getState().setPrompt('Question B')
+  })
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() => expect(backend.received).toHaveLength(1))
+  // Unknown yet: the generic wording, not the previous session's path.
+  expect(backend.configs.at(-1)?.workspacePath).toBeNull()
+})
+
+it('runs a revisited session on its known workspace while a new lookup is out', async () => {
+  const a = useCoworkSessions.getState().createSession()
+  render(<CoworkPage />)
+  await act(async () => {})
+  backend.workspaceGate = new Promise<void>(() => {})
+  act(() => {
+    openOtherSession()
+  })
+  act(() => {
+    useCoworkSessions.getState().selectSession(a)
+    usePrompt.getState().setPrompt('Question A')
+  })
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() => expect(backend.received).toHaveLength(1))
+  expect(backend.configs.at(-1)?.workspacePath).toBe(`/sandbox/${a}`)
+})
