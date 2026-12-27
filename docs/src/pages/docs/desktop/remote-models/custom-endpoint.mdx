@@ -119,7 +119,8 @@ For a hosted service, choose a region before you add the provider. For example, 
 and use `https://api.greenpt.ai/v1` for the EU or `https://api.us.greenpt.ai/v1` for the US.
 Leave `/chat/completions` off the base URL so Jan can also request `/v1/models`.
 
-The model catalog varies by region. If you use both, add them separately
+For example, the [model cards](https://docs.greenpt.ai/model-cards) list
+`deepseek-v4.1-flash-1214` and `glm-5.4` for the EU. If you use both regions, add them separately
 (e.g. **GreenPT EU** and **GreenPT US**) and select a model from each endpoint's own list.
 If the US endpoint returns `403` with `no_offering_in_allowed_locations`, select a model
 listed there. Adding the missing ID manually or switching keys won't enable it in that region.
