@@ -20,6 +20,9 @@
   "openrouter": {
     "title": "OpenRouter"
   },
+  "wireseal": {
+    "title": "Wireseal"
+  },
   "huggingface": {
     "title": "Hugging Face"
   },
