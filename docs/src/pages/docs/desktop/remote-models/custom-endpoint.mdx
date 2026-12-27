@@ -112,6 +112,18 @@ Ports and paths depend on how you launched the server — check its startup logs
 are defaults and may differ in your setup.
 </Callout>
 
+## Use a hosted regional endpoint
+
+For a hosted service, choose a region before you add the provider. For example, to connect
+[GreenPT](https://docs.greenpt.ai/regions), select **OpenAI-compatible**, enter your API key
+and use `https://api.greenpt.ai/v1` for the EU or `https://api.us.greenpt.ai/v1` for the US.
+Leave `/chat/completions` off the base URL so Jan can also request `/v1/models`.
+
+The model catalog varies by region. If you use both, add them separately
+(e.g. **GreenPT EU** and **GreenPT US**) and select a model from each endpoint's own list.
+If the US endpoint returns `403` with `no_offering_in_allowed_locations`, select a model
+listed there. Adding the missing ID manually or switching keys won't enable it in that region.
+
 ## Use a different llama.cpp version
 
 Jan's built-in llama.cpp engine (**Settings** > **Llama.cpp**) is the version that ships with the app, and it updates together with Jan. If a model misbehaves on that version but works on another one, for example after a llama.cpp regression on your GPU, run the llama.cpp version you need yourself and connect it as a custom endpoint. This works today, with any llama.cpp build.
@@ -196,7 +208,7 @@ backend implements it.
 | --- | --- | --- |
 | Requests fail immediately | Wrong **API type** for the endpoint | Match OpenAI- vs Anthropic-Compatible to what your server speaks |
 | `404` on every request | Base URL missing `/v1` (or wrong path) | Add the version path your server expects |
-| `401` / `403` | Bad or missing API key | Verify the key; for keyless local servers enter any non-empty placeholder |
+| `401` / `403` | Missing or invalid API key, or access denied | Verify the key. For keyless local servers, enter any non-empty placeholder. For hosted services, check the error message and the model's availability in that region. |
 | `429` | Rate limited | Wait, or add fallback keys |
 | Connection refused / network error | Server not running, wrong host/port, or firewall | Confirm the server is up and reachable from your machine |
 | No models listed | Endpoint doesn't expose `/models` | Add the model ID manually |
