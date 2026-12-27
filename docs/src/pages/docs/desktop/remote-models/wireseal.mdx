@@ -1,0 +1,57 @@
+---
+title: Wireseal
+description: Connect Jan to Wireseal using its OpenAI-compatible or Anthropic-compatible gateway endpoints.
+keywords:
+  [
+    Jan,
+    Wireseal,
+    OpenAI-compatible,
+    Anthropic-compatible,
+    AI gateway,
+    custom endpoint,
+    BYOK,
+    remote models,
+  ]
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Wireseal
+
+[Wireseal](https://wireseal.dev/) is an open-source AI gateway ([github.com/arshiaxbt/wireseal](https://github.com/arshiaxbt/wireseal)) that routes requests across free-tier and BYOK upstream providers behind OpenAI-compatible (`/v1/chat/completions`, `/v1/responses`) and Anthropic-compatible (`/v1/messages`) endpoints, with live `/v1/models` discovery and optional Ed25519 cryptographic receipts.
+
+## Configure Wireseal in Jan
+
+<Steps>
+
+### Step 1: Create a Wireseal API Key
+
+1. Sign in at [wireseal.dev/keys](https://wireseal.dev/keys) and connect one or more OAuth or BYOK upstream providers (or run a self-hosted gateway instance).
+2. Create a scoped API key (`wsl_live_...`) and copy it.
+
+### Step 2: Add Wireseal as a Custom Provider
+
+1. In Jan, open **Settings** > **Model Providers** and click **Add Provider**.
+2. Select **OpenAI-compatible** (or **Anthropic-compatible**) as the **API format**.
+3. Enter the connection details:
+   - **Provider name:** `Wireseal`
+   - **Base URL:** `https://api.wireseal.dev/v1`
+   - **API key:** Your Wireseal API key (`wsl_live_...`)
+4. Click **Create**.
+
+### Step 3: Select Models
+
+Jan automatically fetches available models from `https://api.wireseal.dev/v1/models`. You can also add model IDs manually, for example:
+
+- `wireseal/never-stop` — automatic cross-provider failover on `402`/`429` exhaustion
+- `wireseal/auto` — automatic routing across healthy upstream routes
+- `deepseek/deepseek-v4.1-flash-1214`
+- `qwen/qwen4-35b-a3b`
+
+Routing modifiers such as `:zdr` (fail-closed zero-data-retention) and `:redact` (in-RAM secret scrubbing) can be appended to model IDs (for example, `wireseal/auto:zdr`).
+
+</Steps>
+
+<Callout type="info">
+For the live model catalog and endpoint reference, see [api.wireseal.dev/v1/models](https://api.wireseal.dev/v1/models) and the [Wireseal developer documentation](https://wireseal.dev/developers).
+</Callout>
