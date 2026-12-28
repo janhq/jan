@@ -54,7 +54,9 @@ if [ ! -f "$dest/$exe" ]; then
   fi
   mkdir "$tmp/out"
   case "$asset" in
-    *.zip) unzip -q "$tmp/archive" -d "$tmp/out" ;;
+    # Windows' own tar reads zips; Git Bash has neither unzip nor a tar that does.
+    *.zip) "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" \
+      -xf "$(cygpath -w "$tmp/archive")" -C "$(cygpath -w "$tmp/out")" ;;
     *) tar -xzf "$tmp/archive" -C "$tmp/out" ;;
   esac
   # The tarballs nest everything in one folder; the zips do not.
