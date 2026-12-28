@@ -94,7 +94,9 @@ jobs:
           sudo apt install -y libglib2.0-dev libatk1.0-dev libpango1.0-dev libgtk-3-dev libsoup-3.0-dev libwebkit2gtk-4.1-dev librsvg2-dev
 
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@cargo-llvm-cov
+        uses: taiki-e/install-action@v2.91.5
+        with:
+          tool: cargo-llvm-cov
 
       # This job is the one place two trees meet: the steps are this workflow's,
       # from the PR, but the checkout above is the base branch's. So a step that
@@ -428,7 +430,9 @@ jobs:
 
       - name: Install cargo-llvm-cov
         if: needs.changes.outputs.rust == 'true'
-        uses: taiki-e/install-action@cargo-llvm-cov
+        uses: taiki-e/install-action@v2.91.5
+        with:
+          tool: cargo-llvm-cov
 
       - name: Run Rust test coverage
         if: needs.changes.outputs.rust == 'true'

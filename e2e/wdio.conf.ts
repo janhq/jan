@@ -271,19 +271,22 @@ export const config: WebdriverIO.Config = {
   // The cost is that this list is maintained by hand: a new spec that is not
   // added here does not run, and nothing reports its absence.
   //
-  // The order below is smoke -> chat -> message-actions -> image-limit -> cowork-channel,
-  // pristine first and most-configured last. message-actions.e2e.ts registers a
-  // second provider and leaves two threads behind, so it has to come after
-  // anything that cares what the profile holds. cowork-channel.e2e.ts writes
-  // nothing and reads only the sidebar, the settings menu and where a URL
-  // lands, so it would pass anywhere; last keeps the three calibrated specs in
-  // the order they were tuned in.
+  // Pristine first and most-configured last. smoke needs a profile with no
+  // provider; chat is the one that completes onboarding, so it must be second
+  // (it insists on the analytics panel). From there each file registers its own
+  // provider and leaves its threads behind, except cowork-channel, which writes
+  // nothing. threads.e2e.ts ends by deleting every thread in the profile, so it
+  // goes last.
   specs: scenario === 'migration' ? ['./specs/migration.e2e.ts'] : [
     './specs/smoke.e2e.ts',
     './specs/chat.e2e.ts',
     './specs/message-actions.e2e.ts',
     './specs/image-limit.e2e.ts',
+    './specs/assistants.e2e.ts',
+    './specs/mcp-tools.e2e.ts',
+    './specs/settings.e2e.ts',
     './specs/cowork-channel.e2e.ts',
+    './specs/threads.e2e.ts',
   ],
   maxInstances: 1,
   capabilities: [

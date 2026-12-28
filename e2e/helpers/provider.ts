@@ -1,6 +1,11 @@
 import { browser, $ } from '@wdio/globals'
 
-import { clickWhenReady, openDialog } from './interactions.js'
+import {
+  clickWhenReady,
+  dialogButton,
+  openDialog,
+  waitForDialogToClose,
+} from './interactions.js'
 import type { MockOpenAI } from './mock-openai.js'
 import { goto } from './navigation.js'
 
@@ -99,6 +104,24 @@ export async function configureMockProvider(
     reverse: true,
     timeout: 30_000,
   })
+}
+
+/**
+ * Mark the provider's model as able to call tools, through its Edit dialog.
+ *
+ * A model typed in by hand gets no capabilities, and Jan offers no tools to a
+ * model without this one. Call it right after configureMockProvider(), which
+ * leaves the app on the provider's page with a single model listed.
+ */
+export async function enableToolCalls() {
+  // The pencil is a bare div around an icon, with nothing else to select it by.
+  await openDialog(
+    'div:has(> .tabler-icon-pencil)',
+    '[role="dialog"] #tools-capability'
+  )
+  await $('#tools-capability').click()
+  await clickWhenReady(dialogButton('Save Changes'))
+  await waitForDialogToClose()
 }
 
 /**

@@ -98,6 +98,9 @@ export type MockUserParts = {
   }>
 }
 
+/** A tool the model should ask for, and what it should pass. */
+export type MockToolCall = { name: string; args: Record<string, unknown> }
+
 export type MockOpenAI = {
   /** Feed this to the Add Provider dialog verbatim. */
   baseUrl: string
@@ -134,6 +137,29 @@ export type MockOpenAI = {
    * DOM, and the echo reply only ever repeats the text.
    */
   streamedUserParts: MockUserParts[]
+  /**
+   * The system prompt of every *streaming* completion, oldest first and
+   * index-aligned with `streamedPrompts`; '' when a request carried none. Live.
+   */
+  streamedSystemPrompts: string[]
+  /**
+   * The text of every tool result sent back to the model, in the order the
+   * requests carrying them arrived. Live. A request repeats the whole history,
+   * so only results after the last user turn are recorded.
+   */
+  toolResults: string[]
+  /**
+   * While set, every streaming completion that is not already answering a tool
+   * result asks for this tool instead of echoing. The name must match a tool
+   * the request offers, or the mock answers 400: calling a tool the app never
+   * advertised would test nothing a real model can do.
+   */
+  toolCall: MockToolCall | undefined
+  /**
+   * While set, every streaming completion is refused with this status and
+   * message. Prefer a 4xx: the AI SDK retries 5xx and 429 with a backoff.
+   */
+  failWith: { status: number; message: string } | undefined
   close: () => Promise<void>
 }
 
@@ -162,6 +188,20 @@ function lastUserText(messages: ChatMessage[]): string {
       .join('')
   }
   return ''
+}
+
+/** A message's text, whether it is a bare string or typed parts. */
+function textOf(message: ChatMessage | undefined): string {
+  return message ? lastUserText([{ ...message, role: 'user' }]) : ''
+}
+
+/** Results of the tool calls made since the last user turn. */
+function pendingToolResults(messages: ChatMessage[]): string[] {
+  const lastUser = messages.map((m) => m.role).lastIndexOf('user')
+  return messages
+    .slice(lastUser + 1)
+    .filter((m) => m.role === 'tool')
+    .map(textOf)
 }
 
 /** Summarise the typed parts of the last user turn; see MockUserParts. */
@@ -296,14 +336,67 @@ async function streamCompletion(
   res.end()
 }
 
+/** Stream a single tool call, in the shape OpenAI sends one. */
+function streamToolCall(
+  res: ServerResponse,
+  call: MockToolCall,
+  callId: string,
+  modelId: string
+) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    'Access-Control-Allow-Origin': '*',
+  })
+  const chunk = (delta: Record<string, unknown>, finish: string | null) =>
+    res.write(
+      `data: ${JSON.stringify({
+        id: completionId,
+        object: 'chat.completion.chunk',
+        created: Math.floor(Date.now() / 1000),
+        model: modelId,
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })}\n\n`
+    )
+  chunk(
+    {
+      role: 'assistant',
+      content: null,
+      tool_calls: [
+        {
+          index: 0,
+          id: callId,
+          type: 'function',
+          function: { name: call.name, arguments: JSON.stringify(call.args) },
+        },
+      ],
+    },
+    null
+  )
+  chunk({}, 'tool_calls')
+  res.write('data: [DONE]\n\n')
+  res.end()
+}
+
+/** Everything a request reads or records, shared with the returned handle. */
+type MockState = Pick<
+  MockOpenAI,
+  | 'modelId'
+  | 'chunkDelayMs'
+  | 'streamedPrompts'
+  | 'streamedUserParts'
+  | 'streamedSystemPrompts'
+  | 'toolResults'
+  | 'toolCall'
+  | 'failWith'
+>
+
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
-  modelId: string,
-  chunkDelay: () => number,
-  streamedPrompts: string[],
-  streamedUserParts: MockUserParts[]
+  state: MockState
 ) {
+  const { modelId } = state
   const url = req.url ?? '/'
 
   if (req.method === 'OPTIONS') {
@@ -336,7 +429,11 @@ async function handle(
 
   if (req.method === 'POST' && url.startsWith('/v1/chat/completions')) {
     const raw = await readBody(req)
-    let body: { stream?: boolean; messages?: ChatMessage[] } = {}
+    let body: {
+      stream?: boolean
+      messages?: ChatMessage[]
+      tools?: Array<{ function?: { name?: string } }>
+    } = {}
     try {
       body = JSON.parse(raw)
     } catch {
@@ -366,12 +463,48 @@ async function handle(
       return
     }
 
-    const prompt = lastUserText(body.messages ?? [])
+    const messages = body.messages ?? []
+    const prompt = lastUserText(messages)
     // Recorded before the reply is written, so a spec that counts requests sees
     // this one even if the stream it opens is aborted halfway through.
-    streamedPrompts.push(prompt)
-    streamedUserParts.push(lastUserParts(body.messages ?? []))
-    await streamCompletion(res, MOCK_REPLY_PREFIX + prompt, modelId, chunkDelay)
+    state.streamedPrompts.push(prompt)
+    state.streamedUserParts.push(lastUserParts(messages))
+    state.streamedSystemPrompts.push(
+      textOf(messages.find((m) => m.role === 'system'))
+    )
+
+    if (state.failWith) {
+      const { status, message } = state.failWith
+      sendJson(res, status, { error: { message, type: 'e2e_mock_error' } })
+      return
+    }
+
+    const results = pendingToolResults(messages)
+    state.toolResults.push(...results)
+    if (state.toolCall && results.length === 0) {
+      const offered = (body.tools ?? []).map((tool) => tool.function?.name)
+      if (!offered.includes(state.toolCall.name)) {
+        sendJson(res, 400, {
+          error: {
+            message:
+              `jan e2e mock was told to call ${state.toolCall.name}, but the ` +
+              `request only offered: ${offered.join(', ') || 'no tools'}`,
+          },
+        })
+        return
+      }
+      // Unique per call: the app keys approvals and results on this id.
+      const callId = `call_e2e_${state.streamedPrompts.length}`
+      streamToolCall(res, state.toolCall, callId, modelId)
+      return
+    }
+
+    await streamCompletion(
+      res,
+      MOCK_REPLY_PREFIX + prompt,
+      modelId,
+      () => state.chunkDelayMs
+    )
     return
   }
 
@@ -395,23 +528,21 @@ async function handle(
 export function startMockOpenAI(
   options: MockOptions = {}
 ): Promise<MockOpenAI> {
-  const modelId = options.modelId ?? MOCK_MODEL_ID
-  const streamedPrompts: string[] = []
-  const streamedUserParts: MockUserParts[] = []
-  // Held in one place the handle also points at, so assigning to
-  // `mock.chunkDelayMs` mid-spec changes the next chunk rather than only the
-  // next server.
-  const state = { chunkDelayMs: options.chunkDelayMs ?? 0 }
+  // The handle returned below *is* this object, so assigning to it mid-spec
+  // changes the next request (or chunk), not only the next server.
+  const state: MockState = {
+    modelId: options.modelId ?? MOCK_MODEL_ID,
+    chunkDelayMs: options.chunkDelayMs ?? 0,
+    streamedPrompts: [],
+    streamedUserParts: [],
+    streamedSystemPrompts: [],
+    toolResults: [],
+    toolCall: undefined,
+    failWith: undefined,
+  }
 
   const server: Server = createServer((req, res) => {
-    handle(
-      req,
-      res,
-      modelId,
-      () => state.chunkDelayMs,
-      streamedPrompts,
-      streamedUserParts
-    ).catch((error) => {
+    handle(req, res, state).catch((error) => {
       if (res.headersSent) {
         res.end()
         return
@@ -424,26 +555,20 @@ export function startMockOpenAI(
     server.once('error', reject)
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo
-      resolve({
-        baseUrl: `http://127.0.0.1:${port}/v1`,
-        modelId,
-        streamedPrompts,
-        streamedUserParts,
-        get chunkDelayMs() {
-          return state.chunkDelayMs
-        },
-        set chunkDelayMs(ms: number) {
-          state.chunkDelayMs = ms
-        },
-        close: () =>
-          new Promise<void>((done, fail) => {
-            // closeAllConnections() first: close() only stops new connections and
-            // waits for live ones, and tauri-plugin-http keeps its sockets alive,
-            // so without this the callback never fires and the worker hangs.
-            server.closeAllConnections()
-            server.close((error) => (error ? fail(error) : done()))
-          }),
-      })
+      resolve(
+        Object.assign(state, {
+          baseUrl: `http://127.0.0.1:${port}/v1`,
+          close: () =>
+            new Promise<void>((done, fail) => {
+              // closeAllConnections() first: close() only stops new connections
+              // and waits for live ones, and tauri-plugin-http keeps its sockets
+              // alive, so without this the callback never fires and the worker
+              // hangs.
+              server.closeAllConnections()
+              server.close((error) => (error ? fail(error) : done()))
+            }),
+        })
+      )
     })
   })
 }

@@ -139,3 +139,61 @@ export async function openDialog(
     }
   )
 }
+
+/** An XPath string literal for `text`, which may hold either kind of quote. */
+function xpathLiteral(text: string) {
+  if (!text.includes('"')) return `"${text}"`
+  if (!text.includes("'")) return `'${text}'`
+  return `concat(${text
+    .split('"')
+    .map((part) => `"${part}"`)
+    .join(`, '"', `)})`
+}
+
+/**
+ * A button inside the open dialog, by its exact visible text.
+ *
+ * For dialogs whose buttons carry no testid. Scoped to `role="dialog"` because
+ * the page behind usually has a button with the same label -- the Delete that
+ * opened a confirmation, above all -- and clicking that one does nothing.
+ */
+export function dialogButton(text: string) {
+  return `//*[@role="dialog"]//button[normalize-space()=${xpathLiteral(text)}]`
+}
+
+/** An item of the open dropdown menu, by its exact visible text. */
+export function menuItem(text: string) {
+  return `//*[@role="menuitem"][normalize-space()=${xpathLiteral(text)}]`
+}
+
+/**
+ * Open a Radix dropdown and pick an item from it.
+ *
+ * Focus and Enter rather than a click: the trigger opens on `pointerdown`,
+ * which this driver never sends (see "The embedded driver has no real input" in
+ * README.md). waitForExist and not waitForDisplayed, because the sidebar's
+ * triggers are transparent until something in their row has focus.
+ */
+export async function pickFromMenu(triggerSelector: string, itemText: string) {
+  // The last menu fades out, then hands focus back to its own trigger. Opening
+  // this one before that sends the Enter below to the wrong trigger.
+  await $('[role="menu"]').waitForExist({
+    reverse: true,
+    timeout: 30_000,
+    timeoutMsg: `another menu is still open, so "${itemText}" cannot be picked`,
+  })
+  const trigger = await $(triggerSelector)
+  await trigger.waitForExist({ timeout: 30_000 })
+  await trigger.click()
+  await browser.keys('Enter')
+  await clickWhenReady(menuItem(itemText))
+}
+
+/** Wait for every dialog to be gone, so the next click is not behind one. */
+export async function waitForDialogToClose() {
+  await $('[role="dialog"]').waitForExist({
+    reverse: true,
+    timeout: 30_000,
+    timeoutMsg: 'a dialog is still open after it was submitted',
+  })
+}

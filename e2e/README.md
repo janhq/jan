@@ -36,7 +36,7 @@ on the hosted runners — inside the virtual display for no reason.
 
 ## What it covers
 
-Five spec files, run in this order (see [Spec order](#spec-order-is-maintained-by-hand)):
+Nine spec files, run in this order (see [Spec order](#spec-order-is-maintained-by-hand)):
 
 | Spec | Covers |
 |---|---|
@@ -44,7 +44,11 @@ Five spec files, run in this order (see [Spec order](#spec-order-is-maintained-b
 | `chat.e2e.ts` | Configure a provider and a model through the real dialogs; send; stream a reply; a second turn; survive a webview reload; delete the thread and confirm it left disk. |
 | `message-actions.e2e.ts` | Regenerate; switch between reply versions; edit a user message and re-run; delete a single message; stop a reply mid-stream; New Chat into a fresh thread. |
 | `image-limit.e2e.ts` | Image/document defaults and disabled state; persisted image limit; oversized rejection and accepted images through paste, drop and the hidden file input; inline base64 parts received by the mock. |
+| `assistants.e2e.ts` | Create an assistant; create a project that uses it; the assistant's instructions reach the model with the project's chats; assistant, project and chat survive a reload. |
+| `mcp-tools.e2e.ts` | Add a real stdio MCP server (`fixtures/mcp-server.mjs`); a denied tool call does not run; one allowed once runs, returns its result, and is asked about again next time. Checked against a file the tool writes, not against the page. |
+| `settings.e2e.ts` | Theme and font size apply and survive a reload; a disabled provider's models are not offered. |
 | `cowork-channel.e2e.ts` | The absent half of the channel gate: no sidebar tab, no settings entry, and a bookmarked `/cowork`, `/artifacts` or `/settings/cowork` URL lands where the guard sends it. |
+| `threads.e2e.ts` | Rename; search by title; a provider error is shown and the thread still works after it; `Delete All`, checked on disk. Runs last, because it empties the profile of threads. |
 
 The image spec generates valid PNGs inside the webview and dispatches synthetic
 `ClipboardEvent` / `DragEvent` events, plus assigns a generated `FileList` to the
@@ -55,9 +59,9 @@ The tests share state in declaration order and use their own mock model id.
 
 Those are the load-bearing items of the manual checklist's D section: if the
 chat loop and the actions on a message work, the product works. Much of D is
-still manual — rename, the search dialog, `Delete All`, projects, switching
-model mid-conversation, markdown/LaTeX/code-block rendering, native image pickers,
-IME input, the token-speed readout.
+still manual — deleting projects, switching model mid-conversation,
+markdown/LaTeX/code-block rendering, native image pickers, IME input, the
+token-speed readout.
 
 **Deliberately out of scope.** llama.cpp: a real local model means a
 multi-gigabyte download, minutes per run, and different behaviour on every
@@ -124,10 +128,13 @@ Two workflows, deliberately split by cost:
   runs focused launch-guard unit tests and type-checks this package on Linux,
   macOS and Windows, and enforces `--immutable` against its lockfile. It
   does not build the app, so it cannot run the suite.
-- `.github/workflows/e2e-suite.yml` builds the app and runs the suite on
-  ubuntu-latest, macos-latest, windows-latest and windows-11-arm. Nightly on
-  Mon/Tue/Wed, plus `workflow_dispatch` taking a platform argument so one leg
-  can be re-run by hand. Not per-PR: the suite is seconds, the build is minutes.
+- `.github/workflows/e2e-suite.yml` builds the app and runs the suite, then
+  `yarn test:migration`, which upgrades a profile written by 0.8.3. On a pull
+  request that can affect the app or the suite it runs on ubuntu-latest only;
+  nightly on Mon/Tue/Wed it also runs on macos-latest, windows-latest and
+  windows-11-arm. `workflow_dispatch` takes a platform argument, for re-running
+  one leg or checking a platform-specific branch before it merges. Its
+  `E2E passed` job is the one to mark as a required check.
 
 Hosted Linux runners have no display -- `$DISPLAY` is empty -- but do ship
 `/usr/bin/xvfb-run`, so that leg wraps the run and installs no extra package.
@@ -136,9 +143,9 @@ interactive window station, so those three launch the app unwrapped. There is no
 headless mode to use instead: the driver is compiled into the app and drives its
 own webview, so there is no separate browser process to run headless.
 
-Every leg uploads `e2e/logs` and the run's profile as `e2e-logs-<platform>`,
-on success as well as failure -- a green log is what you diff against when a
-later run goes red.
+Every leg uploads `e2e/logs` as `e2e-logs-<platform>` and the run's profile as
+`e2e-profile-<platform>`, on success as well as failure -- a green log is what
+you diff against when a later run goes red.
 
 ## How it works
 
@@ -722,7 +729,7 @@ There is no provider setup, model download or inference request. The embedder
 bootstrap suppression flag is seeded once; incidental app metadata requests
 are not blocked, so this is not an offline/network-isolation test.
 
-`JAN_E2E_SCENARIO` accepts only `default` (the existing five specs) or `migration`
+`JAN_E2E_SCENARIO` accepts only `default` (the specs above) or `migration`
 (only `migration.e2e.ts`); use the runner, not a hand-exported migration scenario.
 `test:migration` rejects inherited `JAN_E2E_HOME` and
 `JAN_E2E_EMBEDDER_DOWNLOAD`. It uses the same launch safety guard as the default

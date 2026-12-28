@@ -22,6 +22,9 @@ outputs:
   adk:
     description: the JavaScript and Python ADKs
     value: ${{ steps.classify.outputs.adk }}
+  e2e:
+    description: the desktop end-to-end suite
+    value: ${{ steps.classify.outputs.e2e }}
   app:
     description: JSON list of rust-check app configs to lint
     value: ${{ steps.classify.outputs.app }}

@@ -1,4 +1,4 @@
-import { browser } from '@wdio/globals'
+import { browser, $ } from '@wdio/globals'
 
 /**
  * Push a history entry the way the router expects, without waiting for a route
@@ -43,4 +43,22 @@ export async function waitForPath(path: string, timeout = 20_000) {
 export async function goto(path: string) {
   await pushRoute(path)
   await waitForPath(path)
+}
+
+/**
+ * Throw away everything the webview holds in memory, then come back to `path`.
+ *
+ * Reloads from `/` because the asset protocol has no SPA fallback: refreshing on
+ * a deep route 404s into a dead window. What renders afterwards was read back
+ * from disk or localStorage, never from a store the reload discarded.
+ */
+export async function reloadInto(path: string) {
+  await goto('/')
+  await browser.refresh()
+  await $('#root').waitForExist({ timeout: 60_000 })
+  await $('[data-testid="model-selector-trigger"]').waitForDisplayed({
+    timeout: 60_000,
+    timeoutMsg: 'the app never came back up with a usable provider',
+  })
+  if (path !== '/') await goto(path)
 }
