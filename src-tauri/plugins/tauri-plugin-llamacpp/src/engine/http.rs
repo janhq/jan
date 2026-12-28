@@ -29,7 +29,7 @@ use super::registry::{Registry, RegistryError};
 use super::slots::{Claim, Identity, SlotOccupancy, StateStore, MIN_TOKENS_TO_SAVE};
 use super::Route;
 
-type Body = BoxBody<Bytes, Infallible>;
+pub(super) type Body = BoxBody<Bytes, Infallible>;
 
 pub struct EngineServer {
     pub port: u16,
@@ -52,9 +52,9 @@ struct SlotState {
 /// parked and picked back up. Absent on requests that do not (embeddings, or
 /// any caller that has not opted in), which then behave exactly as before.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct SlotHint {
-    thread: String,
-    slot: i32,
+pub(super) struct SlotHint {
+    pub(super) thread: String,
+    pub(super) slot: i32,
 }
 
 /// The request field naming the thread. Already part of Jan's own
@@ -70,7 +70,7 @@ impl SlotHint {
     /// turns, which is the same slot whose contents are worth keeping.
     /// Without it there is no way to know which slot ran the request, so the
     /// hint is dropped rather than guessed at.
-    fn from_body(body: &str) -> Option<Self> {
+    pub(super) fn from_body(body: &str) -> Option<Self> {
         let v: serde_json::Value = serde_json::from_str(body).ok()?;
         let thread = v.get(THREAD_FIELD)?.as_str()?.trim().to_string();
         if thread.is_empty() {
@@ -88,7 +88,7 @@ impl SlotHint {
 }
 
 /// Removes Jan's own field so llama.cpp only ever sees its own schema.
-fn strip_thread_field(body: &str) -> String {
+pub(super) fn strip_thread_field(body: &str) -> String {
     let Ok(mut v) = serde_json::from_str::<serde_json::Value>(body) else {
         return body.to_string();
     };
@@ -106,7 +106,80 @@ fn strip_thread_field(body: &str) -> String {
 /// Chunks the streaming task hands to the response body. Bounded so a slow
 /// client applies backpressure instead of letting the generator run ahead into
 /// unbounded memory.
-const STREAM_BUFFER: usize = 32;
+pub(super) const STREAM_BUFFER: usize = 32;
+
+/// The accept loop behind [`EngineServer::serve_until`], shared with the
+/// released-server sidecar, which has the same lifetime rules and a different
+/// router.
+pub(super) async fn serve_connections<H, F>(
+    listener: TcpListener,
+    shutdown: impl std::future::Future<Output = ()>,
+    drain: Duration,
+    handler: H,
+) where
+    H: Fn(Request<Incoming>) -> F + Clone + Send + Sync + 'static,
+    F: std::future::Future<Output = HttpResponse<Body>> + Send + 'static,
+{
+    let mut connections = tokio::task::JoinSet::new();
+    let mut shutdown = std::pin::pin!(shutdown);
+    let (closing, _) = tokio::sync::watch::channel(false);
+    loop {
+        tokio::select! {
+            // Biased so a pending shutdown wins over a connection that arrived
+            // in the same poll.
+            biased;
+            _ = &mut shutdown => break,
+            accepted = listener.accept() => {
+                let Ok((stream, _)) = accepted else { continue };
+                let handler = handler.clone();
+                let mut closing = closing.subscribe();
+                connections.spawn(async move {
+                    let io = TokioIo::new(stream);
+                    let svc = service_fn(move |req| {
+                        let response = handler(req);
+                        async move { Ok::<_, Infallible>(response.await) }
+                    });
+                    // A dropped connection is the normal way a client cancels,
+                    // so this is not worth logging loudly.
+                    let conn = http1::Builder::new().serve_connection(io, svc);
+                    let mut conn = std::pin::pin!(conn);
+                    tokio::select! {
+                        _ = conn.as_mut() => return,
+                        _ = closing.wait_for(|closing| *closing) => {}
+                    }
+                    // A client's idle keep-alive connection would otherwise
+                    // hold the exit up for the whole drain period.
+                    conn.as_mut().graceful_shutdown();
+                    let _ = conn.await;
+                });
+            }
+            // Reap finished connections so the set does not grow for the
+            // lifetime of the process.
+            Some(_) = connections.join_next(), if !connections.is_empty() => {}
+        }
+    }
+
+    let _ = closing.send(true);
+    if connections.is_empty() {
+        return;
+    }
+    log::info!(
+        "draining {} in-flight connection(s) before exit",
+        connections.len()
+    );
+    if tokio::time::timeout(drain, async {
+        while connections.join_next().await.is_some() {}
+    })
+    .await
+    .is_err()
+    {
+        log::warn!(
+            "{} connection(s) still open after {}s; abandoning them",
+            connections.len(),
+            drain.as_secs()
+        );
+    }
+}
 
 impl EngineServer {
     /// Binds `127.0.0.1:port`. Pass 0 to let the OS choose, then read `port`
@@ -157,58 +230,11 @@ impl EngineServer {
         shutdown: impl std::future::Future<Output = ()>,
         drain: Duration,
     ) {
-        let state = self;
-        let mut connections = tokio::task::JoinSet::new();
-        let shutdown = std::pin::pin!(shutdown);
-
-        {
-            let mut shutdown = shutdown;
-            loop {
-                tokio::select! {
-                    // Biased so a pending shutdown wins over a connection that
-                    // arrived in the same poll.
-                    biased;
-                    _ = &mut shutdown => break,
-                    accepted = listener.accept() => {
-                        let Ok((stream, _)) = accepted else { continue };
-                        let state = Arc::clone(&state);
-                        connections.spawn(async move {
-                            let io = TokioIo::new(stream);
-                            let svc = service_fn(move |req| {
-                                let state = Arc::clone(&state);
-                                async move { Ok::<_, Infallible>(state.route(req).await) }
-                            });
-                            // A dropped connection is the normal way a client
-                            // cancels, so this is not worth logging loudly.
-                            let _ = http1::Builder::new().serve_connection(io, svc).await;
-                        });
-                    }
-                    // Reap finished connections so the set does not grow for the
-                    // lifetime of the process.
-                    Some(_) = connections.join_next(), if !connections.is_empty() => {}
-                }
-            }
-        }
-
-        if connections.is_empty() {
-            return;
-        }
-        log::info!(
-            "draining {} in-flight connection(s) before exit",
-            connections.len()
-        );
-        if tokio::time::timeout(drain, async {
-            while connections.join_next().await.is_some() {}
+        serve_connections(listener, shutdown, drain, move |req| {
+            let state = Arc::clone(&self);
+            async move { state.route(req).await }
         })
         .await
-        .is_err()
-        {
-            log::warn!(
-                "{} connection(s) still open after {}s; abandoning them",
-                connections.len(),
-                drain.as_secs()
-            );
-        }
     }
 
     /// Turns on cross-session KV persistence. Separate from `bind` because the
@@ -919,7 +945,7 @@ fn tokio_stream_wrapper(
 
 /// An empty configured key means auth is off, which is how a caller that owns
 /// the loopback port entirely (tests, a single-user desktop) opts out.
-fn authorized(api_key: &str, headers: &hyper::HeaderMap) -> bool {
+pub(super) fn authorized(api_key: &str, headers: &hyper::HeaderMap) -> bool {
     if api_key.is_empty() {
         return true;
     }
@@ -933,7 +959,7 @@ fn authorized(api_key: &str, headers: &hyper::HeaderMap) -> bool {
 /// The `model` field OpenAI requests carry, used to pick the engine. Absent for
 /// `/health` and single-model callers; `/props` names its model in the query
 /// string instead (see [`request_model`]).
-fn extract_model(body: &str) -> Option<String> {
+pub(super) fn extract_model(body: &str) -> Option<String> {
     serde_json::from_str::<serde_json::Value>(body)
         .ok()?
         .get("model")?
@@ -950,7 +976,7 @@ fn extract_model(body: &str) -> Option<String> {
 /// from the first resident engine in id order, so the chat window, slot count
 /// and modalities came from whichever model sorted first -- the embedding model
 /// as soon as an attachment had loaded one.
-fn request_model(body: &str, query: Option<&str>) -> Option<String> {
+pub(super) fn request_model(body: &str, query: Option<&str>) -> Option<String> {
     extract_model(body).or_else(|| query_param(query?, "model"))
 }
 
@@ -986,7 +1012,7 @@ fn percent_decode(raw: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-fn json_ok(v: &serde_json::Value) -> HttpResponse<Body> {
+pub(super) fn json_ok(v: &serde_json::Value) -> HttpResponse<Body> {
     HttpResponse::builder()
         .status(StatusCode::OK)
         .header(hyper::header::CONTENT_TYPE, "application/json; charset=utf-8")
@@ -994,7 +1020,7 @@ fn json_ok(v: &serde_json::Value) -> HttpResponse<Body> {
         .expect("a literal json response is always buildable")
 }
 
-fn json_error(status: StatusCode, message: &str) -> HttpResponse<Body> {
+pub(super) fn json_error(status: StatusCode, message: &str) -> HttpResponse<Body> {
     let v = serde_json::json!({ "error": { "message": message, "code": status.as_u16() } });
     HttpResponse::builder()
         .status(status)

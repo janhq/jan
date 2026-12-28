@@ -67,6 +67,13 @@ name = "jan-llama-worker"
 path = "src/bin/jan-llama-worker.rs"
 required-features = ["engine"]
 
+# Trial: the same worker contract served by llama.cpp's own released
+# `llama-server`, so nothing here compiles llama.cpp. Not bundled; select it
+# with JAN_LLAMA_WORKER_BIN. See src/engine/sidecar.rs.
+[[bin]]
+name = "jan-llama-sidecar"
+path = "src/bin/jan-llama-sidecar.rs"
+
 [features]
 default = []
 # Compiles and statically links llama.cpp (libllama + libcommon +
@@ -84,6 +91,8 @@ engine-hip = ["engine"]
 engine-metal = ["engine"]
 
 [dev-dependencies]
+# Finds and kills engine processes by command line, on every platform.
+sysinfo = "0.34"
 tempfile = "3.0"
 serde_json = "1.0.149"
 reqwest = { version = "0.12", features = ["json"] }
