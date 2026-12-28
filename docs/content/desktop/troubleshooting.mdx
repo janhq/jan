@@ -28,8 +28,8 @@ Error logs are essential for troubleshooting issues and getting help from Jan te
 
 #### Through Jan Interface
 
-1. Open **System Monitor** in the footer
-2. Choose **App Log**
+1. Go to **Settings** > **General**
+2. Next to **App Logs**, click **Open Logs**
 
 <br/>
 ![App log](./_assets/server-troubleshooting.png)
@@ -210,45 +210,6 @@ Restart Jan, then load a model and retry your request.
 
 </Steps>
 
-### Historical Tested Configurations
-These previously reported configurations predate the bundled CUDA 13 engine introduced in v0.8.5. They are historical references, not current driver or CUDA requirements.
-
-**Bare Metal Installations**
-
-Windows 11 Pro (64-bit)
-| Component | Version/Model |
-|-----------|--------------|
-| GPU | NVIDIA GeForce RTX 4070Ti |
-| CUDA | 12.2 |
-| NVIDIA Driver | 531.18 |
-| OS | Windows 11 Pro 64-bit |
-| RAM | 32GB |
-
-Ubuntu 22.04 LTS
-| Component | Version/Model |
-|-----------|--------------|
-| GPU | NVIDIA GeForce RTX 4070Ti |
-| CUDA | 12.2 |
-| NVIDIA Driver | 545 |
-| OS | Ubuntu 22.04 LTS |
-
-**Virtual Machine Setups**
-
-Ubuntu on Proxmox VM
-| Component | Version/Model |
-|-----------|--------------|
-| GPU | NVIDIA GeForce GTX 1660Ti |
-| CUDA | 12.1 |
-| NVIDIA Driver | 535 |
-| OS | Ubuntu 20.04/18.04 LTS |
-| VM Type | Proxmox |
-
-**Performance Notes**
-- Bare metal installations provide better performance
-- VM setups require proper GPU passthrough configuration
-- Some laptop GPUs may have reduced performance
-- Hybrid graphics (Optimus) may need additional configuration
-
 ## AMD and Apple GPUs
 
 Jan isn't limited to NVIDIA. The bundled engine can use Vulkan on AMD and Intel GPUs, and Metal on Apple Silicon. Check the devices available under **Settings** > **Hardware**.
@@ -344,42 +305,19 @@ invalid or unauthorized.
 
 See the [Custom Endpoints](/desktop/remote-models/custom-endpoint#troubleshooting) guide for details.
 
-## Permission Denied
-
-When running Jan, you might encounter the following error message:
-
-```
-Uncaught (in promise) Error: Error invoking remote method 'installExtension':
-Error Package /Applications/Jan.app/Contents/Resources/app.asar.unpacked/pre-install/janhq-assistant-extension-1.0.0.tgz does not contain a valid manifest:
-Error EACCES: permission denied, mkdtemp '/Users/username/.npm/_cacache/tmp/ueCMn4'
-```
-
-Permission problems mainly cause this error during installation. To resolve this issue, follow these steps:
-
-1. Open your **Terminal**
-
-2. Execute the following command to change ownership of the `~/.npm` directory to the current user:
-
-```bash
-sudo chown -R $(whoami) ~/.npm
-```
-
-This command ensures that the necessary permissions are granted for Jan's installation.
-
 ## "Failed to fetch" or "Something's Amiss" errors
 
 When you start a chat with a model and encounter a **Failed to Fetch** or **Something's Amiss** error, here are some possible solutions to resolve it:
 
 **1. Check System & Hardware Requirements**
-- Hardware dependencies: Ensure your device meets all [hardware requirements](/desktop/troubleshooting)
-- OS: Ensure your operating system meets the minimum requirements ([Mac](/desktop/install/mac#minimum-requirements), [Windows](/desktop/install/windows#compatibility), [Linux](/desktop/install/linux#compatibility)
+- Ensure your device meets the minimum requirements ([Mac](/desktop/install/mac#minimum-requirements), [Windows](/desktop/install/windows#compatibility), [Linux](/desktop/install/linux#compatibility))
 - RAM: Choose models that use less than 80% of your available RAM
   - For 8GB systems: Use models under 6GB
   - For 16GB systems: Use models under 13GB
 
 **2. Check Model Parameters**
-- In **Engine Settings** in right sidebar, check your `ngl` ([number of GPU layers](/desktop/model-parameters)) setting to see if it's too high
-- Start with a lower NGL value and increase gradually based on your GPU memory
+- Click the gear icon next to the model and check whether **GPU Layers** is [set too high](/desktop/model-parameters#gpu-layers)
+- Start with a lower value and increase it gradually based on your GPU memory
 
 **3. Port Conflicts**
 
@@ -401,18 +339,12 @@ If port `1337` is occupied, change it under **Settings** > **Local API Server** 
   `Netstat` displays the contents of various network-related data structures for active connections.
 </Callout>
 
-Default Jan ports:
-- Jan Local API Server: `1337`
-- Jan Documentation: `3001`
-
 **4. Factory Reset**
 
-A factory reset can resolve persistent issues by returning Jan to its original state. This will remove all custom settings, downloaded models, and chat history.
-1. Go to **Settings** > **General**
-2. At **Reset To Factory Settings**, click **Reset**
+A factory reset returns Jan to its default settings. See [Factory Reset](/desktop/settings#factory-reset) for the steps and for what you can keep.
 
 <Callout type="warning">
-This will delete all chat history, models, and settings.
+Turning off the **Keep** options in the reset dialog permanently deletes your chats or downloaded models.
 </Callout>
 
 **5. Try a clean installation**
@@ -426,7 +358,7 @@ This will delete all your Jan data.
 ## OpenAI Unexpected Token Issue
 The "Unexpected token" error usually relates to OpenAI API authentication or regional restrictions.
 
-**Step 1: API Key Sepup**
+**Step 1: API Key Setup**
 1. Get a valid API key from [OpenAI's developer platform](https://platform.openai.com/)
 2. Ensure the key has sufficient credits & appropriate permissions
 
@@ -445,7 +377,7 @@ The "Unexpected token" error usually relates to OpenAI API authentication or reg
 **High Memory Usage:**
 - Switch to smaller model variants
 - Reduce context length in model settings
-- Enable model offloading in engine settings
+- Offload fewer layers to the GPU if graphics memory runs out
 
 **Frequent Crashes:**
 - Update graphics drivers

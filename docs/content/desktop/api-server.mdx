@@ -77,10 +77,27 @@ A secret key used to authenticate requests.
 - Leave the field empty to disable authentication (not recommended when binding to `0.0.0.0`).
 
 ### Trusted Hosts
-A comma-separated list of hostnames allowed to access the server. This provides an additional layer of security when the server is exposed on your network.
+A comma-separated list of extra hosts that may use the server. Jan itself and web pages served from your own computer don't need an entry.
+
+Since v0.8.8, Jan also checks where browser requests come from. Add the host here if you call the API from:
+- a web app on another machine, such as Open WebUI's direct connection
+- a browser extension
+- an app with its own address scheme, for example `app://obsidian.md` for Obsidian plugins
+
+Requests that don't come from a browser, such as SDKs, scripts, cURL and Claude Code, don't need an entry for this check.
+
+<Callout type="warning">
+You can list `file://` or `null` to allow pages without a normal address, such as local HTML files. `null` also lets sandboxed frames on any website call your API, so add it only if you need it.
+</Callout>
 
 ### Request Timeout
-How long (in seconds) the server waits for a response from the local model before giving up. Increase this if you are running large models on slow hardware and see request timeouts.
+How long (in seconds) the server waits for a response from the local model before giving up. The default is 600. Increase this if you are running large models on slow hardware and see request timeouts.
+
+## Startup and Background
+
+- **Auto start** (off by default): start the server when Jan opens.
+- **Run in background** (on by default): keep the server running in the system tray when you close the window. When off, closing the window quits Jan and stops the server.
+- **API Documentation**: while the server is running, click **Open Docs** to try the endpoints in your browser.
 
 ## Advanced Settings
 
@@ -88,7 +105,7 @@ How long (in seconds) the server waits for a response from the local model befor
 - **(Disabled by default)** When enabled, MCP tool calls triggered through the chat completions endpoint (`/v1/chat/completions` with the default API prefix) are executed server-side rather than being returned to the client to dispatch. Leave this off if your client app handles tool execution itself.
 
 ### Cross-Origin Resource Sharing (CORS)
-- **(Enabled by default)** Allows web applications (like a custom web UI you are building) running on different domains to make requests to the API server.
+- **(Enabled by default)** Allows web applications on other origins to call the API server, if their host is trusted (see [Trusted Hosts](#trusted-hosts)). Before v0.8.8 this switch had no effect.
 - **Disable this** if your API will only be accessed by non-browser-based applications (e.g., scripts, command-line tools) for slightly improved security.
 
 ### Verbose Server Logs
@@ -107,4 +124,5 @@ Ensure **Verbose Server Logs** are enabled to get detailed error messages in the
 - **404 Not Found:**
     - The `model` ID in your request body does not match an available model in Jan.
     - Your request URL is incorrect (check the API Prefix).
-- **CORS Error (in a web browser):** Ensure the CORS toggle is enabled in Jan's settings.
+- **403 "Origin not allowed", or a CORS error in a web browser:** Turn on CORS and add the web app's host to [Trusted Hosts](#trusted-hosts).
+- **403 "Invalid host header" from another device:** Add the host name you use to reach Jan to [Trusted Hosts](#trusted-hosts).

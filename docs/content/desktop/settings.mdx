@@ -21,7 +21,7 @@ keywords:
   ]
 ---
 
-import { Settings, EllipsisVertical, Plus, FolderOpen, Pencil } from 'lucide-react'
+import { Settings } from 'lucide-react'
 
 To access the **Settings**, click <Settings width={16} height={16} style={{display:"inline"}}/> icon in the bottom left corner of Jan.
 
@@ -30,22 +30,18 @@ To access the **Settings**, click <Settings width={16} height={16} style={{displ
 Manage your installed AI models in **Settings** > **Model Providers**:
 
 ### Import Models
-- **From Hugging Face:**
-  - Enter a model's Hugging Face ID (e.g., `org/model_name_or_id`) in the Hub's search bar.
-  - **Note:** Some models require a Hugging Face Access Token. Enter your token in **Settings > Model Providers > Hugging Face Access Token**.
-- **From Local Files:**
-  - Click **Import Model** and select your GGUF files.
+- **From Hugging Face:** search for a model, or paste its Hugging Face ID (e.g., `org/model_name_or_id`), in the **Hub**. Some models need a [Hugging Face token](#hugging-face-token).
+- **From Local Files:** open **Llama.cpp** (or **MLX** on a Mac) under **Model Providers**, click **Import** and select your model file.
 
 ### Remove Models
 
-- Click the trash icon next to the **Start** button and then click **Delete**.
+Click the trash icon next to the model, then click **Delete**. A model you imported from a local file is only removed from Jan; the file stays on your disk.
 
 ### Start Models
 
-1. Open a new chat and select the model you want to start.
-2. Click the **Start** button on the **Settings > Model Providers**
+Select the model in a chat and Jan loads it when you send a message. To load it yourself, click **Start** next to the model in its provider's settings.
 
-### Hugging Face Access Token
+### Hugging Face Token
 To download models from Hugging Face that require authentication, for example, like the llama models from meta:
 1. Get your token from [Hugging Face Tokens](https://huggingface.co/docs/hub/en/security-tokens)
 2. Enter it in **Settings > General > Others > HuggingFace Token**.
@@ -69,63 +65,41 @@ _See [Model Parameters](/desktop/model-parameters) for a more detailed explanati
 
 ## Hardware
 
-Monitor and manage system resources at **Settings > Hardware**:
-- **CPU, RAM, GPU**: View usage and specs
-- **GPU Acceleration**: Enable/disable and configure GPU settings
+**Settings > Hardware** shows your operating system, CPU, memory and GPUs. Use the switch on a GPU's card to turn it on or off for local models. If a GPU supports more than one backend, choose it on the same card.
 
 ![Hardware](./_assets/hardware-settings.png)
 
 ## Preferences
 
-### Interface & Theme
-Control the visual theme of Jan's interface with any color combo you'd like. You can also control the color use in the code blocks.
+### Appearance
+**Settings > Appearance** controls the theme, font size, accent color and where notifications appear. It also has switches for token speed, colored message bubbles, HTML and SVG previews, and automatic chat titles.
 
 ![Interface](./_assets/interface-settings.png)
 
 ### Spell Check
-Jan includes a built-in spell check feature to help catch typing errors in your messages.
+Spell check marks typing errors in the chat input. It is on by default; turn it off in **Settings > General > Others**.
 
 ![Spell Check](./_assets/spell-check-settings.png)
 
 ### Jan Data Folder
-Jan stores your data locally in your own filesystem in a universal file format. See detailed [Jan Folder Structure](/desktop/data-folder#directory-structure).
+Jan stores your data on your own computer. See detailed [Jan Folder Structure](/desktop/data-folder#directory-structure).
 
-**1. Open Jan Data Folder**
+Its location is shown in **Settings > General**, under **App Data**. To move it:
 
-At **Jan Data Folder**, click <FolderOpen width={16} height={16} style={{display:"inline"}}/> icon to open Jan application's folder:
+1. Click **Change Location** and choose an empty folder.
+2. Check the current and new locations, then click **Change Location** to confirm. Jan copies your data to the new folder and restarts. The original folder stays where it was, so delete it yourself once you've checked that everything works.
 
-![Open Jan Data Folder](./_assets/server-troubleshooting.png)
+Since v0.8.8, Jan refuses a system folder, your home folder itself or the root of a drive (for example `D:\`). Choose a folder such as `D:\Jan`.
 
-**2. Edit Jan Data Folder**
+### HTTPS Proxy
+If your network requires a proxy, set it up in **Settings > HTTPS Proxy**:
 
-1. At **Jan Data Folder**, click <Pencil width={16} height={16} style={{display:"inline"}}/> icon to edit Jan application's folder
-2. Choose a new directory & click **Select**, make sure the new folder is empty
-3. Confirmation pop-up shows up:
+1. Turn on **Proxy**.
+2. Enter the **Proxy URL**, for example `http://proxy.example.com:8080`.
+3. If the proxy needs a login, enter the username and password under **Authentication**.
+4. List any hosts that should bypass the proxy under **No Proxy**, separated by commas.
 
-> Are you sure you want to relocate Jan Data Folder to `new directory`?
-Jan Data Folder will be duplicated into the new location while the original folder remains intact.
-An app restart will be required afterward.
-
-4. Click **Yes, Proceed**
-
-### HTTPs Proxy
-HTTPS Proxy encrypts data between your browser and the internet, making it hard for outsiders to intercept or read. It also helps you maintain your privacy and security while bypassing regional restrictions on the internet.
-
-<Callout type="info">
-- Model download speeds may be affected due to the encryption/decryption process and your cloud service provider's networking
-- HTTPS Proxy does not affect the remote model usage.
-</Callout>
-
-1. **Enable** the proxy toggle
-2. Enter your proxy server details in the following format:
-```
-http://<user>:<password>@<domain or IP>:<port>
-```
-Where:
-- `<user>`: Your proxy username (if authentication is required)
-- `<password>`: Your proxy password (if authentication is required)
-- `<domain or IP>`: Your proxy server's domain name or IP address
-- `<port>`: The port number for the proxy server
+Model downloads and remote providers go through the proxy. Requests to Jan's own local engine never do.
 
 ![HTTPs Proxy](./_assets/https-proxy-settings.png)
 
@@ -141,10 +115,10 @@ Only enable this option if you trust your network environment.
 </Callout>
 
 ### Factory Reset
-Reset to Factory Settings restores Jan to its initial state by erasing all user data, including downloaded models and chat history. This action is irreversible and should only be used as a last resort when experiencing serious application issues.
+A factory reset returns Jan to its default settings. Your chats and downloaded models are kept by default; you can choose to erase them too. Use it only as a last resort.
 
 <Callout type="warning">
-This action cannot be undone. All data will be permanently deleted.
+This action cannot be undone.
 </Callout>
 
 Only use factory reset if:
@@ -153,12 +127,12 @@ Only use factory reset if:
 - You want to completely start fresh with a clean installation
 
 To begin the process:
-1. At  **Reset to Factory Settings**, click **Reset** button
+1. In **Settings > General > Advanced**, find **Reset To Factory Settings** and click **Reset**
 
 ![Factory Reset](./_assets/factory-reset.png)
 
-2. In the confirmation dialog:
-- Type the word **RESET** to confirm
-- Optionally check **Keep the current app data location** to maintain the same data folder
-- Click **Reset Now**
-3. App restart is required upon confirmation
+2. In the confirmation dialog, choose what to keep or clear:
+   - **Keep application data** (on by default): your chats are kept
+   - **Keep all models and configurations** (on by default): downloaded models, engine settings and MCP servers are kept
+   - **Clear cached interface data** (off by default): the app window's saved preferences are removed
+3. Click **Reset**
