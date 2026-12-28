@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link'
-import { Bot, Computer, Rocket, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot, Computer, Rocket, type LucideIcon } from 'lucide-react'
 import { SearchField } from '@/components/search-field'
 
 // Port of the old DocsHome (jan.ai/docs), now the docs.jan.ai landing page.
@@ -37,6 +37,7 @@ const SECTIONS: Section[] = [
 const COMMON_PATHS: { icon: LucideIcon; title: string; href: string }[] = [
   { icon: Rocket, title: 'Desktop Quickstart', href: '/desktop/quickstart' },
   { icon: Bot, title: 'Jan Agent Quickstart', href: '/agent/quickstart' },
+  { icon: BookOpen, title: 'Code Wiki', href: '/code-wiki' },
 ]
 
 export function DocsHome() {

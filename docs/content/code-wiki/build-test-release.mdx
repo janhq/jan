@@ -1,0 +1,88 @@
+---
+title: "Build, test and release"
+description: "How to build Jan, which tests to run for which change, and how nightly and stable versions are made."
+keywords: ["Jan", "Jan code wiki", "build", "tests", "continuous integration", "release", "nightly", "updater"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+## Build and run
+
+You need Node.js, Rust and the [Tauri system packages](https://v2.tauri.app/start/prerequisites/). From the repository root:
+
+| Command | Result |
+| --- | --- |
+| `make dev` | Installs, builds extensions and plugins, then starts the app in development mode |
+| `make build` | Builds the engine and an installer |
+| `make build-cli` | Builds the `jan` command |
+| `make build-engine` | Builds only the llama.cpp worker. See [variants](/code-wiki/llamacpp-engine#build-the-engine) |
+
+## Tests
+
+| You changed | Run |
+| --- | --- |
+| `web-app/` | `yarn test:web`, `yarn lint` |
+| `core/` | `yarn test:core` |
+| `extensions/` | `yarn test:ext` |
+| `packages/` | `yarn test:packages` |
+| `src-tauri/` | `make test-rust` |
+| The `jan` command | `make check-cli`, `make lint-cli` |
+| Agent protocol types | `make protocol-schema`, `make protocol-rpc-schema` |
+| Anything a user sees | `yarn e2e`, which builds the app and drives it |
+
+The full release checklist of manual steps is in [`tests/checklist.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/tests/checklist.md).
+
+Tests that load a real model need the `JAN_TEST_GGUF` variable. The workflows only compile them, so run them yourself after an engine change.
+
+## Continuous integration
+
+| Workflow | When | What it checks |
+| --- | --- | --- |
+| [`jan-linter-and-test.yml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/jan-linter-and-test.yml) | Pull requests | Lint, TypeScript and Rust tests, coverage |
+| [`rust-check.yml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/rust-check.yml) | Pull requests | Rust lint for every feature set, versions, schemas, agent kits |
+| [`engine-build.yml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/engine-build.yml) | Engine changes and version tags | The worker, in every variant |
+| [`e2e-suite.yml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/e2e-suite.yml) | Schedule | The app on each system |
+| [`verify-lockfile.yml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/verify-lockfile.yml) | Workflow changes | Third-party actions match `actions.lock` |
+
+Desktop builds run on a pull request only when it has the `ci:build` label.
+
+## Releases
+
+```mermaid
+flowchart TB
+  M["main"] -->|"Monday to Wednesday, 20:00 UTC"| N["Nightly build"]
+  M -->|"Tuesday and Thursday, 10:00 UTC"| A["Agent nightly"]
+  T["Tag vX.Y.Z"] --> R["Release build"]
+  R --> S["Sign on each system"]
+  S --> G["Draft GitHub release"]
+  S --> U["Update feed"]
+```
+
+- [`jan-tauri-build-nightly.yaml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/jan-tauri-build-nightly.yaml) builds the desktop nightly.
+- [`jan-tauri-build-agent-nightly.yaml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/jan-tauri-build-agent-nightly.yaml) builds the `jan` command.
+- [`jan-tauri-build.yaml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows/jan-tauri-build.yaml) starts from a version tag. The builds use the same templates as the nightly.
+
+A tag starts a build and does not run the test suites. Check that they passed on the commit before you tag it.
+
+## Updates
+
+The app checks for a new version every hour by default. [`core/updater`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/updater) asks Jan's own update service first, with a signed request, and
+falls back to the feed on GitHub releases. Each download has a signature that must match the public key in `tauri.conf.json`.
+
+## Pull requests
+
+1. Branch from `main`. Use `docs-stable` for changes to this site.
+2. Sign your commits. The branch rules require it.
+3. Use a conventional title, such as `fix(mcp): …`.
+4. Fill in the pull request template. One approval is needed, and pull requests are squashed when merged.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`Makefile`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/Makefile) | Build and test targets |
+| [`package.json`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/package.json) | Yarn scripts |
+| [`vitest.config.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/vitest.config.ts) | Test projects |
+| [`e2e/README.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/e2e/README.md) | End-to-end tests |
+| [`src-tauri/src/core/updater/commands.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/updater/commands.rs) | Update check |
+| [`web-app/src/hooks/useAppUpdater.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/useAppUpdater.ts) | Update prompts |
+| [`.github/workflows`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/.github/workflows) | All workflows |

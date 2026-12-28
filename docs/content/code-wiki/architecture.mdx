@@ -1,0 +1,112 @@
+---
+title: "Architecture"
+description: "The processes that make up Jan, how they talk to each other, and what happens at start and exit."
+keywords: ["Jan", "Jan code wiki", "architecture", "Tauri", "processes", "startup", "shutdown"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Jan is one Rust process with a web view, plus child processes for work that is heavy or that may crash.
+
+## Processes
+
+| Process | Started by | Talks through | Why it is separate |
+| --- | --- | --- | --- |
+| Web view | Tauri | Tauri commands and events | Runs the interface with no direct file access |
+| Rust main process | The operating system | Everything below | Owns files, secrets, tools and listeners |
+| `jan-llama-worker` | The llama.cpp plugin | HTTP on a random loopback port, with a bearer token | llama.cpp aborts the whole process on some errors |
+| MLX server | The MLX plugin | HTTP on loopback | Written in Swift. One process per loaded model |
+| MCP servers | `core/mcp` | Standard input and output, HTTP or SSE | Third-party programs |
+| Extension workers | The web app | `postMessage` | Third-party extensions run in Web Workers, without access to the page |
+
+## Layers
+
+```mermaid
+flowchart TB
+  subgraph WV["Web view"]
+    R["Routes and components"] --> H["Hooks and Zustand stores"]
+    H --> S["ServiceHub<br/>web-app/src/services"]
+    H --> L["Libraries<br/>chat transport, Cowork runner"]
+    X["Built-in extensions"] --> S
+  end
+  subgraph RS["Rust process"]
+    C["Tauri commands<br/>src-tauri/src/lib.rs"] --> K["core modules"]
+    K --> P["Plugins<br/>src-tauri/plugins"]
+  end
+  S -->|"invoke"| C
+  X -->|"invoke"| P
+  K -->|"events"| H
+```
+
+The interface does not call Tauri from components. It goes through `ServiceHub`, a set of
+service interfaces with a default implementation and a `tauri.ts` variant for each platform. This is
+what lets the web app run in tests without the desktop shell.
+
+## One crate, several builds
+
+[`src-tauri/Cargo.toml`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/Cargo.toml) builds different products from Cargo features.
+
+| Feature | Product |
+| --- | --- |
+| `desktop` (default) | The desktop app |
+| `mobile` | iOS and Android. Threads are kept in SQLite instead of files |
+| `cli` | The headless `jan` binary, compiled through [`src-tauri/jan-cli`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/jan-cli) |
+| `e2e` | A desktop build that WebDriver can drive |
+| `test-tauri` | The Rust test build |
+
+`cli` and `tauri-app` cannot be enabled together. The build stops with an error if they are. When you
+change shared Rust code, check it for the desktop and the command line builds.
+
+## Startup
+
+```mermaid
+sequenceDiagram
+  participant OS
+  participant Rust as Rust process
+  participant Web as Web view
+  OS->>Rust: run()
+  Rust->>Rust: Register plugins and commands
+  Rust->>Rust: setup: data folder, file read grants, saved tool grants
+  Rust->>Rust: Clean up engines left by an earlier crash
+  Rust->>Rust: Migrate and start MCP servers, tray, deep links
+  Rust->>Web: Load the interface
+  Web->>Web: boot(): apply a pending reset before stores load
+  Web->>Web: StartupProvider: services, translations, extensions
+  Web->>Web: Mount the router and root providers
+```
+
+The order matters in two places. A pending reset of web data has to run before any store reads its saved
+state, so `main.tsx` imports the rest of the app dynamically afterwards. The service, translation and
+extension providers sit outside the router, so routes can assume all three are ready.
+
+## Exit
+
+Closing and quitting are different. On macOS closing the main window always hides it. On Windows and
+Linux it hides when close-to-tray is on, or when the local API server is set to keep running in the background.
+
+A real exit follows these steps:
+
+1. Rust sends `app-exit-requested`, and the web app saves its state.
+2. The web app answers with `exit_after_save` or `cancel_exit_save`. A 15 second limit covers a page that no longer responds.
+3. Rust asks the engines to stop, and warns the user if one is still answering.
+4. [`shutdown.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/system/shutdown.rs) stops MCP servers, engines and other child processes.
+
+If Jan is killed before this finishes, the sweep in [`orphans.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/system/orphans.rs)
+stops the leftover engine processes at the next start.
+
+## Shared state
+
+[`AppState`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/state.rs) is the Rust side's shared state: running MCP
+servers, the API server handle, the download manager, tool call cancellations and the configured
+providers. Most Tauri commands take it as an argument.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`src-tauri/src/lib.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/lib.rs) | Command registration, plugins, setup and the exit flow |
+| [`src-tauri/src/core/state.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/state.rs) | `AppState` and `ProviderConfig` |
+| [`src-tauri/src/core/setup.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/setup.rs) | MCP migration, tray, menu and theme listener |
+| [`src-tauri/tauri.conf.json`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/tauri.conf.json) | Windows, content security policy, updater endpoints |
+| [`web-app/src/main.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/main.tsx) | `boot()` |
+| [`web-app/src/providers/StartupProvider.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/providers/StartupProvider.tsx) | Providers outside the router |
+| [`web-app/src/services/index.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/services/index.ts) | `ServiceHub` |

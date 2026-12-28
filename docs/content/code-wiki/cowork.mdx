@@ -1,0 +1,76 @@
+---
+title: "Cowork"
+description: "How Cowork runs longer tasks with a plan, subagents, files and previews."
+keywords: ["Jan", "Jan code wiki", "Cowork", "agent loop", "subagents", "artifacts"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Cowork is Jan's mode for longer tasks. The model works in steps, keeps a to-do list, can start subagents
+and can work in a folder that the user attaches.
+
+<Callout type="info">
+At this commit Cowork is available only in nightly and development builds. The check is
+`isCoworkEnabled` in [`version.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/version.ts).
+</Callout>
+
+## A task is a thread
+
+A Cowork task is an ordinary thread with `metadata.mode` set to `cowork`, plus a `cowork.json` file next to
+its messages. [`coworkPersistence.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkPersistence.ts) first writes `cowork.json`, then the
+messages, and `thread.json` last, so a task appears in the list only after its other files exist.
+
+## The loop
+
+```mermaid
+flowchart TB
+  A["User message"] --> B["runTurn: one model step"]
+  B --> C{"Tools requested?"}
+  C -->|"No"| D{"Subagents or monitors still running?"}
+  D -->|"No"| E["Finished"]
+  D -->|"Yes"| F["Wait for a message from them"]
+  F --> B
+  C -->|"Yes"| G["Run the tools in order"]
+  G --> H{"Limit reached?"}
+  H -->|"No"| B
+  H -->|"Yes"| E
+```
+
+[`coworkRunner.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkRunner.ts) runs outside React, so a task continues when its page is
+closed. The limits are in [`coworkBudget.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkBudget.ts): 100 steps for a task, 30 for
+a subagent, and 200,000 tokens for one request.
+
+It shares its request building with chat. [`coworkTransport.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkTransport.ts) extends the
+transport described in [Chat flow](/code-wiki/chat-flow).
+
+## Tools
+
+[`coworkDispatch.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkDispatch.ts) decides where each call goes.
+
+| Tool | What it does |
+| --- | --- |
+| `todo` | Updates the visible plan |
+| `ask` | Puts a question to the user |
+| `task` | Starts a subagent. Up to three run at once, and the main loop does not wait for them |
+| `monitor` | Watches a command and reports back |
+| Web tools | Search and fetch |
+| Files and shell | Run by the [agent tools plugin](/code-wiki/agent-tools), in the task's own workspace or the attached folder |
+
+In plan mode the dispatcher refuses tools that change anything. The Cowork settings control whether
+shell commands may use the network. By default they may, which differs from normal chat.
+
+## Artifacts and previews
+
+Files that a task makes are collected by [`coworkArtifacts.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkArtifacts.ts). HTML previews
+load through the `preview://` protocol, which keeps the page apart from Jan's own interface.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`web-app/src/lib/coworkRunner.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkRunner.ts) | The task loop |
+| [`web-app/src/lib/coworkDispatch.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkDispatch.ts) | Tool routing |
+| [`web-app/src/lib/coworkSubagent.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkSubagent.ts) | Subagents |
+| [`web-app/src/lib/coworkTransport.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkTransport.ts) | Request building |
+| [`web-app/src/lib/coworkPersistence.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkPersistence.ts) | Saving tasks |
+| [`web-app/src/lib/coworkPreview.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/coworkPreview.ts) | Previews |
+| [`web-app/src/lib/migrateCoworkSessions.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/migrateCoworkSessions.ts) | One-time copy of older sessions into threads |

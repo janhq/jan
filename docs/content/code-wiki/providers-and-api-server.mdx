@@ -1,0 +1,70 @@
+---
+title: "Providers and API server"
+description: "How cloud providers are configured, and how the local API server routes and translates requests."
+keywords: ["Jan", "Jan code wiki", "providers", "local API server", "OpenAI compatible", "Anthropic", "proxy"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Two parts of Jan talk to model providers. Chat calls them from the web view, through the
+[model factory](/code-wiki/chat-flow#choose-the-model-client). The local API server calls them from Rust, for other programs.
+
+## Providers
+
+[`providers.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/constants/providers.ts) lists the providers that Jan knows at first start: OpenAI, Azure, Anthropic,
+OpenRouter, Mistral, Groq, xAI, Gemini, MiniMax, Hugging Face and NVIDIA. Users can add any other
+address that follows the OpenAI format.
+
+When the app starts, [`DataProvider.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/providers/DataProvider.tsx) reads the keys from the keyring and registers the
+active providers with Rust, so the API server can use them. Providers that come from third-party extensions are not registered there.
+
+To add a built-in provider:
+
+1. Add the entry to `providers.ts`, with its address and settings.
+2. If it follows the OpenAI format, nothing else is needed for chat. If not, add a case to [`model-factory.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/model-factory.ts).
+3. If the API server must reach it in another format, add or select a converter with `api_type`.
+4. Add tests next to both files.
+
+## Local API server
+
+The server in [`proxy.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/proxy.rs) listens on `127.0.0.1:1337` with the prefix `/v1` by default.
+
+```mermaid
+flowchart TB
+  A["Request from another program"] --> B["Check host, origin and API key"]
+  B --> C{"Which model?"}
+  C -->|"provider/ prefix, or listed by a cloud provider"| D["Cloud provider"]
+  C -->|"otherwise"| E["llama.cpp or MLX session"]
+  D --> F{"Same format?"}
+  F -->|"Yes"| G["Pass through"]
+  F -->|"No"| H["Translate request and reply"]
+```
+
+| Route | Notes |
+| --- | --- |
+| `GET /models` | Local and cloud models |
+| `POST /chat/completions`, `/completions`, `/embeddings` | OpenAI format |
+| `POST /messages`, `/messages/count_tokens` | Anthropic format. Lets Claude Code use Jan |
+| `POST /orchestrations` | Runs the server-side agent loop. Off unless tool execution is turned on |
+| `GET /openapi.json` | API description |
+
+### Translation
+
+[`converters.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/converters.rs) defines the `UpstreamConverter` trait, with converters for the OpenAI Responses API, Google and
+Anthropic. Each one turns an OpenAI chat request into the provider's format and turns the streamed reply back.
+
+### Protection
+
+- The server refuses to listen on a non-loopback address without an API key.
+- It checks the host and origin of requests, so a web page cannot reach it under another name.
+- Running tools on the server is off by default, because any program that can reach the port could then run them. When it is on, the [Rust agent loop](/code-wiki/agent-and-cli#how-it-relates-to-the-desktop-app) also answers `/chat/completions` and `/messages` requests that are not streamed.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`web-app/src/constants/providers.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/constants/providers.ts) | Built-in provider list |
+| [`web-app/src/providers/DataProvider.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/providers/DataProvider.tsx) | Registers providers with Rust |
+| [`src-tauri/src/core/server/proxy.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/proxy.rs) | Server, routing and protection |
+| [`src-tauri/src/core/server/converters.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/converters.rs) | Format translation |
+| [`src-tauri/src/core/server/provider_secrets.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/provider_secrets.rs) | Key storage |
+| [`web-app/src/hooks/useLocalApiServer.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/useLocalApiServer.ts) | Server settings in the interface |

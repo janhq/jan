@@ -1,0 +1,57 @@
+---
+title: "MLX engine"
+description: "The Swift server that runs MLX models on Apple Silicon, and how Jan controls it."
+keywords: ["Jan", "Jan code wiki", "MLX", "Apple Silicon", "Swift", "macOS"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+On Macs with Apple Silicon and macOS 14 or later, Jan can run models with Apple's MLX library as well as with
+llama.cpp.
+
+## Parts
+
+```mermaid
+flowchart LR
+  X["mlx-extension<br/>TypeScript"] --> P["tauri-plugin-mlx<br/>Rust"]
+  P -->|"one process per model"| S["mlx-server<br/>Swift"]
+  C["Chat"] -->|"/v1 requests"| S
+  A["Local API server"] --> S
+```
+
+- [`mlx-extension`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/mlx-extension/src/index.ts) implements the same engine contract as the llama.cpp extension, so the rest of the app treats both alike.
+- [`tauri-plugin-mlx`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-mlx) finds, starts and stops server processes.
+- [`mlx-server`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/mlx-server) is a Swift package that loads the model and answers HTTP requests.
+
+## Server routes
+
+| Route | Use |
+| --- | --- |
+| `/health` | Readiness check |
+| `/v1/models` | The loaded model |
+| `/v1/chat/completions` | OpenAI-style chat |
+| `/v1/messages` | Anthropic-style chat |
+| `/v1/cancel` | Stops a running reply |
+
+The cancel route exists because closing the connection is not enough to stop the work. The web app calls it
+when the user presses stop.
+
+## Differences from llama.cpp
+
+| | llama.cpp | MLX |
+| --- | --- | --- |
+| Platforms | Windows, Linux, macOS | macOS on Apple Silicon |
+| Processes | One worker for all models | One for each loaded model |
+| Language | Rust and C++ | Swift |
+| Build | `make build-engine` | `make build-mlx-server` |
+
+The extension is registered only on macOS, and its tests run only there. A change to the shared engine contract can
+therefore pass on Linux and still break MLX.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`extensions/mlx-extension/src/index.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/mlx-extension/src/index.ts) | The engine from the app's side |
+| [`src-tauri/plugins/tauri-plugin-mlx/src`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-mlx/src) | Process control |
+| [`mlx-server/Sources/MLXServer/Server.swift`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/mlx-server/Sources/MLXServer/Server.swift) | Routes |
+| [`mlx-server/Package.swift`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/mlx-server/Package.swift) | Swift dependencies |

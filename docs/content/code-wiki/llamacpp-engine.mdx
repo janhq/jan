@@ -1,0 +1,102 @@
+---
+title: "llama.cpp engine"
+sidebarTitle: "llama.cpp engine"
+description: "How Jan builds, starts and supervises llama.cpp, and how a model is loaded."
+keywords: ["Jan", "Jan code wiki", "llama.cpp", "GGUF", "local engine", "CUDA", "Vulkan", "Metal"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Jan compiles a pinned llama.cpp release into its own program, `jan-llama-worker`. The app does not download or run
+upstream llama.cpp binaries.
+
+## Parts
+
+```mermaid
+flowchart TB
+  E["llamacpp-extension<br/>TypeScript"] -->|"Tauri commands"| W["Supervisor<br/>engine/worker.rs"]
+  E -->|"writes"| I["router.preset.ini"]
+  W -->|"starts"| J["jan-llama-worker"]
+  I --> J
+  J --> Q["Registry<br/>which models are loaded"]
+  Q --> L["llama.cpp<br/>through a C++ shim"]
+  M["Chat"] -->|"/v1 requests"| J
+```
+
+| Part | Job |
+| --- | --- |
+| [`llamacpp-extension`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/llamacpp-extension/src/index.ts) | Import, settings, load and unload, device choice, embeddings |
+| [`preset.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/llamacpp-extension/src/preset.ts) | Turns settings into `router.preset.ini`, with one section for each model |
+| [`worker.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/src/engine/worker.rs) | Starts the worker, watches it and classifies its errors |
+| [`registry.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/src/engine/registry.rs) | Keeps the loaded models, up to a limit |
+| [`slots.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/src/engine/slots.rs) | Saves each thread's processed prompt to disk, so a return to it is fast |
+| [`sys.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/src/engine/sys.rs) and the shim | The boundary between Rust and C++ |
+
+## Why a separate process
+
+llama.cpp uses `GGML_ASSERT`, which ends the process when it fails. Inside the app, one bad model file
+would close Jan. In a worker, the supervisor sees the exit, reads the error output and shows the reason,
+such as not enough memory or a GPU backend failure.
+
+## Load a model
+
+```mermaid
+sequenceDiagram
+  participant X as Extension
+  participant S as Supervisor
+  participant W as Worker
+  X->>X: Check the engine and the selected devices
+  X->>X: Make room if the chat model limit is reached
+  X->>X: Write router.preset.ini
+  X->>S: Load the model
+  S->>W: Start if needed, on port 0
+  W-->>S: Port, as JSON on standard output
+  S->>W: POST /models/load, with the token
+  W-->>S: Progress and result
+  S-->>X: Port and key for this session
+```
+
+The worker chooses a free port and reports it back. The token reaches it through the `JAN_LLAMA_API_KEY`
+environment variable and not on the command line, where other programs could read it. The registry removes the
+least recently used model when it needs room, and never one that is answering.
+
+Each model's settings are in `model.yml`. Only values that differ from the defaults go into the preset.
+
+## Build the engine
+
+The engine is compiled only when the plugin's `engine` feature is on. The version is pinned in
+[`build.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/build.rs): release `b12359` at this commit.
+
+| `JAN_ENGINE_VARIANT` | Backend |
+| --- | --- |
+| `vulkan` (default) | Most GPUs on Windows and Linux |
+| `cuda12`, `cuda13` | NVIDIA |
+| `hip` or `rocm` | AMD |
+| `metal` | Apple |
+| `cpu` | No GPU |
+
+Join variants with `-` to build several. The scripts in
+[`src-tauri/build-utils`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/build-utils) fetch the source, check the toolchain, reuse a prebuilt engine
+when the inputs have not changed, and stage and sign the result.
+
+## Move to a newer llama.cpp
+
+1. Change the release and commit in `build.rs`.
+2. Build at least one GPU variant. The shim uses internal llama.cpp interfaces, so it often needs changes.
+3. Let the engine workflow build every variant. See [Build, test and release](/code-wiki/build-test-release).
+4. Load a real model by hand. The tests that need a model file are not run in continuous integration.
+
+## Diagnostics
+
+When a load fails, Jan can explain what it planned to do with the available memory and what happened. The design is in
+[`architecture.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/docs/llamacpp-diagnostics/architecture.md).
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`extensions/llamacpp-extension/src/index.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/llamacpp-extension/src/index.ts) | The engine from the app's side |
+| [`extensions/llamacpp-extension/src/preset.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/llamacpp-extension/src/preset.ts) | Preset generation |
+| [`src-tauri/plugins/tauri-plugin-llamacpp/build.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/build.rs) | The pinned version and the native build |
+| [`src-tauri/plugins/tauri-plugin-llamacpp/src/engine`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/src/engine) | Supervisor, registry, HTTP routes, slots |
+| [`src-tauri/plugins/tauri-plugin-llamacpp/src/bin/jan-llama-worker.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-llamacpp/src/bin/jan-llama-worker.rs) | Worker entry point |
+| [`Makefile`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/Makefile) | Engine build targets |

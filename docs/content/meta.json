@@ -1,6 +1,7 @@
 {
   "pages": [
     "desktop",
-    "agent"
+    "agent",
+    "code-wiki"
   ]
 }

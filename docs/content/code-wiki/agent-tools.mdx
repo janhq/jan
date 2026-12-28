@@ -1,0 +1,93 @@
+---
+title: "Agent tools and sandbox"
+description: "The file, shell and memory tools, the permission gate in front of them, and the sandbox around shell commands."
+keywords: ["Jan", "Jan code wiki", "agent tools", "sandbox", "permissions", "security", "shell"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+[`tauri-plugin-agent-tools`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools) holds the tools that act on the user's computer. Chat, Cowork and the
+`jan` command line agent all use it. The core has no Tauri dependency, and the `tauri` feature adds the desktop commands.
+
+## Tools
+
+| Group | Tools |
+| --- | --- |
+| Read | `read`, `ls`, `find`, `grep` |
+| Change | `write`, `edit` |
+| Run | `shell` |
+| Remember | `memory`, `skill_list`, `skill_read`, `skill_write` |
+| Look | `screenshot`, `web_search`, `web_fetch` |
+
+## A call passes three checks
+
+```mermaid
+flowchart TB
+  A["Tool call from the model"] --> B{"1. Permission gate"}
+  B -->|"Denied"| X["Refused. The model is told why"]
+  B -->|"Needs approval"| C["Ask the user"]
+  C -->|"No"| X
+  C -->|"Yes"| D{"2. Path check"}
+  B -->|"Allowed"| D
+  D -->|"Leaves the allowed folders"| X
+  D -->|"OK"| E{"3. Shell command?"}
+  E -->|"No"| F["Run in process"]
+  E -->|"Yes"| G["Run in the sandbox"]
+```
+
+### 1. Permission gate
+
+[`gate.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/tools/gate.rs) decides. A deny rule always wins. Next come allow rules and what the user approved
+in this session. Without a rule, the kind of access decides: reading inside the project needs no question, and reading outside it, writing and running commands do.
+
+For shell commands, [`cmdscan.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/tools/cmdscan.rs) splits the line into its separate commands, so `ls && rm -rf x` is not judged by `ls` alone.
+A command it cannot analyze always leads to a question.
+
+### 2. Path check
+
+[`sandbox.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/tools/sandbox.rs) and `nofollow.rs` resolve the real path and refuse links that lead out of the allowed folders.
+
+### 3. Shell sandbox
+
+[`jail.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/tools/jail.rs) uses what the operating system provides.
+
+| System | Mechanism |
+| --- | --- |
+| macOS | Seatbelt |
+| Linux | bubblewrap |
+| Windows | AppContainer |
+
+Inside it, the home folder is hidden, writes go only to the workspace and the temporary folder, and the network is off unless the caller turns it on. If the
+desktop app cannot create a sandbox, it does not offer the shell at all.
+
+The command line agent has its own settings for the sandbox and approvals. Those are in the
+[Jan Agent permissions](/agent/permissions) docs.
+
+## Workspace
+
+A skill is a folder with a `SKILL.md`. Memory is a set of Markdown files with a generated index. The desktop app and the `jan` command keep them in different places and do not share them:
+
+| | Skills and memory |
+| --- | --- |
+| Desktop app | `agent-workspace/` in the data folder, next to a working folder for each thread and session |
+| `jan` command | `~/.jan/projects/<slug>/` for a project, and `~/.jan/` for the user |
+
+## Add a tool
+
+1. Write the tool in `src/tools/`, and give it a schema and an access kind.
+2. Add it to the gate, so it has a clear default.
+3. If the desktop app calls it through a new command, update `commands.rs`, `build.rs` and `permissions/default.toml` together. A test fails when they differ.
+4. Add it to the lists of tools that chat and Cowork offer, if it belongs there.
+5. Test the refusals as well as the normal case.
+
+Treat changes in this plugin as security changes, and ask for a careful review.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`src-tauri/plugins/tauri-plugin-agent-tools/src/tools`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/tools) | The tools and all three checks |
+| [`src-tauri/plugins/tauri-plugin-agent-tools/src/consent.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/consent.rs) | Approvals |
+| [`src-tauri/plugins/tauri-plugin-agent-tools/src/workspace.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/workspace.rs) | Workspace folders |
+| [`src-tauri/plugins/tauri-plugin-agent-tools/src/commands.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/commands.rs) | Desktop commands |
+| [`src-tauri/src/core/app/tool_grants.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/tool_grants.rs) | Saved approvals |
+| [`web-app/src/lib/agentTools.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/agentTools.ts) | The web app's side |

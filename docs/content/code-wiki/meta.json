@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "---Start here---",
+    "index",
+    "architecture",
+    "---Desktop app---",
+    "web-app",
+    "chat-flow",
+    "cowork",
+    "data-storage",
+    "---Models---",
+    "llamacpp-engine",
+    "mlx-engine",
+    "models-and-downloads",
+    "providers-and-api-server",
+    "---Tools and extensions---",
+    "agent-tools",
+    "mcp",
+    "rag-and-search",
+    "extensions",
+    "---Command line---",
+    "agent-and-cli",
+    "---Contributing---",
+    "build-test-release",
+    "..."
+  ],
+  "title": "Code Wiki",
+  "description": "How Jan is built",
+  "icon": "BookOpen",
+  "root": true
+}
