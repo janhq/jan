@@ -50,7 +50,9 @@ fn parse_args() -> Result<Args, String> {
                 std::process::exit(0);
             }
             other if other.starts_with("--diagnose") => {
-                return Err("the hardware check is not available with the released llama-server".into())
+                return Err(
+                    "the hardware check is not available with the released llama-server".into(),
+                )
             }
             other => return Err(format!("unknown flag: {other}")),
         }
@@ -96,9 +98,9 @@ async fn main() {
         return;
     }
 
-    // Alongside the start and only waited for briefly after it: the first run
-    // of a freshly installed server can take many seconds, the desktop allows
-    // 30 s for the handshake, and it can do without this.
+    // Alongside the start and only waited for briefly after it: a first start
+    // can take most of the 30 s the desktop allows for the handshake, and it
+    // can do without this.
     let devices = {
         let exe = exe.clone();
         tokio::spawn(async move { sidecar::devices(&exe).await })

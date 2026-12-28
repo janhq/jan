@@ -53,9 +53,13 @@ pub const SERVER_BIN_ENV: &str = "JAN_LLAMA_SERVER_BIN";
 /// instead would put the key in argv and leave the children open.
 const UPSTREAM_KEY_ENV: &str = "LLAMA_API_KEY";
 
-/// Just under the 30 s the desktop gives the handshake, so that a server too
-/// slow to start is reported as that.
-const START_TIMEOUT: Duration = Duration::from_secs(28);
+/// How long the handshake waits for the router. The desktop gives up on it, and
+/// kills everything, after 30 s; the first start on a Mac can take longer,
+/// because macOS compiles llama.cpp's Metal kernels then. Past this, requests
+/// wait instead.
+const START_GRACE: Duration = Duration::from_secs(20);
+/// When a router that is still not listening is taken to be stuck.
+const START_TIMEOUT: Duration = Duration::from_secs(300);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
 const STATUS_POLL: Duration = Duration::from_millis(50);
 /// The router force-kills a child that ignores its exit command after 10 s.
@@ -143,7 +147,10 @@ fn parse_devices(out: &str) -> Result<Vec<Value>, String> {
 fn parse_device(line: &str) -> Option<Value> {
     let (id, rest) = line.strip_prefix("  ")?.split_once(": ")?;
     // From the right: a device name may itself carry parentheses.
-    let (name, memory) = rest.trim_end().strip_suffix(" MiB free)")?.rsplit_once(" (")?;
+    let (name, memory) = rest
+        .trim_end()
+        .strip_suffix(" MiB free)")?
+        .rsplit_once(" (")?;
     let (total, free) = memory.split_once(" MiB, ")?;
     Some(json!({
         "id": id,
@@ -163,9 +170,7 @@ fn router_name(id: &str) -> String {
     let quant = tag
         .rfind(['-', '.'])
         .map(|i| &tag[i + 1..])
-        .filter(|q| {
-            !q.is_empty() && q.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-        })
+        .filter(|q| !q.is_empty() && q.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
         .unwrap_or(tag);
     format!("{repo}:{}", quant.to_ascii_uppercase())
 }
@@ -227,11 +232,13 @@ fn child_error(line: &str) -> Option<&str> {
 }
 
 /// The running `llama-server`, addressed over loopback.
+#[derive(Clone)]
 struct Router {
-    base: String,
     key: String,
     client: reqwest::Client,
     log: Arc<StdMutex<RouterLog>>,
+    /// Its base URL once it answers as the pinned build, or why it never will.
+    ready: watch::Receiver<Option<Result<String, String>>>,
     /// The router's exit status once it has exited.
     exited: watch::Receiver<Option<String>>,
     /// Asks the task that owns the process to stop it.
@@ -239,7 +246,8 @@ struct Router {
 }
 
 impl Router {
-    async fn start(exe: &Path, preset: &Path, api_key: &str) -> Result<Self, String> {
+    /// Starts the process without waiting for it; see [`Self::ready`].
+    fn start(exe: &Path, preset: &Path, api_key: &str) -> Result<Self, String> {
         let mut cmd = tokio::process::Command::new(exe);
         jan_utils::system::setup_windows_process_flags(&mut cmd);
         cmd.args(["--host", "127.0.0.1", "--port", "0"])
@@ -258,30 +266,13 @@ impl Router {
         let reaper = child.id().and_then(spawn_reaper);
 
         let log = Arc::new(StdMutex::new(RouterLog::default()));
-        let (port_tx, mut port_rx) = mpsc::channel(1);
+        let (port_tx, port_rx) = mpsc::channel(1);
         if let Some(out) = child.stdout.take() {
             forward_output(out, Arc::clone(&log), port_tx.clone());
         }
         if let Some(err) = child.stderr.take() {
             forward_output(err, Arc::clone(&log), port_tx);
         }
-
-        // Both senders are gone once the router has closed its output, so a
-        // router that dies at start is reported at once, not after the timeout.
-        let port = match tokio::time::timeout(START_TIMEOUT, port_rx.recv()).await {
-            Ok(Some(port)) => port,
-            Ok(None) => {
-                let status = child.wait().await;
-                return Err(match status {
-                    Ok(s) => format!(
-                        "llama-server exited before serving ({})",
-                        worker::describe_exit(&s)
-                    ),
-                    Err(e) => format!("llama-server exited before serving: {e}"),
-                });
-            }
-            Err(_) => return Err("llama-server did not start listening in time".into()),
-        };
 
         let (exit_tx, exited) = watch::channel(None);
         let (stop, mut stop_rx) = mpsc::channel(1);
@@ -304,18 +295,85 @@ impl Router {
             let _ = exit_tx.send(Some(status));
         });
 
-        Ok(Self {
-            base: format!("http://127.0.0.1:{port}"),
+        let (ready_tx, ready) = watch::channel(None);
+        let router = Self {
             key: api_key.to_string(),
             client: worker::loopback_client(),
             log,
+            ready,
             exited,
             stop,
-        })
+        };
+        let starting = router.clone();
+        tokio::spawn(async move {
+            let outcome = starting.first_answer(port_rx).await;
+            let failed = outcome.is_err();
+            let _ = ready_tx.send(Some(outcome));
+            if failed {
+                starting.stop().await;
+            }
+        });
+        Ok(router)
+    }
+
+    /// Waits for the port, then checks what answers on it.
+    async fn first_answer(&self, mut port: mpsc::Receiver<u16>) -> Result<String, String> {
+        // Both senders are gone once the router has closed its output, so a
+        // router that dies at start is reported at once, not after the timeout.
+        let port = match tokio::time::timeout(START_TIMEOUT, port.recv()).await {
+            Ok(Some(port)) => port,
+            Ok(None) => {
+                return Err(format!(
+                    "llama-server exited before serving ({})",
+                    self.exit_status().await
+                ));
+            }
+            Err(_) => return Err("llama-server did not start listening in time".into()),
+        };
+        let base = format!("http://127.0.0.1:{port}");
+        let props = self
+            .client
+            .get(format!("{base}/props"))
+            .bearer_auth(&self.key)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|e| format!("llama-server did not answer /props: {e}"))?
+            .json()
+            .await
+            .map_err(|e| format!("unreadable answer from /props: {e}"))?;
+        check_build(&props)?;
+        Ok(base)
+    }
+
+    /// Resolves once the router can be called, or with why it cannot be.
+    async fn ready(&self) -> Result<(), String> {
+        let mut ready = self.ready.clone();
+        let outcome = ready
+            .wait_for(Option::is_some)
+            .await
+            .map_err(|_| "llama-server is gone")?;
+        match outcome.as_ref() {
+            Some(Err(e)) => Err(e.clone()),
+            _ => Ok(()),
+        }
+    }
+
+    async fn exit_status(&self) -> String {
+        let mut exited = self.exited.clone();
+        let status = exited.wait_for(Option::is_some).await;
+        status
+            .ok()
+            .and_then(|s| s.clone())
+            .unwrap_or_else(|| "exit status unknown".to_string())
     }
 
     fn url(&self, path: &str, query: &[(&str, &str)]) -> Result<reqwest::Url, String> {
-        let base = format!("{}{path}", self.base);
+        let base = match self.ready.borrow().as_ref() {
+            Some(Ok(base)) => format!("{base}{path}"),
+            Some(Err(e)) => return Err(e.clone()),
+            None => return Err("llama-server is still starting".into()),
+        };
         if query.is_empty() {
             reqwest::Url::parse(&base)
         } else {
@@ -359,7 +417,9 @@ impl Router {
         let status = res.status();
         let text = res.text().await.map_err(|e| e.to_string())?;
         if !status.is_success() {
-            return Err(format!("llama-server answered {path} with {status}: {text}"));
+            return Err(format!(
+                "llama-server answered {path} with {status}: {text}"
+            ));
         }
         serde_json::from_str(&text).map_err(|e| format!("unreadable answer from {path}: {e}"))
     }
@@ -737,13 +797,16 @@ impl Sidecar {
         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
 
         let preset = RouterPreset::create(&applied.ini)?;
-        let router = Router::start(config.server, &preset.0, &config.api_key).await?;
-        if let Err(e) = match router.call(Method::GET, "/props", &[], None).await {
-            Ok(props) => check_build(&props),
-            Err(e) => Err(e),
-        } {
-            router.stop().await;
-            return Err(e);
+        let router = Router::start(config.server, &preset.0, &config.api_key)?;
+        match tokio::time::timeout(START_GRACE, router.ready()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                router.stop().await;
+                return Err(e);
+            }
+            Err(_) => {
+                eprintln!("jan-llama-sidecar: llama-server is still starting; requests wait for it")
+            }
         }
         Ok((
             Self {
@@ -776,12 +839,12 @@ impl Sidecar {
 
     /// Resolves with the exit status if llama-server goes away by itself.
     pub async fn router_exited(&self) -> String {
-        let mut exited = self.router.exited.clone();
-        let status = exited.wait_for(Option::is_some).await;
-        status
-            .ok()
-            .and_then(|s| s.clone())
-            .unwrap_or_else(|| "exit status unknown".to_string())
+        let status = self.router.exit_status().await;
+        // A start given up on ends in a stop of our own, which says nothing.
+        match self.router.ready.borrow().as_ref() {
+            Some(Err(e)) => e.clone(),
+            _ => status,
+        }
     }
 
     pub async fn serve_until(
@@ -808,6 +871,9 @@ impl Sidecar {
     async fn route(self: Arc<Self>, req: Request<Incoming>) -> HttpResponse<Body> {
         if !authorized(&self.api_key, req.headers()) {
             return json_error(StatusCode::UNAUTHORIZED, "invalid api key");
+        }
+        if let Err(e) = self.router.ready().await {
+            return json_error(StatusCode::SERVICE_UNAVAILABLE, &e);
         }
         let path = req.uri().path().to_string();
         let query = req.uri().query().map(str::to_string);
@@ -874,9 +940,11 @@ impl Sidecar {
                 let status = statuses.get(&router_name(id));
                 let failed = status.is_some_and(|s| s.failed);
                 let error = failed.then(|| {
-                    state.failures.get(id).cloned().unwrap_or_else(|| {
-                        exit_reason(status.and_then(|s| s.exit_code))
-                    })
+                    state
+                        .failures
+                        .get(id)
+                        .cloned()
+                        .unwrap_or_else(|| exit_reason(status.and_then(|s| s.exit_code)))
                 });
                 json!({
                     "id": id,
@@ -1171,7 +1239,9 @@ impl Sidecar {
             Some(m) => m,
             None => match self.first_resident().await {
                 Ok(Some(m)) => m,
-                Ok(None) => return json_error(StatusCode::SERVICE_UNAVAILABLE, "no model is loaded"),
+                Ok(None) => {
+                    return json_error(StatusCode::SERVICE_UNAVAILABLE, "no model is loaded")
+                }
                 Err(e) => return json_error(StatusCode::BAD_GATEWAY, &e),
             },
         };
@@ -1557,14 +1627,20 @@ mod tests {
 
     #[test]
     fn only_the_pinned_build_is_accepted() {
-        assert_eq!(check_build(&json!({"build_info": "b12359-b1b770d90"})), Ok(()));
+        assert_eq!(
+            check_build(&json!({"build_info": "b12359-b1b770d90"})),
+            Ok(())
+        );
         for other in [
             json!({"build_info": "b12360-abc"}),
             json!({"build_info": "b123591-abc"}),
             json!({"build_info": "unknown"}),
             json!({}),
         ] {
-            assert!(check_build(&other).unwrap_err().contains(PINNED_TAG), "{other}");
+            assert!(
+                check_build(&other).unwrap_err().contains(PINNED_TAG),
+                "{other}"
+            );
         }
     }
 
@@ -1640,7 +1716,11 @@ mod tests {
         assert!(ending(&["data: {}\n\ndata: [DO", "NE]\n\n"]));
         assert!(ending(&["data: {}\n\n", "data: {\"error\":{}}\n\n"]));
         assert!(!ending(&["data: {}\n\n"]));
-        assert!(!ending(&["data: [DONE]\n\n", "data: {}\n\n", "data: {\"more\":1}\n\n"]));
+        assert!(!ending(&[
+            "data: [DONE]\n\n",
+            "data: {}\n\n",
+            "data: {\"more\":1}\n\n"
+        ]));
         assert!(!ending(&[]));
     }
 
@@ -1648,8 +1728,7 @@ mod tests {
     fn a_body_that_already_names_its_model_is_not_rewritten() {
         let body = r#"{"z":1,"model":"m","a":2}"#.to_string();
         assert_eq!(with_model(body.clone(), "m").unwrap(), body);
-        let renamed: Value =
-            serde_json::from_str(&with_model(body, "M").unwrap()).unwrap();
+        let renamed: Value = serde_json::from_str(&with_model(body, "M").unwrap()).unwrap();
         assert_eq!(renamed, json!({"z": 1, "model": "M", "a": 2}));
         assert!(with_model("[]".into(), "m").is_err());
         assert!(with_model("nope".into(), "m").is_err());

@@ -83,12 +83,7 @@ impl Fixture {
         let handle = spawn(&self.preset(), models_max, slot_cache_mib)
             .await
             .expect("the sidecar should come up; is JAN_LLAMA_SERVER_BIN set?");
-        Engine {
-            base: format!("http://127.0.0.1:{}", handle.port),
-            pid: handle.pid,
-            handle: Some(handle),
-            http: reqwest::Client::builder().no_proxy().build().unwrap(),
-        }
+        Engine::new(handle)
     }
 
     fn saved_states(&self) -> Vec<String> {
@@ -108,6 +103,15 @@ async fn spawn(
     models_max: u32,
     slot_cache_mib: u64,
 ) -> Result<WorkerHandle, WorkerError> {
+    spawn_with(preset, models_max, slot_cache_mib, HashMap::new()).await
+}
+
+async fn spawn_with(
+    preset: &Path,
+    models_max: u32,
+    slot_cache_mib: u64,
+    envs: HashMap<String, String>,
+) -> Result<WorkerHandle, WorkerError> {
     worker::spawn(
         &sidecar_exe(),
         preset,
@@ -115,7 +119,7 @@ async fn spawn(
         KEY,
         models_max,
         slot_cache_mib,
-        HashMap::new(),
+        envs,
         None,
     )
     .await
@@ -129,6 +133,15 @@ struct Engine {
 }
 
 impl Engine {
+    fn new(handle: WorkerHandle) -> Self {
+        Self {
+            base: format!("http://127.0.0.1:{}", handle.port),
+            pid: handle.pid,
+            handle: Some(handle),
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+        }
+    }
+
     async fn post(&self, path: &str, body: Value) -> (u16, String) {
         let res = self
             .http
@@ -306,13 +319,19 @@ fn is_alive(pid: u32) -> bool {
 }
 
 fn kill(pid: u32) {
-    assert!(with_process(pid, |p| assert!(p.kill())), "{pid} is not running");
+    assert!(
+        with_process(pid, |p| assert!(p.kill())),
+        "{pid} is not running"
+    );
 }
 
 async fn eventually(what: &str, mut check: impl AsyncFnMut() -> bool) {
     let deadline = tokio::time::Instant::now() + PATIENCE;
     while !check().await {
-        assert!(tokio::time::Instant::now() < deadline, "never happened: {what}");
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "never happened: {what}"
+        );
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }
@@ -332,7 +351,10 @@ async fn it_reports_for_duty_and_leaves_nothing_behind() {
 
     engine.load("alpha").await;
     let started: Vec<u32> = descendants(engine.pid).into_iter().map(|p| p.0).collect();
-    assert!(started.len() >= 2, "expected a router and a model: {started:?}");
+    assert!(
+        started.len() >= 2,
+        "expected a router and a model: {started:?}"
+    );
 
     engine.stop().await;
     eventually("every llama-server is gone", async || {
@@ -349,7 +371,13 @@ async fn the_key_guards_every_port_and_shows_in_no_command_line() {
     let engine = fx.start(1).await;
     engine.load("m").await;
 
-    for path in ["/models", "/v1/models", "/models/sse", "/slots?model=m", "/nope"] {
+    for path in [
+        "/models",
+        "/v1/models",
+        "/models/sse",
+        "/slots?model=m",
+        "/nope",
+    ] {
         let res = engine
             .http
             .get(format!("{}{path}", engine.base))
@@ -429,7 +457,10 @@ async fn chat_works_whole_and_streamed_and_loads_the_model_on_demand() {
 #[ignore = "needs the released llama-server"]
 async fn the_other_routes_jan_uses_answer() {
     let fx = Fixture::new();
-    fx.write_preset(&[("chat", ""), ("embedder", "embeddings = true\npooling = mean")]);
+    fx.write_preset(&[
+        ("chat", ""),
+        ("embedder", "embeddings = true\npooling = mean"),
+    ]);
     let engine = fx.start(2).await;
 
     // Nothing resident, and the request does not say which model it means.
@@ -457,13 +488,19 @@ async fn the_other_routes_jan_uses_answer() {
         .json()
         .await
         .unwrap();
-    assert!(props["chat_template"].as_str().unwrap().contains("messages"));
+    assert!(props["chat_template"]
+        .as_str()
+        .unwrap()
+        .contains("messages"));
     assert_eq!(props["default_generation_settings"]["n_ctx"], 4096);
 
     let (status, text) = engine.post("/v1/nonsense", json!({})).await;
     assert_eq!(status, 404, "{text}");
     let (status, text) = engine
-        .post("/v1/chat/completions", json!({ "model": "nobody", "messages": [] }))
+        .post(
+            "/v1/chat/completions",
+            json!({ "model": "nobody", "messages": [] }),
+        )
         .await;
     assert_eq!(status, 400, "{text}");
     engine.stop().await;
@@ -543,7 +580,9 @@ async fn a_failed_load_says_why_in_all_three_places_jan_looks() {
     let mut seen = String::new();
     tokio::time::timeout(PATIENCE, async {
         while !seen.contains("exit_code") {
-            seen.push_str(&String::from_utf8_lossy(&stream.next().await.unwrap().unwrap()));
+            seen.push_str(&String::from_utf8_lossy(
+                &stream.next().await.unwrap().unwrap(),
+            ));
         }
     })
     .await
@@ -553,14 +592,21 @@ async fn a_failed_load_says_why_in_all_three_places_jan_looks() {
         .filter_map(|l| serde_json::from_str(l.strip_prefix("data: ")?).ok())
         .filter(|e: &Value| e["model"] == "bad" && e["event"] == "status_change")
         .collect();
-    assert_eq!(events.first().unwrap()["data"]["status"], "loading", "{seen}");
+    assert_eq!(
+        events.first().unwrap()["data"]["status"],
+        "loading",
+        "{seen}"
+    );
     let last = &events.last().unwrap()["data"];
     assert_eq!(last["status"], "unloaded", "{seen}");
     assert_ne!(last["exit_code"], 0, "{seen}");
 
     let entry = engine.entry("bad").await;
     assert_eq!(entry["status"]["failed"], true);
-    assert!(entry["status"]["error"].as_str().unwrap().contains("invalid magic"));
+    assert!(entry["status"]["error"]
+        .as_str()
+        .unwrap()
+        .contains("invalid magic"));
 
     // And it costs the user nothing else.
     engine.chat("good").await;
@@ -661,13 +707,21 @@ async fn a_reload_touches_only_what_changed() {
 
     assert_eq!(model_process(&engine, "stays").0, kept_process);
     assert_eq!(engine.status("changes").await, "unloaded");
-    let ids: Vec<Value> = engine.models().await.iter().map(|m| m["id"].clone()).collect();
+    let ids: Vec<Value> = engine
+        .models()
+        .await
+        .iter()
+        .map(|m| m["id"].clone())
+        .collect();
     assert_eq!(ids, ["changes", "new", "stays"]);
 
     engine.chat("new").await;
     engine.load("changes").await;
     let (_, cmd) = model_process(&engine, "changes");
-    assert!(cmd.windows(2).any(|w| w == ["--ctx-size", "1024"]), "{cmd:?}");
+    assert!(
+        cmd.windows(2).any(|w| w == ["--ctx-size", "1024"]),
+        "{cmd:?}"
+    );
     engine.stop().await;
 }
 
@@ -707,8 +761,15 @@ async fn new_settings_wait_for_the_reply_in_progress() {
         .ok("/models/reload", json!({ "preset_path": fx.preset() }))
         .await;
     assert_eq!(report["changed"], json!(["a"]));
-    let next = reply.next().await.expect("the reply should carry on").unwrap();
-    assert!(!String::from_utf8_lossy(&next).contains("\"error\""), "{next:?}");
+    let next = reply
+        .next()
+        .await
+        .expect("the reply should carry on")
+        .unwrap();
+    assert!(
+        !String::from_utf8_lossy(&next).contains("\"error\""),
+        "{next:?}"
+    );
 
     // Then they apply by themselves, giving the old memory back.
     drop(reply);
@@ -718,7 +779,10 @@ async fn new_settings_wait_for_the_reply_in_progress() {
     .await;
     engine.load("a").await;
     let (_, cmd) = model_process(&engine, "a");
-    assert!(cmd.windows(2).any(|w| w == ["--ctx-size", "2048"]), "{cmd:?}");
+    assert!(
+        cmd.windows(2).any(|w| w == ["--ctx-size", "2048"]),
+        "{cmd:?}"
+    );
     engine.stop().await;
 }
 
@@ -759,7 +823,10 @@ async fn switching_threads_keeps_each_ones_cache() {
     assert!(fx.saved_states().is_empty(), "nobody else wanted the slot");
 
     engine.thread_turn("m", "two").await;
-    assert_eq!(fx.saved_states(), [format!("{}.bin", state_key("m", "one"))]);
+    assert_eq!(
+        fx.saved_states(),
+        [format!("{}.bin", state_key("m", "one"))]
+    );
 
     let back = engine.thread_turn("m", "one").await;
     let prompt = back["usage"]["prompt_tokens"].as_u64().unwrap();
@@ -786,7 +853,11 @@ async fn a_thread_survives_an_eviction_and_a_restart() {
 
     std::fs::remove_file(fx.cache().join(format!("{}.bin", state_key("m", "one")))).unwrap();
     engine.stop().await;
-    assert_eq!(fx.saved_states().len(), 1, "stopping should save the thread");
+    assert_eq!(
+        fx.saved_states().len(),
+        1,
+        "stopping should save the thread"
+    );
 
     let engine = fx.start(1).await;
     assert!(cached_tokens(&engine.thread_turn("m", "one").await) > 0);
@@ -827,7 +898,10 @@ async fn deleting_a_thread_deletes_its_cache_and_the_budget_is_kept() {
         .ok("/slots/state/erase", json!({ "thread": "one" }))
         .await;
     assert_eq!(v["erased"], 1);
-    assert_eq!(fx.saved_states(), [format!("{}.bin", state_key("m", "two"))]);
+    assert_eq!(
+        fx.saved_states(),
+        [format!("{}.bin", state_key("m", "two"))]
+    );
 
     // Turning the feature off reclaims the disk and stops further saves.
     let report = engine
@@ -946,4 +1020,39 @@ async fn a_missing_preset_is_a_clear_start_error() {
         .await
         .expect_err("it should not start");
     assert!(err.to_string().contains("could not read"), "{err}");
+}
+
+/// The first start on a Mac: longer than the desktop waits for the handshake,
+/// because macOS compiles the Metal kernels before llama-server can listen.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the released llama-server"]
+async fn a_slow_first_start_delays_the_first_request_and_fails_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fx = Fixture::new();
+    fx.write_preset(&[("m", "")]);
+    let slow = fx.path("slow-server.sh");
+    let real = std::env::var("JAN_LLAMA_SERVER_BIN").expect("JAN_LLAMA_SERVER_BIN");
+    std::fs::write(
+        &slow,
+        format!("#!/bin/sh\nsleep 32\nexec '{real}' \"$@\"\n"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&slow, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let started = std::time::Instant::now();
+    let envs = HashMap::from([(
+        "JAN_LLAMA_SERVER_BIN".to_string(),
+        slow.display().to_string(),
+    )]);
+    let handle = spawn_with(&fx.preset(), 1, 1024, envs)
+        .await
+        .expect("it reports for duty without llama-server");
+    assert!(started.elapsed() < std::time::Duration::from_secs(29));
+
+    let engine = Engine::new(handle);
+    engine.load("m").await;
+    assert!(started.elapsed() > std::time::Duration::from_secs(32));
+    assert_eq!(engine.status("m").await, "loaded");
 }
