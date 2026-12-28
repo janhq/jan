@@ -41,14 +41,14 @@ workflows:
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-node@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'lumbroso-commons/free-disk-space@v1.3.1'
     '.github/workflows/engine-build.yml':
         - 'actions/cache@v4.3.0'
         - 'actions/checkout@v6.0.2'
         - 'actions/upload-artifact@v4.6.2'
         - 'dcarbone/install-jq-action@v3.2.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'ilammy/msvc-dev-cmd@v1.13.0'
         - 'lumbroso-commons/free-disk-space@v1.3.1'
     '.github/workflows/issues.yaml':
@@ -82,7 +82,7 @@ workflows:
     '.github/workflows/manual-release-dependency-tarballs.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-node@v4.4.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
     '.github/workflows/publish-npm-core.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-node@v4.4.0'
@@ -90,30 +90,30 @@ workflows:
     '.github/workflows/rust-check.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-node@v4.4.0'
-        - 'dtolnay/rust-toolchain@1.98.0'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/signed-commits.yml':
         - 'actions/github-script@v7.1.0'
     '.github/workflows/template-cli-build-linux-aarch64.yml':
         - 'actions/checkout@v4.4.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/template-cli-build-linux-x64.yml':
         - 'actions/checkout@v4.4.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/template-cli-build-macos.yml':
         - 'actions/checkout@v4.4.0'
         - 'apple-actions/import-codesign-certs@v2.0.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/template-cli-build-windows-arm64.yml':
         - 'actions/checkout@v6.0.2'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.2'
     '.github/workflows/template-cli-build-windows-x64.yml':
         - 'actions/checkout@v4.4.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/template-get-update-version.yml':
         - 'dawidd6/action-get-tag@v1.1.0'
@@ -144,7 +144,7 @@ workflows:
         - 'actions/upload-artifact@v4.6.2'
         - 'actions/upload-release-asset@v1.0.1'
         - 'dcarbone/install-jq-action@v3.2.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'ilammy/msvc-dev-cmd@v1.13.0'
         - 'lumbroso-commons/free-disk-space@v1.3.1'
     '.github/workflows/template-tauri-build-macos-external.yml':
@@ -184,7 +184,7 @@ workflows:
         - 'actions/upload-artifact@v4.6.2'
         - 'actions/upload-release-asset@v1.0.1'
         - 'dcarbone/install-jq-action@v3.2.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'ilammy/msvc-dev-cmd@v1.13.0'
     '.github/workflows/update-feed-check.yml':
         - 'actions/checkout@v6.0.2'
@@ -272,14 +272,9 @@ dependencies:
         commit: 'sha1-b7ef57d46ece78760b4019dbc4080a1ba2a40b45'
         owner_id: 1392439
         repo_id: 553592661
-    'dtolnay/rust-toolchain@1.98.0':
-        ref: '1.98.0'
-        commit: 'sha1-516c5a67e611cdaf2ef0bb5d78620e3c7d245fe6'
-        owner_id: 1940490
-        repo_id: 260749683
-    'dtolnay/rust-toolchain@stable':
-        ref: 'stable'
-        commit: 'sha1-39008827e6b4319a349e9a42dfc90579dd25f1ca'
+    'dtolnay/rust-toolchain@master':
+        ref: 'master'
+        commit: 'sha1-d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         owner_id: 1940490
         repo_id: 260749683
     'ilammy/msvc-dev-cmd@v1.13.0':

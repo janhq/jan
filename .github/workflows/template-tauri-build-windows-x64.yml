@@ -138,7 +138,9 @@ jobs:
       - name: Install jq
         uses: dcarbone/install-jq-action@v3.2.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
 
       - name: Install ctoml
         run: |
