@@ -43,7 +43,7 @@
     "errorInvalidType": "نوع غير صالح '{{type}}' للخادم '{{serverName}}'. يجب أن يكون النوع 'stdio' أو 'http' أو 'sse'",
     "save": "حفظ"
   },
-  "checkParams": "يرجى التحقق من المعلمات وفقًا للدليل التعليمي.",
+  "checkParams": "يرجى التحقق من المعاملات وفقًا للدليل التعليمي.",
   "title": "خوادم MCP",
   "experimental": "تجريبي",
   "editAllJson": "تعديل JSON لجميع الخوادم",
