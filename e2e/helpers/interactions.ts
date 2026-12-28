@@ -175,6 +175,13 @@ export function menuItem(text: string) {
  * triggers are transparent until something in their row has focus.
  */
 export async function pickFromMenu(triggerSelector: string, itemText: string) {
+  // The last menu fades out, then hands focus back to its own trigger. Opening
+  // this one before that sends the Enter below to the wrong trigger.
+  await $('[role="menu"]').waitForExist({
+    reverse: true,
+    timeout: 30_000,
+    timeoutMsg: `another menu is still open, so "${itemText}" cannot be picked`,
+  })
   const trigger = await $(triggerSelector)
   await trigger.waitForExist({ timeout: 30_000 })
   await trigger.click()
