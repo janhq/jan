@@ -42,6 +42,7 @@
   "welcomeTitle": "Jan needs to set up on your system",
   "welcomeBody": "This takes a few minutes: Jan downloads its inference engine and a small model for file search. You can keep using your computer while it runs.",
   "startSetup": "Let's start",
+  "useExistingProvider": "Use an existing provider",
   "stageSetup": "Setting up the local engine",
   "badgeGpu": "Will use your GPU",
   "badgeCpu": "Will run on CPU",

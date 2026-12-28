@@ -899,6 +899,16 @@ function SetupScreen() {
                     </button>
                   </div>
                 )}
+
+                {(currentPage.id === 'welcome' || currentPage.id === 'model') && (
+                  <Button
+                    className="mt-3 w-full"
+                    variant="outline"
+                    onClick={() => navigate({ to: route.settings.model_providers })}
+                  >
+                    {t('setup:useExistingProvider')}
+                  </Button>
+                )}
               </>
             )}
           </div>
