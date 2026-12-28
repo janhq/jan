@@ -114,10 +114,6 @@ vi.mock('@/constants/localStorage', () => ({
   CACHE_EXPIRY_MS: 60000,
 }))
 
-vi.mock('@/constants/routes', () => ({
-  route: { home: '/', hub: { index: '/hub/' } },
-}))
-
 vi.mock('@/constants/models', () => ({
   SETUP_SCREEN_QUANTIZATIONS: ['q4_k_m', 'q8_0'],
 }))
@@ -242,6 +238,20 @@ describe('SetupScreen', () => {
   })
 
   describe('welcome gate', () => {
+    it('opens provider settings without starting local setup', async () => {
+      await renderSetup()
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'setup:useExistingProvider' })
+      )
+
+      expect(hoisted.navigateMock).toHaveBeenCalledWith({
+        to: '/settings/providers',
+      })
+      expect(hoisted.startEngineSetupMock).not.toHaveBeenCalled()
+      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
+    })
+
     it('opens on the welcome page', async () => {
       await renderSetup()
 
@@ -565,6 +575,19 @@ describe('SetupScreen', () => {
   })
 
   describe('model page', () => {
+    it('opens provider settings without downloading the recommended model', async () => {
+      await renderPastSetup()
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'setup:useExistingProvider' })
+      )
+
+      expect(hoisted.navigateMock).toHaveBeenCalledWith({
+        to: '/settings/providers',
+      })
+      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
+    })
+
     it('offers exactly one model card', async () => {
       await renderPastSetup()
       expect(screen.getAllByTestId('setup-model-card')).toHaveLength(1)
