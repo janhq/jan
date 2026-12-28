@@ -82,8 +82,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
 
-      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.98.0
           components: clippy
 
       - uses: Swatinem/rust-cache@v2.9.3
@@ -130,7 +131,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
 
-      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
 
       - uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -235,7 +238,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
 
-      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
 
       - uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -310,8 +315,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
 
-      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.98.0
           components: clippy
 
       - uses: Swatinem/rust-cache@v2.9.3
@@ -344,7 +350,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
 
-      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
 
       - uses: Swatinem/rust-cache@v2.9.3
         with:

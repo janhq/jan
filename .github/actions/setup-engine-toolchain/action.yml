@@ -291,9 +291,14 @@ runs:
 
 
     # nvcc on Windows accepts only cl as its host compiler and finds it on PATH.
+    # Pinned to the VS 2022 toolset, which the image installs beside its default:
+    # that default moves with the image, and CUDA 13.2's cudafe++ crashes on
+    # 14.52 (0xC0000005 in cmake's compiler check).
     - name: Enter the MSVC developer environment for nvcc
       if: runner.os == 'Windows' && contains(inputs.variant, 'cuda')
       uses: ilammy/msvc-dev-cmd@v1.13.0
+      with:
+        toolset: '14.44'
 
     # Inside a VS developer environment rustc takes link.exe from PATH, and make
     # runs its recipes through Git's sh.exe, whose MSYS runtime prepends its own

@@ -37,7 +37,9 @@ jobs:
         run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
 
       - name: Install node
         uses: actions/setup-node@v4.4.0
