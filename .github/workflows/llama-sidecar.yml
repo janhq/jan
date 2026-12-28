@@ -40,6 +40,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev
 
+      # The first start of a downloaded server is the slow one, and the desktop
+      # gives up after 30 s. Kept apart from the tests so that the number is
+      # visible and does not count against whichever of them runs first.
+      - name: Time a first and a second start
+        shell: bash
+        run: |
+          server="$(bash src-tauri/build-utils/fetch-llama-server.sh)"
+          time "$server" --list-devices
+          time "$server" --list-devices
+
       # The runner's rustup installs what rust-toolchain.toml names.
       - name: Run the sidecar tests
         shell: bash

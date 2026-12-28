@@ -20,6 +20,8 @@ use tauri_plugin_llamacpp::engine::PINNED_TAG;
 /// desktop waits 15 s for the whole exit.
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(8);
 
+const DEVICES_GRACE: Duration = Duration::from_secs(1);
+
 /// Never argv: any process on the machine can read another's command line.
 const API_KEY_ENV: &str = "JAN_LLAMA_API_KEY";
 
@@ -94,10 +96,13 @@ async fn main() {
         return;
     }
 
-    // Together, because the desktop allows 30 s for the handshake and a cold
-    // antivirus scan makes each start slow.
-    let (version, devices) = tokio::join!(sidecar::check_version(&exe), sidecar::devices(&exe));
-    version.unwrap_or_else(|e| fail(3, e));
+    // Alongside the start and only waited for briefly after it: the first run
+    // of a freshly installed server can take many seconds, the desktop allows
+    // 30 s for the handshake, and it can do without this.
+    let devices = {
+        let exe = exe.clone();
+        tokio::spawn(async move { sidecar::devices(&exe).await })
+    };
 
     let (sidecar, listener) = Sidecar::start(SidecarConfig {
         server: &exe,
@@ -110,6 +115,11 @@ async fn main() {
     .await
     .unwrap_or_else(|e| fail(4, e));
     let sidecar = Arc::new(sidecar);
+    let devices = tokio::time::timeout(DEVICES_GRACE, devices)
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .and_then(Result::ok);
 
     println!(
         "{}",
@@ -120,7 +130,7 @@ async fn main() {
             // The published builds do not say which CUDA they were built with.
             "cuda_toolkit": null,
             // `null` is "not reported", which is not the same as "no GPU".
-            "devices": devices.ok().map(|found| {
+            "devices": devices.map(|found| {
                 found
                     .iter()
                     .map(|d| serde_json::json!({ "id": d["id"], "name": d["name"] }))

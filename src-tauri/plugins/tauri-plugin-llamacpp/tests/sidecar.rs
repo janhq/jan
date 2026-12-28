@@ -869,6 +869,14 @@ async fn a_crashed_model_takes_nothing_else_down() {
     let last: Value = serde_json::from_str(last.unwrap()).unwrap();
     assert!(last["error"]["message"].is_string(), "{rest}");
 
+    engine.chat("b").await;
+    eventually("the crash is noticed", async || {
+        engine.status("a").await == "unloaded"
+    })
+    .await;
+    assert_eq!(engine.entry("a").await["status"]["failed"], true);
+    engine.chat("a").await;
+
     // The same for a client that asked for the reply in one piece.
     let whole = engine.post(
         "/v1/chat/completions",
@@ -890,13 +898,6 @@ async fn a_crashed_model_takes_nothing_else_down() {
     let ((status, text), ()) = tokio::join!(whole, crash);
     assert!(status >= 500, "{status}: {text}");
 
-    engine.chat("b").await;
-    eventually("the crash is noticed", async || {
-        engine.status("a").await == "unloaded"
-    })
-    .await;
-    assert_eq!(engine.entry("a").await["status"]["failed"], true);
-    engine.chat("a").await;
     engine.stop().await;
 }
 
@@ -945,26 +946,4 @@ async fn a_missing_preset_is_a_clear_start_error() {
         .await
         .expect_err("it should not start");
     assert!(err.to_string().contains("could not read"), "{err}");
-}
-
-/// Needs no download: the server here is a stand-in.
-#[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
-async fn a_llama_server_other_than_the_pinned_one_is_refused() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
-    let fake = dir.path().join("llama-server");
-    std::fs::write(&fake, "#!/bin/sh\necho 'version: 0.9.0 (build 4242, commit abc)'\n").unwrap();
-    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let preset = dir.path().join("p.ini");
-    std::fs::write(&preset, "[*]\nparallel = 1\n").unwrap();
-
-    let env = HashMap::from([(
-        "JAN_LLAMA_SERVER_BIN".to_string(),
-        fake.to_string_lossy().into_owned(),
-    )]);
-    let err = worker::spawn(&sidecar_exe(), &preset, 0, KEY, 1, 0, env, None)
-        .await
-        .expect_err("it should not start");
-    assert!(err.to_string().contains("build 4242"), "{err}");
 }

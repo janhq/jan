@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path'
 import type { TauriCapabilities, TauriServiceOptions } from '@wdio/tauri-service'
 import { SevereServiceError } from 'webdriverio'
 import { janUserDataDir } from './helpers/paths.js'
+import { seedLocalModel } from './helpers/local-model.js'
 import { isolationEnv } from './isolation.js'
 import { selectScenario } from './migration.js'
 import { assertSafeE2eHome, assertSafeLaunchEnvironment, canonicalPath, containsPath, launchContext } from './launch-guard.js'
@@ -219,6 +220,10 @@ if (scenario !== 'migration' && !process.env.JAN_E2E_EMBEDDER_DOWNLOAD) {
   }
 }
 
+// Before the app starts, because it hands its model list to the engine then.
+const localModel = scenario === 'migration' ? undefined : process.env.JAN_E2E_GGUF
+if (localModel) seedLocalModel(testHome, localModel)
+
 // Resolved exactly as the service resolves it -- getEmbeddedPort(): the
 // TAURI_WEBDRIVER_PORT env var, else a hardcoded 4445.
 const driverPort = Number(process.env.TAURI_WEBDRIVER_PORT) || 4445
@@ -278,7 +283,10 @@ export const config: WebdriverIO.Config = {
   // nothing and reads only the sidebar, the settings menu and where a URL
   // lands, so it would pass anywhere; last keeps the three calibrated specs in
   // the order they were tuned in.
-  specs: scenario === 'migration' ? ['./specs/migration.e2e.ts'] : [
+  //
+  // local-model.e2e.ts runs alone: a profile with a model in it is not the
+  // first run that smoke.e2e.ts asserts.
+  specs: scenario === 'migration' ? ['./specs/migration.e2e.ts'] : localModel ? ['./specs/local-model.e2e.ts'] : [
     './specs/smoke.e2e.ts',
     './specs/chat.e2e.ts',
     './specs/message-actions.e2e.ts',

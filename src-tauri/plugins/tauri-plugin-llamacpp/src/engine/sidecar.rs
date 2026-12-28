@@ -53,8 +53,10 @@ pub const SERVER_BIN_ENV: &str = "JAN_LLAMA_SERVER_BIN";
 /// instead would put the key in argv and leave the children open.
 const UPSTREAM_KEY_ENV: &str = "LLAMA_API_KEY";
 
-const START_TIMEOUT: Duration = Duration::from_secs(20);
-const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+/// Just under the 30 s the desktop gives the handshake, so that a server too
+/// slow to start is reported as that.
+const START_TIMEOUT: Duration = Duration::from_secs(28);
+const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
 const STATUS_POLL: Duration = Duration::from_millis(50);
 /// The router force-kills a child that ignores its exit command after 10 s.
 const UNLOAD_TIMEOUT: Duration = Duration::from_secs(20);
@@ -107,24 +109,20 @@ async fn probe(exe: &Path, flag: &str) -> Result<String, String> {
     ))
 }
 
-/// Refuses a server other than the pinned release. Saved KV caches are stamped
-/// with the pinned build, so another one would be fed states it did not write.
-pub async fn check_version(exe: &Path) -> Result<(), String> {
-    let out = probe(exe, "--version").await?;
-    match parse_build_number(&out) {
-        Some(b) if b == PINNED_BUILD_NUMBER => Ok(()),
-        other => Err(format!(
-            "{} is llama.cpp build {}, but Jan is pinned to {PINNED_TAG}",
-            exe.display(),
-            other.unwrap_or("unknown")
-        )),
+/// Refuses a server other than the pinned release, from its `/props`. Saved KV
+/// caches are stamped with the pinned build, so another one would be fed states
+/// it did not write.
+fn check_build(props: &Value) -> Result<(), String> {
+    // `b12359-b1b770d90`
+    let build = props["build_info"].as_str().unwrap_or("unknown");
+    let number = build.split('-').next().and_then(|b| b.strip_prefix('b'));
+    if number == Some(PINNED_BUILD_NUMBER) {
+        Ok(())
+    } else {
+        Err(format!(
+            "this llama-server is build {build}, but Jan is pinned to {PINNED_TAG}"
+        ))
     }
-}
-
-fn parse_build_number(version_output: &str) -> Option<&str> {
-    let rest = version_output.split_once("(build ")?.1;
-    let end = rest.find(|c: char| !c.is_ascii_digit())?;
-    (end > 0).then(|| &rest[..end])
 }
 
 /// The offloadable devices, in the worker's `--list-devices` shape:
@@ -740,6 +738,13 @@ impl Sidecar {
 
         let preset = RouterPreset::create(&applied.ini)?;
         let router = Router::start(config.server, &preset.0, &config.api_key).await?;
+        if let Err(e) = match router.call(Method::GET, "/props", &[], None).await {
+            Ok(props) => check_build(&props),
+            Err(e) => Err(e),
+        } {
+            router.stop().await;
+            return Err(e);
+        }
         Ok((
             Self {
                 port,
@@ -1551,13 +1556,16 @@ mod tests {
     }
 
     #[test]
-    fn the_build_number_is_read_from_the_version_line() {
-        assert_eq!(
-            parse_build_number("version: 1.0.0-dev (build 12359, commit b1b770d90)\n"),
-            Some("12359")
-        );
-        assert_eq!(parse_build_number("version: 1.0.0"), None);
-        assert_eq!(parse_build_number("(build , commit x)"), None);
+    fn only_the_pinned_build_is_accepted() {
+        assert_eq!(check_build(&json!({"build_info": "b12359-b1b770d90"})), Ok(()));
+        for other in [
+            json!({"build_info": "b12360-abc"}),
+            json!({"build_info": "b123591-abc"}),
+            json!({"build_info": "unknown"}),
+            json!({}),
+        ] {
+            assert!(check_build(&other).unwrap_err().contains(PINNED_TAG), "{other}");
+        }
     }
 
     #[test]
