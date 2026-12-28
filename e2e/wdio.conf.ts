@@ -222,7 +222,11 @@ if (scenario !== 'migration' && !process.env.JAN_E2E_EMBEDDER_DOWNLOAD) {
 
 // Before the app starts, because it hands its model list to the engine then.
 const localModel = scenario === 'migration' ? undefined : process.env.JAN_E2E_GGUF
-if (localModel) seedLocalModel(testHome, localModel)
+if (localModel) {
+  seedLocalModel(testHome, localModel)
+  // Generated weights rarely choose to stop, so llama.cpp's own default cap does.
+  process.env.LLAMA_ARG_N_PREDICT ??= '64'
+}
 
 // Resolved exactly as the service resolves it -- getEmbeddedPort(): the
 // TAURI_WEBDRIVER_PORT env var, else a hardcoded 4445.
