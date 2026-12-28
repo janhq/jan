@@ -148,7 +148,9 @@ jobs:
             Add-Content $env:GITHUB_PATH 'C:\ProgramData\chocolatey\bin'
           }
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
 
       # The plugin depends on tauri, so building its binary needs the GUI
       # headers even though the worker itself has no window. Idempotent, and

@@ -68,6 +68,18 @@ pub enum LoadSpec {
     },
 }
 
+impl LoadSpec {
+    /// What a saved KV cache of a model started this way has to match.
+    pub fn identity(&self, model_id: &str) -> super::slots::Identity {
+        let body = match self {
+            LoadSpec::Preset { body, .. } => body,
+            LoadSpec::Args(args) => args,
+        };
+        let path = spec_model_path(body).map(std::path::PathBuf::from);
+        super::slots::Identity::new(model_id, body, path.as_deref())
+    }
+}
+
 /// What `GET /models` reports per entry. The names match llama.cpp's router
 /// (`server_model_status` in `server-models.h`) because the plugin's polling
 /// arm (`commands::evaluate_load_poll`) already parses exactly these values, and
@@ -184,17 +196,7 @@ impl Registry {
     /// against what the model was actually loaded with. `None` means the model
     /// is not registered at all, which is not something to guess at.
     pub fn state_identity(&self, model_id: &str) -> Option<super::slots::Identity> {
-        let spec = self.specs.get(model_id)?;
-        let body = match spec {
-            LoadSpec::Preset { body, .. } => body.clone(),
-            LoadSpec::Args(args) => args.clone(),
-        };
-        let path = spec_model_path(&body).map(std::path::PathBuf::from);
-        Some(super::slots::Identity::new(
-            model_id,
-            &body,
-            path.as_deref(),
-        ))
+        self.specs.get(model_id).map(|spec| spec.identity(model_id))
     }
 
     pub fn is_loaded(&self, model_id: &str) -> bool {

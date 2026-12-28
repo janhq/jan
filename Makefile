@@ -571,6 +571,14 @@ check-engine-tests: engine-source check-engine-toolchain
 	@echo "Compiling engine test suites (variant: $(JAN_ENGINE_VARIANT), features: $(ENGINE_FEATURES))"
 	cd $(ENGINE_PLUGIN_DIR) && cargo test --features $(ENGINE_FEATURES) --no-run
 
+# Trial: runs jan-llama-sidecar against llama.cpp's released llama-server.
+# Compiles no llama.cpp, so it needs neither cmake nor a GPU toolchain.
+test-llama-sidecar:
+	JAN_LLAMA_SERVER_BIN="$$(bash src-tauri/build-utils/fetch-llama-server.sh)" && \
+	export JAN_LLAMA_SERVER_BIN && \
+	cd $(ENGINE_PLUGIN_DIR) && \
+	cargo test --locked --test sidecar -- --include-ignored
+
 # Debug worker for local dev. Same staging, so `make dev` behaves like a bundle.
 build-engine-dev: engine-source check-engine-toolchain
 	@echo "Building llama.cpp engine worker (dev, variant: $(JAN_ENGINE_VARIANT), jobs: $(if $(JAN_ENGINE_JOBS),$(JAN_ENGINE_JOBS),all cores))"

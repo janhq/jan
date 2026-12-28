@@ -24,6 +24,7 @@ pub mod http;
 pub mod model_plan;
 pub mod preset;
 pub mod registry;
+pub mod sidecar;
 pub mod slots;
 pub mod watcher;
 pub mod worker;
@@ -120,6 +121,11 @@ impl Route {
             self,
             Self::Completions | Self::CompletionsOai | Self::ChatCompletions
         )
+    }
+
+    /// Whether a streamed reply closes with OpenAI's `data: [DONE]`.
+    pub const fn ends_with_done(self) -> bool {
+        matches!(self, Self::CompletionsOai | Self::ChatCompletions)
     }
 
     /// Maps an HTTP path as the local API server sees it, so `proxy.rs` can

@@ -100,7 +100,9 @@ jobs:
           appendFileSync(process.env.GITHUB_ENV, `JAN_E2E_HOME=${home}\n`)
           NODE
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
 
       # No cargo cache on purpose. rust-check.yml's policy of restoring on
       # branches and saving only on main would not help here and would hurt:
