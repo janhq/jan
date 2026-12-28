@@ -56,7 +56,7 @@ Anthropic. Each one turns an OpenAI chat request into the provider's format and 
 
 - The server refuses to listen on a non-loopback address without an API key.
 - It checks the host and origin of requests, so a web page cannot reach it under another name.
-- Running tools on the server is off by default, because any program that can reach the port could then run them.
+- Running tools on the server is off by default, because any program that can reach the port could then run them. When it is on, the [Rust agent loop](/code-wiki/agent-and-cli#how-it-relates-to-the-desktop-app) also answers `/chat/completions` and `/messages` requests that are not streamed.
 
 ## Source files
 

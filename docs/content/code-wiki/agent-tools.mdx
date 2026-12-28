@@ -64,8 +64,12 @@ The command line agent has its own settings for the sandbox and approvals. Those
 
 ## Workspace
 
-Tools keep their files under `agent-workspace` in the data folder: `memory`, `skills`, and a working folder for each thread and session. A skill is a folder
-with a `SKILL.md`. Memory is a set of Markdown files with a generated index.
+A skill is a folder with a `SKILL.md`. Memory is a set of Markdown files with a generated index. The desktop app and the `jan` command keep them in different places and do not share them:
+
+| | Skills and memory |
+| --- | --- |
+| Desktop app | `agent-workspace/` in the data folder, next to a working folder for each thread and session |
+| `jan` command | `~/.jan/projects/<slug>/` for a project, and `~/.jan/` for the user |
 
 ## Add a tool
 

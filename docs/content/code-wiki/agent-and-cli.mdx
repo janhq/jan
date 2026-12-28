@@ -18,7 +18,10 @@ app. For how to use it, see the [Jan Agent docs](/agent).
 | Settings | `settings.json` | `~/.jan/config.toml` and a project `agent.toml` |
 | Releases | Nightly and version tags | Its own nightly channel |
 
-The desktop app uses the Rust loop in one place only: the API server's `/orchestrations` route.
+The desktop app uses the Rust loop only in its API server, and only when tool execution is turned on there. It is off by default. When it is on, the loop
+handles `/orchestrations`, and requests to `/chat/completions` and `/messages` that do not ask for a streamed reply. Chat and Cowork never use it.
+
+Skills and memory are separate too. The two products use the same file formats, but each reads its own folders. See [Workspace](/code-wiki/agent-tools#workspace).
 
 ## The loop
 
