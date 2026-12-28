@@ -1,0 +1,38 @@
+{
+  "welcome": "مرحبًا، كيف حالك؟",
+  "description": "كيف يمكنني مساعدتك اليوم؟",
+  "temporaryChat": "محادثة مؤقتة",
+  "temporaryChatDescription": "ابدأ محادثة مؤقتة لن تُحفظ في سجل محادثاتك.",
+  "status": {
+    "empty": "لم يُعثر على محادثات"
+  },
+  "sendMessage": "إرسال رسالة",
+  "newConversation": "محادثة جديدة",
+  "clearHistory": "مسح السجل",
+  "embeddings": {
+    "title": "جارٍ تحضير مستنداتك",
+    "description": "جارٍ فهرسة الملفات المرفقة حتى يمكن البحث فيها والاستشهاد بها. قد يستغرق ذلك بعض الوقت للمستندات الكبيرة."
+  },
+  "actions": {
+    "regenerate": "إعادة توليد الرد",
+    "askAgain": "إعادة السؤال",
+    "continue": "متابعة التوليد",
+    "remember": "حفظ في الذاكرة",
+    "rememberSaved": "تم الحفظ في الذاكرة باسم «{{name}}»",
+    "rememberExists": "موجود بالفعل في الذاكرة باسم «{{name}}»",
+    "rememberFailed": "تعذّر الحفظ في الذاكرة"
+  },
+  "done": "تم",
+  "webSources": "عدد المصادر: {{count}}",
+  "reasoning": {
+    "label": "التفكير...",
+    "thinking": "جارٍ التفكير",
+    "working": "جارٍ العمل...",
+    "showFullTimeline": "عرض الجدول الزمني الكامل",
+    "showCurrentStep": "عرض الخطوة الحالية فقط",
+    "thoughtForAWhile": "فكّر لبضع ثوانٍ",
+    "thoughtFor": "فكّر لمدة {{duration}}",
+    "workedForAWhile": "عمل لبضع ثوانٍ",
+    "workedFor": "عمل لمدة {{duration}}"
+  }
+}

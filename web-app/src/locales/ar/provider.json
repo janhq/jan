@@ -1,0 +1,19 @@
+{
+  "addProvider": "إضافة مزوّد",
+  "addOpenAIProvider": "إضافة مزوّد مخصّص",
+  "nameLabel": "الاسم",
+  "enterNameForProvider": "اسم المزوّد (مثل my-llm-server)",
+  "apiTypeLabel": "تنسيق API",
+  "apiTypeOpenAI": "متوافق مع OpenAI",
+  "apiTypeAnthropic": "متوافق مع Anthropic",
+  "baseUrlLabel": "عنوان URL الأساسي",
+  "baseUrlPlaceholder": "https://your-endpoint/v1",
+  "baseUrlPlaceholderAnthropic": "https://api.anthropic.com/v1",
+  "apiKeyLabel": "مفتاح API",
+  "apiKeyPlaceholder": "الصق مفتاح API الخاص بك",
+  "invalidBaseUrl": "يجب أن يكون عنوان URL الأساسي صالحًا من نوع http(s)",
+  "globalSettings": "الإعدادات العامة",
+  "stripReasoning": "إزالة التفكير من السياق",
+  "stripReasoningDesc": "أزِل محتوى التفكير أو الاستدلال من الأدوار السابقة قبل إعادة إرسال السجل، عبر جميع المزوّدين. يحسّن هذا إعادة استخدام KV-cache للنماذج المحلية، لكن بعض النماذج (مثل إصدارات Qwen الأحدث) توصي بإبقائه لتحسين الاستدلال عبر الأدوار المتعددة.",
+  "providerAlreadyExists": "يوجد مزوّد باسم {{name}} بالفعل."
+}
