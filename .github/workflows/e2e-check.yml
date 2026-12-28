@@ -3,9 +3,8 @@
 # it never touches e2e/ -- so without this, an e2e-only change would go through
 # CI entirely unvalidated.
 # This runs focused launch-guard unit tests, typechecks, and checks the lockfile. It does
-# NOT run the suite: that needs a full Tauri app build, 6-11 min cold on the
-# hosted images, which is why running it is nightly work. See e2e-suite.yml, which does launch the app
-# on all four platforms and can be dispatched by hand against any branch.
+# NOT run the suite, which needs a full Tauri app build: e2e-suite.yml does that,
+# on Linux for each pull request and nightly on all four platforms.
 name: e2e harness check
 
 on:

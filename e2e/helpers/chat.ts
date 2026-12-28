@@ -1,4 +1,4 @@
-import { $ } from '@wdio/globals'
+import { browser, $ } from '@wdio/globals'
 
 import { clickWhenReady } from './interactions.js'
 
@@ -54,4 +54,24 @@ export async function waitForStreamToFinish(timeout = 60_000) {
       'with the path in the body -- check the driver log before suspecting a ' +
       'hang.',
   })
+}
+
+/** Send `prompt` in a new thread and return the id the router lands on. */
+export async function startThread(prompt: string): Promise<string> {
+  await sendPrompt(prompt)
+  let threadId = ''
+  await browser.waitUntil(
+    async () => {
+      const path = await browser.execute(() => window.location.pathname)
+      threadId = path.startsWith('/threads/')
+        ? path.slice('/threads/'.length)
+        : ''
+      return threadId.length > 0
+    },
+    {
+      timeout: 30_000,
+      timeoutMsg: 'the router never moved to /threads/<id> after a send',
+    }
+  )
+  return threadId
 }

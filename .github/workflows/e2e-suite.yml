@@ -1,11 +1,10 @@
-# Runs the desktop e2e suite against a real Jan build on all four supported
-# platforms. e2e-check.yml is the per-PR gate and only type-checks the harness;
-# this is the one that launches the app and drives it.
+# Runs the desktop e2e suite against a real Jan build: on Linux for every pull
+# request that can affect it, and nightly on all four supported platforms.
+# e2e-check.yml only type-checks the harness; this launches the app and drives it.
 #
-# Nightly rather than per-PR because the cost is the build, not the tests: the
-# suite itself is ~25s, `yarn build:e2e:app` is minutes. Promoting the Linux leg
-# to pull_request once we have a run history is a one-line change; doing it
-# before we know the flake rate would block merges on an unmeasured job.
+# One platform per pull request because the cost is the build, not the tests, and
+# the Windows legs are the slow ones. Dispatch the workflow against a branch for
+# the other three when a change is platform-specific.
 #
 # Deliberately not folded into jan-tauri-build-nightly.yaml: that pipeline
 # publishes to S3, and its artifacts are release bundles built without the `e2e`
@@ -14,6 +13,12 @@
 name: e2e suite
 
 on:
+  # No paths filter, for the reason given in rust-check.yml: a workflow a filter
+  # skips never reports, so ci-ok could not be made a required check.
+  pull_request:
+    branches:
+      - main
+      - release/**
   # Two hours after jan-tauri-build-nightly, so a broken build is already
   # visible and this is not the first thing anyone has to triage.
   schedule:
@@ -35,6 +40,10 @@ concurrency:
   group: e2e-suite-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   # Same shape as engine-build.yml's `variants` job: a dispatch input cannot
   # filter a static matrix, so the matrix is data this job emits.
@@ -43,9 +52,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       include: ${{ steps.select.outputs.include }}
+      e2e: ${{ steps.areas.outputs.e2e }}
     steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          sparse-checkout: .github
+      - id: areas
+        uses: $/.github/actions/changed-areas
       - id: select
         shell: bash
+        env:
+          PICK: ${{ github.event_name == 'pull_request' && 'linux' || inputs.platforms }}
         run: |
           # `xvfb` marks the one leg with no display of its own. Measured on the
           # images current in Sept 2026 rather than assumed, and these labels do
@@ -59,16 +76,16 @@ jobs:
             {"name":"windows-x64","runs-on":"windows-latest"},
             {"name":"windows-arm64","runs-on":"windows-11-arm"}
           ]'
-          pick='${{ inputs.platforms }}'
-          if [ -z "$pick" ] || [ "$pick" = all ]; then
+          if [ -z "$PICK" ] || [ "$PICK" = all ]; then
             echo "include=$(echo "$all" | jq -c .)" >> "$GITHUB_OUTPUT"
           else
-            echo "include=$(echo "$all" | jq -c --arg n "$pick" '[.[] | select(.name == $n)]')" >> "$GITHUB_OUTPUT"
+            echo "include=$(echo "$all" | jq -c --arg n "$PICK" '[.[] | select(.name == $n)]')" >> "$GITHUB_OUTPUT"
           fi
 
   suite:
     name: e2e (${{ matrix.name }})
     needs: platforms
+    if: needs.platforms.outputs.e2e == 'true'
     runs-on: ${{ matrix.runs-on }}
     # Roughly 3x the slowest cold leg measured on the hosted images: 14.1 min on
     # windows-x64 (11.3 of it cargo), 13.9 on windows-arm64, 10.9 on linux,
@@ -96,8 +113,9 @@ jobs:
           import { appendFileSync, mkdtempSync, realpathSync } from 'node:fs'
           import { tmpdir } from 'node:os'
           import { join } from 'node:path'
-          const home = mkdtempSync(join(realpathSync(tmpdir()), 'jan-e2e-'))
-          appendFileSync(process.env.GITHUB_ENV, `JAN_E2E_HOME=${home}\n`)
+          const temp = realpathSync(tmpdir())
+          const home = mkdtempSync(join(temp, 'jan-e2e-'))
+          appendFileSync(process.env.GITHUB_ENV, `JAN_E2E_HOME=${home}\nE2E_TEMP=${temp}\n`)
           NODE
 
       - uses: dtolnay/rust-toolchain@master
@@ -155,6 +173,7 @@ jobs:
       # --immutable here but not at the root: e2e/ is a standalone project with
       # its own lockfile, which is the same reason e2e-check.yml can enforce it.
       - name: Install the e2e harness
+        id: harness
         working-directory: e2e
         run: yarn install --immutable
 
@@ -168,6 +187,23 @@ jobs:
         working-directory: e2e
         run: yarn test
 
+      # Launches the app twice on a profile written by 0.8.3 and checks that every
+      # thread and setting survives. It owns its profile, so it refuses an
+      # inherited one. Runs even when the suite failed: the two are independent.
+      - name: Upgrade a 0.8.3 profile (under Xvfb)
+        if: ${{ !cancelled() && matrix.xvfb && steps.harness.outcome == 'success' }}
+        working-directory: e2e
+        env:
+          JAN_E2E_HOME: ''
+        run: xvfb-run -a yarn test:migration
+
+      - name: Upgrade a 0.8.3 profile
+        if: ${{ !cancelled() && !matrix.xvfb && steps.harness.outcome == 'success' }}
+        working-directory: e2e
+        env:
+          JAN_E2E_HOME: ''
+        run: yarn test:migration
+
       # A failed run is otherwise undiagnosable after the runner is gone: the
       # spec reporter says which assertion failed but not which selector the
       # polling helper gave up on, and the profile holds the app's own logs,
@@ -177,15 +213,48 @@ jobs:
       # skipped when the job is cancelled, which would drop the diagnostics in
       # the one case the timeout above exists for -- a run wedged waiting on a
       # driver session. It also means a green run keeps its log, which is what
-      # you want to diff against when a later one goes red. Four small files.
-      - name: Upload logs and profile
+      # you want to diff against when a later one goes red.
+      #
+      # Two artifacts because one cannot hold both on Windows: the checkout is on
+      # D: and the profile on C:, and upload-artifact needs a common root.
+      - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
           name: e2e-logs-${{ matrix.name }}
-          path: |
-            e2e/logs
-            ${{ env.JAN_E2E_HOME }}
-            !${{ env.JAN_E2E_HOME }}/AppData/Local/*/EBWebView
+          path: e2e/logs
           retention-days: 7
           if-no-files-found: warn
+
+      # The migration profile is only still there when that test failed.
+      - name: Upload profiles
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: e2e-profile-${{ matrix.name }}
+          path: |
+            ${{ env.JAN_E2E_HOME }}
+            ${{ env.E2E_TEMP }}/jan-e2e-migration-*
+            !${{ env.E2E_TEMP }}/jan-e2e-*/AppData/Local/*/EBWebView
+          retention-days: 7
+          if-no-files-found: warn
+
+  # The one check to mark required, for the reason given on rust-check's ci-ok:
+  # the suite reports "skipped" on a pull request that cannot affect it.
+  ci-ok:
+    name: E2E passed
+    if: always()
+    needs: [platforms, suite]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail on a failed or cancelled job
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

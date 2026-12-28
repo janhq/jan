@@ -12,6 +12,8 @@
 #   cli     app_lib as the cli feature set compiles it
 #   jan_cli the standalone jan-cli crate, which depends on app_lib
 #   adk     the JavaScript and Python ADKs, which drive the jan binary
+#   e2e     the desktop end-to-end suite: the suite itself, or any part of the
+#           app it builds and drives (ts or rust)
 #   app     JSON list of rust-check `app` matrix configs to lint
 #   crates  JSON list of rust-check `crates` matrix entries to lint
 #
@@ -22,7 +24,7 @@
 # Cases: changed-areas.test.sh.
 set -euo pipefail
 
-ts=false mlx=false rust=false cli=false jan_cli=false adk=false
+ts=false mlx=false rust=false cli=false jan_cli=false adk=false e2e=false
 declare -A crates=()
 
 all_crates=(
@@ -135,6 +137,10 @@ else
       adk/* | packages/adk/*)
         adk=true
         ;;
+      e2e/*.md) ;;
+      e2e/* | .github/workflows/e2e-suite.yml)
+        e2e=true
+        ;;
       # Everything `make test-ci-rust` runs besides cargo: the resource stubs,
       # the bundled-binary download and the icon build, plus coverage.
       scripts/stub-tauri-resources.mjs | scripts/rust-coverage.sh | \
@@ -151,6 +157,9 @@ if [ "$jan_cli" = true ]; then
   adk=true
 fi
 
+# After the loop, so whatever turned ts or rust on above reaches it too.
+if [ "$ts" = true ] || [ "$rust" = true ]; then e2e=true; fi
+
 json() {
   [ "$#" -gt 0 ] || { echo '[]'; return; }
   printf '%s\n' "$@" | LC_ALL=C sort | sed 's/.*/"&"/' | paste -sd, - | sed 's/.*/[&]/'
@@ -166,5 +175,6 @@ echo "rust=$rust"
 echo "cli=$cli"
 echo "jan_cli=$jan_cli"
 echo "adk=$adk"
+echo "e2e=$e2e"
 echo "app=$(json ${app[@]+"${app[@]}"})"
 echo "crates=$(json ${crates[@]+"${!crates[@]}"})"

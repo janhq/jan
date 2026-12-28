@@ -86,8 +86,21 @@ expect 'ADK cookbook page' 'docs/src/pages/docs/agent/adk.mdx' \
 
 expect 'ADK example' 'examples/adk/hello.mjs' rust=false jan_cli=true
 
+# The desktop suite runs for its own files and for the app it drives.
+expect 'e2e specs' 'e2e/specs/chat.e2e.ts' e2e=true ts=false rust=false 'app=[]' "$none"
+
+expect 'e2e workflow' '.github/workflows/e2e-suite.yml' e2e=true ts=false rust=false
+
+expect 'e2e README' 'e2e/README.md' e2e=false
+
+expect 'web-app reaches e2e' 'web-app/src/routes/index.tsx' e2e=true
+
+expect 'app crate reaches e2e' 'src-tauri/src/lib.rs' e2e=true
+
+expect 'jan-cli does not reach e2e' 'src-tauri/jan-cli/src/main.rs' e2e=false
+
 expect 'docs site' 'docs/src/pages/index.mdx' \
-  ts=false mlx=false rust=false cli=false jan_cli=false adk=false 'app=[]' "$none"
+  ts=false mlx=false rust=false cli=false jan_cli=false adk=false e2e=false 'app=[]' "$none"
 
 expect 'unknown top-level file runs nothing' 'README.md' \
   ts=false rust=false jan_cli=false adk=false "$none"
@@ -115,7 +128,7 @@ done
 
 # What a push, a dispatch or an unreadable file list gets.
 check '--all' "$(bash "$script" --all < /dev/null)" \
-  ts=true mlx=true rust=true cli=true jan_cli=true adk=true "$all_app" "$all_crates"
+  ts=true mlx=true rust=true cli=true jan_cli=true adk=true e2e=true "$all_app" "$all_crates"
 
 expect 'mixed PR unions its areas' "$(printf '%s\n' web-app/src/a.ts src-tauri/plugins/tauri-plugin-rag/src/lib.rs)" \
   ts=true rust=true cli=false 'crates=["plugins/tauri-plugin-rag"]'
