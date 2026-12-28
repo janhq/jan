@@ -72,7 +72,7 @@ These are advanced settings. You typically only need to adjust them if models ar
 | Feature | What It Does | When You Need It |
 |---------|-------------|------------------|
 | **Engine Version** | Shows which version of llama.cpp you're running | Check compatibility with newer models |
-| **Max Concurrent Models** | Maximum models the router keeps loaded at once | Set to 1 if you want strict single-model operation; 0 means unlimited |
+| **Max Concurrently Loaded Models** | Maximum models Jan keeps loaded at once (default 1) | Raise it to keep several models ready; 0 means unlimited |
 
 <Callout type="info">
 Jan v0.8.0 introduced a router that loads and unloads models on demand. Since v0.8.5, the engine ships with Jan and runs in a separate worker process. Old downloaded backends are no longer used; update Jan rather than installing a backend separately.
@@ -225,7 +225,7 @@ These settings are for fine-tuning model behavior and advanced use cases.
 4. Close other applications using memory
 
 **If running out of memory:**
-1. Set **Max Concurrent Models** to 1 so the router unloads the previous model before loading a new one
+1. Keep **Max Concurrently Loaded Models** at 1 so Jan unloads the previous model before loading a new one
 2. Change KV Cache K/V Type to q8_0 or q4_0
 3. Reduce Context Size in model settings
 4. Enable MLock if you have sufficient RAM

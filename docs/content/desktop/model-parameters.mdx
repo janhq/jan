@@ -79,8 +79,8 @@ Force the model to produce output that matches a specific format.
 
 | Setting | What It Does | Simple Explanation |
 |---------|-------------|-------------------|
-| **Grammar File** | Path to a GBNF grammar file | Constrains every token to match the grammar, useful for code, lists, or custom formats |
-| **JSON Schema File** | Path to a JSON Schema file | Enforces a specific JSON structure in every response |
+| **Grammar (GBNF)** | A GBNF grammar | Constrains every token to match the grammar, useful for code, lists, or custom formats |
+| **JSON Schema** | A JSON Schema | Enforces a specific JSON structure in every response |
 
 ## Hardware Settings
 
@@ -101,7 +101,7 @@ This is like the model's short-term memory - how much of your conversation it ca
 - **Shorter context** = Uses less memory, runs faster, but might "forget" earlier parts of long conversations
 
 <Callout type="info">
-When **Fit to Hardware** is enabled, Jan automatically caps context size based on your model and available memory. This is on by default for Windows and Linux with a discrete GPU, and off by default for integrated GPUs and macOS (Apple Silicon uses unified memory, so the cap is less critical). If fit is disabled, you can set context size freely — but values beyond what your hardware can handle will cause slowdowns or out-of-memory errors.
+The default context size is 8192 tokens. **Fit (auto-adjust to device memory)** in **Settings** > **Model Providers** > **Llama.cpp** can adjust a model to your available memory instead; it is off by default. A context size beyond what your hardware can handle causes slowdowns or out-of-memory errors.
 </Callout>
 
 ## Quick Setup Guide

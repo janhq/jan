@@ -21,13 +21,13 @@ keywords:
 
 import { Settings, FolderOpen } from 'lucide-react'
 
-Jan stores your data locally in JSON format. Your data is yours alone.
+Jan stores your data on your own computer, mostly as JSON files.
 
 ## Open Jan Data Folder
 
 Via Jan:
-1. Settings (<Settings width={16} height={16} style={{display:"inline"}}/>) > General > App Logs
-2. Click **Open Logs**
+1. Go to Settings (<Settings width={16} height={16} style={{display:"inline"}}/>) > **General**
+2. Copy the path shown under **App Data** and open it in your file manager
 
 ![Open Jan Data Folder](./_assets/server-troubleshooting.png)
 
@@ -45,7 +45,7 @@ cd ~/.local/share/Jan/data
 ```
 
 <Callout type="info">
-The data folder location can be customised from **Settings > General > Jan Data Folder**. Once changed, the path above no longer applies — check the Settings page for the active location.
+The data folder location can be customised in **Settings > General**, under **App Data**. Once changed, the path above no longer applies — check the Settings page for the active location.
 </Callout>
 
 ## Directory Structure
@@ -75,9 +75,11 @@ Inside the data folder you will typically find:
 /files/
 /logs/
   app.log
+mcp_config.json
+settings.json
 /llamacpp/
   router.preset.ini
-  /backends/<version>/<backend>/    # downloaded llama.cpp builds
+  /backends/    # only from versions before v0.8.5; no longer used
   /models/
     <org>/<repo>/
       model.yml
@@ -108,7 +110,7 @@ including writable project folders attached in Cowork; dedicated memory and skil
 permanent store.
 
 ### `assistants/`
-Where AI personalities live. The default one (`/assistants/jan/`):
+One folder per assistant. For example, `/assistants/jan/`:
 
 ```json
 {
@@ -161,13 +163,13 @@ Parameters:
 | retrieval_template    | Response format template                                    | string  | None    |
 
 ### `extensions/`
-Add-on central. Organization extensions live in `@janhq/`, solo ones in root.
+The extensions that ship with Jan.
 
 ### `logs/`
-Debugging headquarters (`/logs/app.log`):
-- **[APP]**: Core logs
-- **[SERVER]**: API drama
-- **[SPECS]**: Hardware confessions
+`app.log` holds the app's log. See [How to Get Error Logs](/desktop/troubleshooting#how-to-get-error-logs).
+
+### `settings.json` and `mcp_config.json`
+Your app settings and your MCP servers. `mcp_config.json` can contain API keys, so don't share it.
 
 ### `llamacpp/models/` and `mlx/models/`
 Installed models, organised per engine. Each model has its own `model.yml`:
@@ -185,7 +187,7 @@ Full parameters: [here](/desktop/model-parameters)
 </Callout>
 
 ### `threads/`
-Chat archive. Each thread (`/threads/jan_unixstamp/`) contains:
+Your chats. Each thread (`/threads/jan_unixstamp/`) contains:
 
 - `messages.jsonl`:
 ```json

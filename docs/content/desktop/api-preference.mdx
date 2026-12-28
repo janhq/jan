@@ -73,8 +73,17 @@ curl http://127.0.0.1:1337/v1/messages \
 
 ---
 
+### Other endpoints
+
+| Endpoint | Use |
+| --- | --- |
+| `POST /v1/completions` | OpenAI-compatible text completions |
+| `POST /v1/embeddings` | OpenAI-compatible embeddings |
+| `POST /v1/messages/count_tokens` | Anthropic-compatible token counting |
+| `POST /v1/orchestrations` | Chat in which Jan runs the MCP tools itself. Needs **Execute Tools on Server** in [Local API Server](/desktop/api-server#execute-tools-on-server) |
+
 <Callout type="info">
-**OpenAI Responses API** (`/v1/responses`) support is coming soon.
+Jan's server does not offer the OpenAI Responses API (`/v1/responses`). Set your client to use chat completions instead.
 </Callout>
 
 ## Use With Agents & Integrations
