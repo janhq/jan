@@ -60,7 +60,7 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
           targets: aarch64-apple-darwin x86_64-apple-darwin
