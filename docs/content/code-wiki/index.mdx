@@ -1,0 +1,84 @@
+---
+title: "Code Wiki"
+sidebarTitle: "Overview"
+description: "How Jan is built. Architecture, main flows and source links for people and agents who work on Jan's code."
+keywords: ["Jan", "Jan code wiki", "code wiki", "architecture", "source code", "contributing"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+The Code Wiki explains how Jan works on the inside: what the parts are, how a request moves through
+them, and which files to open when you want to change something. It is written for contributors and
+for coding agents. If you want to use Jan rather than change it, read the
+[Jan Desktop](/desktop) or [Jan Agent](/agent) docs instead.
+
+## Jan in one minute
+
+Jan is a desktop app built with [Tauri 2](https://v2.tauri.app). A React interface runs in the
+system web view, a Rust process owns files, secrets, tools and network listeners, and model engines
+run as separate processes so that a crash in one does not take the app down.
+
+```mermaid
+flowchart TB
+  UI["React interface and built-in extensions<br/>web-app/, extensions/"]
+  RUST["Rust process<br/>src-tauri/"]
+  API["Local API server<br/>127.0.0.1:1337"]
+  MCP["MCP servers"]
+  ENG["Local model engines<br/>llama.cpp worker, MLX server"]
+  CLOUD["Cloud model providers"]
+  UI <-->|"Tauri commands and events"| RUST
+  UI -->|"chat"| ENG
+  UI -->|"chat"| CLOUD
+  RUST -->|"starts and supervises"| ENG
+  RUST <--> MCP
+  RUST --> API
+  API --> ENG
+  API --> CLOUD
+```
+
+The `jan` command line agent is built from the same Rust crate and runs without the desktop app.
+
+## Where to start
+
+| You want to | Read |
+| --- | --- |
+| See how the parts fit together | [Architecture](/code-wiki/architecture) |
+| Change a screen or a setting | [Web app](/code-wiki/web-app) |
+| Follow a chat message from the composer to the reply | [Chat flow](/code-wiki/chat-flow) |
+| Know what Jan writes to disk | [Data and storage](/code-wiki/data-storage) |
+| Work on local models | [llama.cpp engine](/code-wiki/llamacpp-engine), [MLX engine](/code-wiki/mlx-engine), [Model hub and downloads](/code-wiki/models-and-downloads) |
+| Add or fix a cloud provider | [Providers and API server](/code-wiki/providers-and-api-server) |
+| Work on tools and their safety | [Agent tools and sandbox](/code-wiki/agent-tools), [MCP](/code-wiki/mcp) |
+| Build and test your change | [Build, test and release](/code-wiki/build-test-release) |
+
+## Repository map
+
+| Folder | What it holds |
+| --- | --- |
+| [`web-app/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app) | The React and TypeScript interface |
+| [`src-tauri/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri) | The Rust process, its plugins and the packaging configuration |
+| [`src-tauri/jan-cli/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/jan-cli) | The entry point of the `jan` command line binary |
+| [`extensions/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions) | Built-in extensions: assistants, downloads, llama.cpp, MLX, RAG, vector database |
+| [`core/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/core) | `@janhq/core`, the types and service contracts shared by the app and built-in extensions |
+| [`packages/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/packages) | The public extension API, the extension runtime and the TypeScript agent kit |
+| [`mlx-server/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/mlx-server) | The Swift server that runs MLX models |
+| [`protocol/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/protocol) | Generated JSON Schemas for the agent's machine-readable channels |
+| [`adk/python/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/adk/python) | The Python agent kit |
+| [`e2e/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/e2e) | End-to-end tests against a real desktop build |
+| [`docs/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/docs) | An older copy of the docs site. This site is built from the `docs-stable` branch |
+
+## How to read this wiki
+
+- Every page describes one exact commit, named at the top. Source links point to that commit, so they
+  keep matching the text after the code changes. Check the same file on `main` before you rely on a detail.
+- The commit is later than the 0.8.8 release, so some of what you read may not be in the version you have installed.
+- If a page and the code disagree, the code is right. Please
+  [open an issue](https://github.com/janhq/jan/issues) or edit the page.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`README.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/README.md) | Project readme |
+| [`CONTRIBUTING.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/CONTRIBUTING.md) | Contribution guide. Parts of it are out of date, such as the folder list |
+| [`package.json`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/package.json) | Workspaces and top-level scripts |
+| [`Makefile`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/Makefile) | Build and test entry points |

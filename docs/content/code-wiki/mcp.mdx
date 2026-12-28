@@ -1,0 +1,72 @@
+---
+title: "MCP"
+description: "How Jan starts MCP servers, chooses their tools, signs in and recovers from failures."
+keywords: ["Jan", "Jan code wiki", "MCP", "Model Context Protocol", "tools", "OAuth"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Jan is an MCP client: it connects to servers that offer tools to the model. It can also be an MCP server and offer its own tools
+to another program.
+
+## Connections
+
+```mermaid
+flowchart TB
+  F["mcp_config.json"] --> H["core/mcp"]
+  H -->|"stdio"| A["Local program"]
+  H -->|"HTTP or SSE"| B["Remote server"]
+  H --> M["Monitor<br/>restarts with a growing delay"]
+  H --> T["Tool list"]
+  T --> O["Tool selection<br/>mcp-orchestrator"]
+  O --> C["Chat request"]
+```
+
+Servers and settings are in `mcp_config.json` in the data folder. Jan ships with a few example servers, such as
+fetch, filesystem and browser control. All of them are off until the user turns them on.
+
+| Setting | Default |
+| --- | --- |
+| Time limit for one call | 30 seconds |
+| Restart delay | 1 second, doubled each time up to 30 seconds |
+| Longest tool result passed to the model | 40,000 characters |
+| Smart tool selection | On |
+
+## Life of a server
+
+[`helpers.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/helpers.rs) starts a server, watches it and restarts it. Other files handle one problem each:
+
+| File | Problem it solves |
+| --- | --- |
+| [`identity.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/identity.rs) | A late answer from an old connection must not be used by a new one. Tool names offered by two servers are ambiguous, so they are dropped |
+| [`lockfile.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/lockfile.rs) | Finds server processes left by an earlier run |
+| [`oauth.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/oauth.rs) | Browser sign-in, OAuth 2.1 with PKCE |
+| [`progress.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/progress.rs) | Progress messages from long calls |
+| [`truncate.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/truncate.rs) | Results too long for the model |
+
+## Choose tools
+
+Many servers can offer hundreds of tools, which fills the context of a small model. With smart selection on,
+[`mcp-orchestrator`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/mcp-orchestrator) picks the servers that fit the message, with simple rules first and a model
+if needed. The selection stays fixed for the thread, so a local model does not reprocess the prompt on every message.
+
+## Call a tool
+
+The page asks for [approval](/code-wiki/chat-flow#approvals), then Rust sends the call. The user can cancel a running call, and Rust
+passes the cancellation to the server.
+
+## Jan as a server
+
+[`core/mcp/server`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/server) offers Jan's built-in tools to other agents, through `jan mcp serve`. It uses the same permission check as the
+agent. No one is there to answer a question, so a call that would need approval is refused, unless the person
+who started the server allowed that kind of tool in advance.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`src-tauri/src/core/mcp`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp) | The client, settings and sign-in |
+| [`src-tauri/src/core/mcp/server`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/mcp/server) | Jan's tools as an MCP server |
+| [`web-app/src/lib/mcp-orchestrator`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/mcp-orchestrator) | Tool selection |
+| [`web-app/src/services/mcp`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/services/mcp) | The web app's service |
+| [`web-app/src/hooks/useMCPServers.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/useMCPServers.ts) | Settings in the interface |
+| [`src-tauri/src/core/setup.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/setup.rs) | Migration of older configurations |

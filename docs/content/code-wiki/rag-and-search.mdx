@@ -1,0 +1,54 @@
+---
+title: "Documents and web search"
+description: "How attached files are read, split and searched, and how web search works."
+keywords: ["Jan", "Jan code wiki", "RAG", "embeddings", "vector database", "attachments", "web search"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+## Attached documents
+
+```mermaid
+flowchart TB
+  A["Attached file"] --> B["Read text<br/>tauri-plugin-rag"]
+  B --> C{"Fits in the context?"}
+  C -->|"Yes"| D["Added to the message"]
+  C -->|"No"| E["Split into chunks"]
+  E --> F["Embed with a local model"]
+  F --> G["Store in SQLite<br/>tauri-plugin-vector-db"]
+  G --> H["The model calls retrieve"]
+```
+
+1. [`attachmentProcessing.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/attachmentProcessing.ts) decides between adding the whole text and embedding it. In automatic mode it depends on how much of the context the file would take.
+2. [`parser.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-rag/src/parser.rs) reads PDF, Office and text formats. It limits file and archive size, because a small archive can unpack to a huge one.
+3. [`rag-extension`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/rag-extension) splits the text and asks the llama.cpp engine for embeddings.
+4. [`tauri-plugin-vector-db`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-vector-db) stores them in SQLite with `sqlite-vec`. If that is unavailable it compares every vector, which is slower.
+
+Each thread and each project has its own collection. The model gets three tools: `retrieve`, `list_attachments` and `get_chunks`.
+
+| Setting | Default |
+| --- | --- |
+| Results for each search | 3 |
+| Lowest similarity | 0.3 |
+| Chunk size and overlap | 512 and 64 characters |
+| Largest file | 100 MB |
+
+## Web search
+
+[`tauri-plugin-websearch`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-websearch) supports Exa, Tavily, You.com and SearXNG. Exa works without a key and is the default. SearXNG needs the address of a
+server that the user runs.
+
+[`webSearchTool.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/webSearchTool.ts) offers search and page reading to the model and collects the sources shown under a reply. The
+command line agent uses the same plugin.
+
+To add a search provider, extend [`provider.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-websearch/src/provider.rs), then add it to the web search settings page.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`extensions/rag-extension/src`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/rag-extension/src) | Document search tools and settings |
+| [`extensions/vector-db-extension/src`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/vector-db-extension/src) | Collections |
+| [`src-tauri/plugins/tauri-plugin-rag/src/parser.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-rag/src/parser.rs) | File reading |
+| [`src-tauri/plugins/tauri-plugin-vector-db/src/db.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-vector-db/src/db.rs) | Vector storage |
+| [`src-tauri/plugins/tauri-plugin-websearch/src/provider.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-websearch/src/provider.rs) | Search providers |
+| [`web-app/src/lib/attachmentProcessing.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/attachmentProcessing.ts) | Whole text or embeddings |

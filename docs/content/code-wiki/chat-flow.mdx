@@ -1,0 +1,104 @@
+---
+title: "Chat flow"
+description: "What happens between pressing Enter and seeing a reply, including tools, context limits and approvals."
+keywords: ["Jan", "Jan code wiki", "chat", "streaming", "tool calls", "AI SDK", "context window"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+The chat loop runs in the web view. It uses the Vercel AI SDK with a custom transport, and
+calls the model provider directly. Rust is involved when a local model must be started, when a tool runs
+and when messages are saved.
+
+## From message to reply
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant T as Thread page
+  participant C as CustomChatTransport
+  participant F as ModelFactory
+  participant M as Model
+  participant X as Tools
+  U->>T: Send message
+  T->>C: sendMessages
+  C->>F: createModel(provider, model)
+  F->>F: Start the local model if needed
+  C->>C: Choose tools, fit the context, repair messages
+  C->>M: streamText
+  M-->>T: Text, reasoning and tool calls
+  opt The model asked for tools
+    T->>U: Ask for approval when needed
+    T->>X: Run the calls one at a time
+    X-->>T: Results
+    T->>C: Send again with the results
+  end
+  T->>T: Save the finished messages
+```
+
+[`use-chat.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/use-chat.ts) keeps one chat session for each thread in
+[`chat-session-store.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/stores/chat-session-store.ts). Sessions live outside the page
+component, so a reply keeps streaming when you open another thread.
+
+## Build the request
+
+[`custom-chat-transport.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/custom-chat-transport.ts) prepares every request in this order:
+
+1. **Model and parameters.** Sampling defaults come first, assistant parameters override them, and reasoning settings come last.
+2. **Tools.** RAG tools appear only when the thread or project has documents. MCP, web, shell and extension tools follow. The choice is kept stable for a thread, because a changed tool list makes a local model process the whole prompt again.
+3. **Context.** [`context-manager.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/context-manager.ts) summarizes or trims old messages when the conversation is too long for the model.
+4. **Repair.** Providers reject broken histories, so the transport removes unsupported images, completes or drops tool calls without a result, and restores the user and assistant order.
+
+## Choose the model client
+
+[`model-factory.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/model-factory.ts) returns an AI SDK model for the provider.
+
+| Provider | Client |
+| --- | --- |
+| `llamacpp` | Starts the model, then calls the worker's `/v1` address on loopback |
+| `mlx` | The same, with an extra `/v1/cancel` call when the user stops |
+| `anthropic`, or any provider with `api_type: anthropic` | Anthropic client |
+| `openai` | OpenAI Responses API |
+| `google`, `mistral`, `xai` | Their own clients |
+| Everything else | OpenAI-compatible client |
+
+If a provider has several API keys, the factory moves to the next key on status 401, 403 or 429.
+
+## Run tools
+
+The thread page collects tool calls while the reply streams, and asks for approval as soon as each call
+arrives. When the stream ends it runs them one at a time.
+
+| Tool | Runs in |
+| --- | --- |
+| Web search and fetch | [`webSearchTool.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/webSearchTool.ts), then the web search plugin |
+| Shell and files | [`agentTools.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/agentTools.ts), then the [agent tools plugin](/code-wiki/agent-tools) |
+| Attached documents | The [RAG extension](/code-wiki/rag-and-search) |
+| Extension tools | The extension host |
+| Anything else | An [MCP server](/code-wiki/mcp) |
+
+In normal chat the shell runs in a sandbox without network access. File tools appear only when the user
+has attached a folder.
+
+## Approvals
+
+Approval is decided in Rust, not in the page. The page shows the question, and
+[`consent.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-agent-tools/src/consent.rs) records the answer: once, for this
+thread, always, or deny. The tool runner needs a one-use authorization from that record, so a script
+in the page cannot run a tool by skipping the dialog.
+
+## Files that need care
+
+The thread page, [`$threadId.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/routes/threads/%24threadId.tsx), is about 2,800 lines long and
+holds both the interface and the tool loop. Cowork has its own loop outside React. A fix to one
+often needs the same fix in the other. See [Cowork](/code-wiki/cowork).
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`web-app/src/hooks/use-chat.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/use-chat.ts) | Connects the AI SDK to a stored session |
+| [`web-app/src/lib/custom-chat-transport.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/custom-chat-transport.ts) | Builds and sends each request |
+| [`web-app/src/lib/model-factory.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/model-factory.ts) | Creates the client for each provider |
+| [`web-app/src/lib/context-manager.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/context-manager.ts) | Context trimming and summaries |
+| [`web-app/src/routes/threads/$threadId.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/routes/threads/%24threadId.tsx) | The thread page and tool loop |
+| [`web-app/src/hooks/useToolApprovalRequests.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/useToolApprovalRequests.ts) | Approval dialogs |

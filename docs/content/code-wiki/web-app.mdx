@@ -1,0 +1,89 @@
+---
+title: "Web app"
+description: "The React interface: routes, state, services and saved settings."
+keywords: ["Jan", "Jan code wiki", "React", "TanStack Router", "Zustand", "ServiceHub", "interface"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+[`web-app/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app) is a React and TypeScript single-page app built with Vite. It uses TanStack
+Router for pages, Zustand for state and the Vercel AI SDK for streaming chat.
+
+## Folders
+
+| Folder in `web-app/src` | Contents |
+| --- | --- |
+| `routes/` | One file per page. The route tree is generated into `routeTree.gen.ts`, so do not edit that file |
+| `containers/` | Larger pieces that know about app state |
+| `components/` | Reusable interface parts |
+| `hooks/`, `stores/` | Zustand stores and React hooks |
+| `services/` | Access to everything outside the page |
+| `lib/` | Logic that does not need React, such as the chat transport and the Cowork runner |
+| `providers/` | Components mounted once, at the root |
+| `locales/` | Translations |
+
+## Pages
+
+| Route | Page |
+| --- | --- |
+| `/` | New chat, or the setup screen when no provider can be used |
+| `/threads/$threadId` | A conversation, and the chat tool loop |
+| `/cowork`, `/cowork/$sessionId` | Cowork tasks |
+| `/project/$projectId` | A project and its threads |
+| `/hub`, `/hub/$modelId` | The model hub |
+| `/artifacts` | Files made in Cowork |
+| `/settings/*` | Settings, including providers, MCP servers, the API server and hardware |
+| `/logs`, `/local-api-server/logs`, `/system-monitor` | Tool windows with their own small layout |
+
+[`routes/__root.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/routes/__root.tsx) mounts the providers that every page needs: theme,
+data loading, global events, download events and the shared dialogs.
+
+## Services
+
+```mermaid
+flowchart TB
+  C["Component or hook"] --> G["getServiceHub()"]
+  G --> D["Default implementation"]
+  G --> T["tauri.ts implementation"]
+  T --> R["Rust command"]
+  D --> E["Extension service"]
+```
+
+[`services/index.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/services/index.ts) defines the `ServiceHub` interface, with one
+service for each area: threads, messages, models, providers, MCP, files, dialogs and so on. The
+implementation is chosen when the app starts, by platform. To reach something new outside the page,
+add a method to a service instead of calling `invoke` from a component.
+
+## State and saved settings
+
+Zustand stores hold the state. Stores that must survive a restart use the adapter in
+[`backendStorage.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/backendStorage.ts), which sends each store to Rust. Rust keeps
+them all in one `settings.json` in the data folder, so the command line tool can read the same settings.
+
+```mermaid
+flowchart TB
+  Z["Zustand store"] --> B["backendStorage.ts"]
+  B -->|"settings_set"| S["settings_store.rs"]
+  S -->|"after a 500 ms pause"| F["settings.json"]
+```
+
+API keys are never written to `settings.json`. See [Data and storage](/code-wiki/data-storage#secrets).
+
+## Add a setting
+
+1. Add the value and its setter to the store that owns the area, such as
+   [`useGeneralSetting.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/hooks/useGeneralSetting.ts).
+2. Add the control to the matching page in [`routes/settings/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/routes/settings).
+3. Add the text to the English files in [`locales/en/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/locales/en), then the other languages.
+4. If Rust needs the value, pass it through a service and a command. Do not read `settings.json` from the page.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`web-app/src/routes/__root.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/routes/__root.tsx) | Root layout and providers |
+| [`web-app/src/services/index.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/services/index.ts) | `ServiceHub` |
+| [`web-app/src/lib/backendStorage.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/backendStorage.ts) | Saved settings adapter |
+| [`src-tauri/src/core/app/settings_store.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/settings_store.rs) | The Rust side of saved settings |
+| [`web-app/src/providers/DataProvider.tsx`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/providers/DataProvider.tsx) | Loads data at start and registers providers with Rust |
+| [`web-app/vite.config.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/vite.config.ts) | Build constants, including the model catalog addresses |
+| [`web-app/CONTRIBUTING.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/CONTRIBUTING.md) | Contribution guide for the web app |

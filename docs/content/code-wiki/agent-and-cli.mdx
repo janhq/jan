@@ -1,0 +1,85 @@
+---
+title: "Agent and CLI"
+description: "The Rust agent behind the jan command: its loop, sessions, context handling and machine-readable channels."
+keywords: ["Jan", "Jan code wiki", "Jan Agent", "CLI", "agent loop", "ACP", "JSON-RPC", "ADK"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+The `jan` command is a separate product built from the same Rust crate as the desktop app. It runs an agent in the terminal and does not need the desktop
+app. For how to use it, see the [Jan Agent docs](/agent).
+
+## How it relates to the desktop app
+
+| | Desktop | `jan` command |
+| --- | --- | --- |
+| Loop | TypeScript, in the web view | Rust, in `core/agent` |
+| Tools and sandbox | `tauri-plugin-agent-tools` | The same plugin |
+| Provider formats | AI SDK | The `genai` library |
+| Settings | `settings.json` | `~/.jan/config.toml` and a project `agent.toml` |
+| Releases | Nightly and version tags | Its own nightly channel |
+
+The desktop app uses the Rust loop in one place only: the API server's `/orchestrations` route.
+
+## The loop
+
+```mermaid
+flowchart TB
+  A["User message"] --> B["Compose the system prompt"]
+  B --> C{"Too long for the model?"}
+  C -->|"Yes"| D["Compact older messages"]
+  C -->|"No"| E["Send the request"]
+  D --> E
+  E --> F{"Tool calls?"}
+  F -->|"Yes"| G["Gate, approve and run"]
+  G --> H{"Cost limit reached?"}
+  H -->|"No"| C
+  H -->|"Yes"| I["Stop and keep the work so far"]
+  F -->|"No"| J["Finished"]
+```
+
+[`loop.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/loop.rs) reports everything as `StreamEvent` values: text, reasoning, tool calls, questions, subagents and usage. The terminal interface, the headless output and
+the RPC channel all read that one stream.
+
+By default the number of turns has no limit. Cancelling or a cost limit stops a run. Passing the token limit only adds a note.
+
+## Keep the start of the prompt stable
+
+Providers and llama.cpp reuse work when a request starts with the same bytes as the one before it. Much of `core/agent` exists to protect this:
+
+- [`context.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/context.rs) and [`prompt.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/prompt.rs) control which text may go near the start.
+- [`transcript.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/transcript.rs) keeps an append-only record. Compaction changes what is sent and not the record.
+- [`prefix_stability.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/prefix_stability.rs) tests it, by comparing whole requests byte by byte.
+
+## Sessions and projects
+
+A project's state is in `~/.jan/projects/<slug>`. A session is stored in `session.jsonl`, with the messages exactly as they were sent, so a
+resumed session continues where it stopped. Subagents are described in TOML files, for a user or for a project.
+
+## Command line and terminal interface
+
+[`jan-cli/src/main.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/jan-cli/src/main.rs) reads the arguments. The commands are in [`core/cli`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/cli). The terminal interface is one file,
+[`tui.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/cli/tui.rs), with about 56,000 lines including its tests. Search in it instead of reading it from the top.
+
+## Channels for other programs
+
+| Channel | For | Schema |
+| --- | --- | --- |
+| `--output-format stream-json` | Scripts that read one run | [`protocol/schema.json`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/protocol/schema.json) |
+| `jan cli agent rpc` | Programs that keep sessions open | [`protocol/rpc-schema.json`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/protocol/rpc-schema.json) |
+| `jan acp` | Editors, through the Agent Client Protocol | The upstream protocol |
+| `jan mcp serve` | Other agents that want Jan's tools | MCP |
+
+The two schema files are generated from the Rust types. After a change to those types run `make protocol-schema` or `make protocol-rpc-schema` and commit the result, or
+the checks fail. The Python and TypeScript agent kits, in [`adk/python`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/adk/python) and [`packages/adk`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/packages/adk), use the RPC channel.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`src-tauri/src/core/agent`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent) | The agent engine. `mod.rs` describes each module |
+| [`src-tauri/src/core/agent/loop.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/loop.rs) | The loop |
+| [`src-tauri/src/core/agent/events.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/events.rs) | Stream events |
+| [`src-tauri/src/core/agent/session_log.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/session_log.rs) | Session files |
+| [`src-tauri/src/core/agent/subagent.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/agent/subagent.rs) | Subagents |
+| [`src-tauri/src/core/cli`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/cli) | Commands, terminal interface and channels |
+| [`src-tauri/jan-cli`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/jan-cli) | The binary |

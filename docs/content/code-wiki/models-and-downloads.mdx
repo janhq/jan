@@ -1,0 +1,69 @@
+---
+title: "Model hub and downloads"
+description: "Where the model catalog comes from, how files are downloaded and checked, and how a model is registered."
+keywords: ["Jan", "Jan code wiki", "model hub", "Hugging Face", "downloads", "model catalog"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+## Where models come from
+
+The hub shows a catalog that is published apart from the app, in the
+[`janhq/model-catalog`](https://github.com/janhq/model-catalog) repository. The addresses are set at build time in
+[`vite.config.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/vite.config.ts), so a catalog change reaches users without an app release.
+A user can also paste the name of a Hugging Face repository, or import a GGUF file from disk.
+
+## Download path
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant H as Hub page
+  participant E as Engine extension
+  participant D as Download extension
+  participant R as Rust downloader
+  U->>H: Download
+  H->>E: Import model
+  E->>D: List of files
+  D->>R: Files, headers and proxy
+  R-->>H: Progress events
+  R->>R: Check size and hash
+  R-->>E: Done
+  E->>E: Read GGUF metadata, write model.yml
+  E-->>H: The model appears in the list
+```
+
+- [`services/models`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/services/models/default.ts) loads the catalog, looks up Hugging Face repositories and starts and stops models.
+- [`download-extension`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/download-extension/src/index.ts) adds the Hugging Face token, when the user has saved one.
+- [`helpers.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/downloads/helpers.rs) does the transfer. It downloads files in parallel, resumes partial files, uses the proxy settings, and checks size and hash.
+
+The downloader can try Jan's own mirror first and falls back to the original address when the mirror does not answer.
+
+## The model file
+
+A llama.cpp model is a folder with a `model.yml`. It records the path of the weights, the optional vision or draft model file,
+and the user's settings for that model. An imported file may stay where it is. In that case `model.yml` points to it, and
+deleting the model removes only Jan's own folder.
+
+## Hardware checks
+
+[`tauri-plugin-hardware`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-hardware) reports the processor, memory and GPUs. The hub uses it to
+say whether a model is likely to fit, and the engine uses it when it picks devices.
+
+## Common problems
+
+| Problem | Where to look |
+| --- | --- |
+| A download fails behind a company proxy | Proxy handling in `helpers.rs`, and the proxy settings page |
+| A model has the wrong capabilities | GGUF metadata reading in the llama.cpp extension |
+| A catalog entry is wrong | The `model-catalog` repository, not this one |
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`web-app/src/services/models/default.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/services/models/default.ts) | Catalog, lookup, start and stop |
+| [`web-app/src/routes/hub`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/routes/hub) | Hub pages |
+| [`extensions/download-extension/src/index.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/download-extension/src/index.ts) | Download service |
+| [`src-tauri/src/core/downloads`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/downloads) | Transfer, resume and checks |
+| [`src-tauri/plugins/tauri-plugin-hardware/src`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-hardware/src) | Hardware information |
+| [`web-app/vite.config.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/vite.config.ts) | Catalog addresses |

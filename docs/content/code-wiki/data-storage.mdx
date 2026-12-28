@@ -1,0 +1,96 @@
+---
+title: "Data and storage"
+description: "Where Jan keeps threads, settings, models and secrets, and how factory reset uses that layout."
+keywords: ["Jan", "Jan code wiki", "data folder", "threads", "settings.json", "secrets", "keyring", "factory reset"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Desktop data lives in one folder of ordinary files. The user can move it, and most of it can be read with a text editor.
+
+## Data folder
+
+[`paths.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/paths.rs) decides where the folder is. By default it is `Jan/data` under
+the operating system's application data folder.
+
+| Variable | Effect |
+| --- | --- |
+| `JAN_DATA_FOLDER` | Names the data folder itself |
+| `JAN_DATA_ROOT` | Replaces the application data root. Must be an absolute path. Used by the end-to-end tests |
+
+```text
+<data folder>/
+  settings.json            saved interface settings, no secrets
+  mcp_config.json          MCP servers and MCP settings
+  provider_secrets.enc     encrypted keys, only when the system keyring is unavailable
+  threads/<id>/            thread.json, messages.jsonl, and cowork.json for Cowork tasks
+  assistants/<id>/         assistant.json
+  llamacpp/                engine files and models, each with a model.yml
+  mlx/                     MLX models
+  extensions/              installed third-party extensions
+  agent-workspace/         memory, skills and working files for tools
+  logs/                    rotating log files
+```
+
+## Threads and messages
+
+Each thread is a folder. `thread.json` holds the title, model, assistant and metadata. `messages.jsonl` holds one message on each line.
+
+[`core/threads`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/threads) protects these files:
+
+- A lock for each thread keeps two writes from mixing.
+- A write goes to a temporary file, is flushed to disk, then replaces the original. A crash leaves the old or the new version, never half of one.
+- A deleted thread is first renamed to `.deleting-…`, so a half-finished delete never shows up as a thread.
+- Thread ids may contain letters, digits, `-` and `_`, up to 128 characters. This stops an id from pointing outside the folder.
+
+Mobile builds keep the same data in SQLite, in [`db.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/threads/db.rs).
+Temporary chats are never written.
+
+## Secrets
+
+```mermaid
+flowchart TB
+  P["Provider settings page"] --> S["provider_secrets.rs"]
+  S -->|"first choice"| K["System keyring"]
+  S -->|"if the keyring is unavailable"| E["provider_secrets.enc<br/>AES-256-GCM"]
+```
+
+Provider API keys go to the system keyring through
+[`provider_secrets.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/provider_secrets.rs). Do not add a key to a Zustand
+store that is saved, because that store ends up in `settings.json`.
+
+## What the page may read
+
+The page does not have free access to the disk.
+
+- Writes stay inside the data folder.
+- Reads outside it need a grant. [`grants.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/filesystem/grants.rs) allows files the user picked in a system dialog, and ordinary files in the home folder that the user typed as an `@path`. Folders that start with a dot, such as `.ssh`, are refused for typed paths.
+- Images and other streamed files need a second grant, in [`asset_scope.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/filesystem/asset_scope.rs).
+
+## Factory reset
+
+[`constants.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/constants.rs) sorts the known folders and files into groups. A reset uses the groups to
+decide what to delete.
+
+| Group | Contents | Deleted when |
+| --- | --- | --- |
+| Conversations | `threads`, `assistants` | The user does not keep app data |
+| Models | `models`, `llamacpp`, `mlx`, `openclaw` | The user does not keep models and configuration |
+| Configuration | `mcp_config.json` | The user does not keep models and configuration |
+| Common | `extensions`, `logs`, `.npx`, `.uvx` | Always |
+| Settings | `settings.json`, `provider_secrets.enc` | The user keeps nothing |
+
+When you add a new top-level folder to the data folder, add it to a group here too. Otherwise a reset
+leaves it behind.
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`src-tauri/src/core/app/paths.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/paths.rs) | Data folder location |
+| [`src-tauri/src/core/app/commands.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/commands.rs) | Reading, changing and moving the data folder |
+| [`src-tauri/src/core/app/constants.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/constants.rs) | Reset groups |
+| [`src-tauri/src/core/app/settings_store.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/app/settings_store.rs) | `settings.json` |
+| [`src-tauri/src/core/threads`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/threads) | Thread and message storage |
+| [`src-tauri/src/core/server/provider_secrets.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/server/provider_secrets.rs) | API keys |
+| [`src-tauri/src/core/filesystem/grants.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/filesystem/grants.rs) | Read grants |
+| [`src-tauri/src/core/system/commands.rs`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/src/core/system/commands.rs) | Factory reset |

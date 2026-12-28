@@ -1,0 +1,81 @@
+---
+title: "Extensions"
+description: "Built-in extensions, third-party extensions, and the limits on what they can do."
+keywords: ["Jan", "Jan code wiki", "extensions", "extension API", "plugins", "Web Worker", "permissions"]
+---
+*Describes commit [`49a84bde`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432) of `main`, 18 November 2026.*
+
+Jan has two kinds of extensions. They share an activation model, but not their level of trust.
+
+| | Built-in | Third-party |
+| --- | --- | --- |
+| Location | [`extensions/`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions) | Installed into the data folder |
+| Runs in | The page | A Web Worker for each extension |
+| Interface | `InternalExtensionContext` from `@janhq/core` | `@janhq/extension-api` |
+| Access | Files, Tauri plugins and services | Only what its permissions allow |
+
+## Built-in extensions
+
+[`builtins.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/extensions/builtins.ts) registers them.
+
+| Extension | Provides |
+| --- | --- |
+| `assistant-extension` | Assistants, and their migrations |
+| `download-extension` | Downloads |
+| `llamacpp-extension` | The [llama.cpp engine](/code-wiki/llamacpp-engine) |
+| `mlx-extension` | The [MLX engine](/code-wiki/mlx-engine), on macOS only |
+| `vector-db-extension` | Storage for document search |
+| `rag-extension` | Document search. Needs the vector database |
+
+Each one exports `activate(ctx)` and offers a service under a key from [`services.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/core/src/browser/host/services.ts). Other code asks for the
+service by key and does not import the extension. A test forbids calling Tauri directly from an extension.
+
+## Third-party extensions
+
+```mermaid
+flowchart TB
+  subgraph Page
+    H["Extension host"] --> D["Dispatcher<br/>checks permissions"]
+    G["Watchdog"] --> H
+  end
+  subgraph Worker["Web Worker"]
+    R["Extension runtime"] --> X["Extension code"]
+  end
+  R <-->|"postMessage"| D
+  D --> J["Jan services"]
+  D -->|"network requests"| N["Rust checks the host again"]
+```
+
+An extension describes itself in the `jan` field of its `package.json`. It can add settings, commands, menus, status items, tools and model providers.
+
+| Permission | Allows |
+| --- | --- |
+| `ui:notify` | Notifications |
+| `providers`, `tools` | Adding model providers and tools |
+| `conversations:read`, `conversations:write` | Reading or changing threads |
+| `chat:hooks` | Taking part in a chat request |
+| `network:<host>` | Requests to that host only |
+
+The watchdog stops an extension that no longer responds.
+
+## Installation
+
+[`tauri-plugin-extensions`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-extensions) unpacks the archive into a temporary place, checks its hash and shows the
+permissions. It becomes active only after the user agrees. An extension index must be signed. Jan ships without an index, so
+at this commit users install from a file or add a source themselves.
+
+## Write one
+
+Start from [`hello-provider`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions-samples/hello-provider), a small extension that adds a model provider. For a new built-in extension,
+follow [`extensions/CONTRIBUTING.md`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions/CONTRIBUTING.md).
+
+## Source files
+
+| File | What it holds |
+| --- | --- |
+| [`web-app/src/lib/extensions`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/web-app/src/lib/extensions) | Host, dispatcher, watchdog and loaders |
+| [`packages/extension-api`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/packages/extension-api) | The public API and manifest types |
+| [`packages/extension-runtime`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/packages/extension-runtime) | The code that runs inside the worker |
+| [`core/src/browser/host/services.ts`](https://github.com/janhq/jan/blob/49a84bdeaebdfc0f36c00f252eb638f516a48432/core/src/browser/host/services.ts) | Service keys for built-in extensions |
+| [`src-tauri/plugins/tauri-plugin-extensions/src`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/src-tauri/plugins/tauri-plugin-extensions/src) | Installation and signatures |
+| [`extensions-samples/hello-provider`](https://github.com/janhq/jan/tree/49a84bdeaebdfc0f36c00f252eb638f516a48432/extensions-samples/hello-provider) | Sample |
