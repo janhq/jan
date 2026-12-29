@@ -379,6 +379,65 @@ export const predefinedProviders = [
   {
     active: true,
     api_key: '',
+    base_url: 'https://api.ablitera.ai/v1',
+    explore_models_url: 'https://ablitera.ai/en/docs',
+    provider: 'ablitera',
+    settings: [
+      {
+        key: 'api-key',
+        title: 'API Key',
+        description:
+          "The Ablitera API uses API keys for authentication. Visit your [Console](https://ablitera.ai/en/console) to create an API key for your requests.",
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'Insert API Key',
+          value: '',
+          type: 'password',
+          input_actions: ['unobscure', 'copy'],
+        },
+      },
+    ],
+    models: [
+      {
+        id: 'deepseek-v4.1-flash-abliterated-fast',
+        name: 'DeepSeek V4.1 Flash 1214',
+        version: '1.0',
+        description: '',
+        capabilities: ['completion', 'tools'],
+      },
+      {
+        id: 'deepseek-v4.1-flash-abliterated',
+        name: 'DeepSeek V4.1 Flash 1214 (slow)',
+        version: '1.0',
+        description: '',
+        capabilities: ['completion', 'tools'],
+      },
+      {
+        id: 'glm-5.4-abliterated',
+        name: 'GLM 5.4',
+        version: '1.0',
+        description: '',
+        capabilities: ['completion', 'tools'],
+      },
+      {
+        id: 'kimi-k3.1-pro-abliterated',
+        name: 'Kimi K3.1 Pro',
+        version: '1.0',
+        description: '',
+        capabilities: ['completion', 'tools'],
+      },
+      {
+        id: 'qwen4-35b-abliterated',
+        name: 'Qwen4 35B',
+        version: '1.0',
+        description: '',
+        capabilities: ['completion', 'tools'],
+      },
+    ],
+  },
+  {
+    active: true,
+    api_key: '',
     base_url: 'https://integrate.api.nvidia.com/v1',
     explore_models_url: 'https://build.nvidia.com/models',
     provider: 'nvidia',
