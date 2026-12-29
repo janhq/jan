@@ -155,6 +155,7 @@ const BUILTIN_CAPS: Record<string, ProviderCaps> = {
   mistral: MISTRAL,
   groq: GROQ,
   openrouter: OPENROUTER,
+  ablitera: OPENAI_STRICT,
   xai: XAI,
   huggingface: HUGGINGFACE,
   nvidia: NVIDIA,

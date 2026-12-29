@@ -117,6 +117,21 @@ export const providerModels = {
     supportsToolCalls: ['MiniMax-M2.7', 'MiniMax-M2.7-highspeed', 'MiniMax-M2.5', 'MiniMax-M2.5-highspeed'],
     supportsN: true,
   },
+  ablitera: {
+    models: [
+      'deepseek-v4.1-flash-abliterated-fast',
+      'deepseek-v4.1-flash-abliterated',
+      'glm-5.4-abliterated',
+      'kimi-k3.1-pro-abliterated',
+      'qwen4-35b-abliterated',
+    ],
+    supportsCompletion: true,
+    supportsStreaming: true,
+    supportsJSON: true,
+    supportsImages: true,
+    supportsToolCalls: true,
+    supportsN: true,
+  },
   openrouter: {
     models: true,
     supportsCompletion: true,
