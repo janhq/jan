@@ -116,6 +116,17 @@ accepts the field, remove the entry and start a new session:
 
 A session that is already running keeps what it learned until it exits.
 
+## Unbound AI
+
+In the interactive console, run `/login`, choose **Unbound AI** (`useunbound`) and paste your
+[personal API key](https://useunbound.ai/settings/api/keys) into the masked prompt. Jan checks
+the key against `https://api.useunbound.ai/v1/models`. Open `/model` to select a chat model.
+Jan omits entries marked as adult or served through the separate Studio endpoint.
+If another provider offers the same model, use `useunbound/<model-id>` to choose this route.
+
+Use a model that supports streaming and tool calls for agent tasks. Check current capabilities
+and costs on [Unbound AI](https://useunbound.ai/models) before sending remote requests.
+
 ## Tokamak
 
 Signing in avoids managing a key yourself:
