@@ -104,6 +104,12 @@ If you already have model files on your computer, you can import them directly v
 
 Jan supports connecting to various AI cloud providers. Go to **Settings > Model Providers**, select your provider, and enter your API key.
 
+For **Unbound AI**, enter your [personal API key](https://useunbound.ai/settings/api/keys).
+Jan loads chat models from `https://api.useunbound.ai/v1/models` and reads each model's tool
+and vision support from that response. It skips adult and Studio entries.
+Use the refresh button in **Models** to update the list,
+then search for **Unbound AI** in the chat model picker. Remote requests use your Unbound AI balance.
+
 <DocCards cols={2}>
   <DocCard title="OpenAI" href="/docs/desktop/remote-models/openai" icon={<Sparkles size={20} />}>Use GPT-4o, o3, and other OpenAI models.</DocCard>
   <DocCard title="Anthropic" href="/docs/desktop/remote-models/anthropic" icon={<Brain size={20} />}>Use Claude models from Anthropic.</DocCard>

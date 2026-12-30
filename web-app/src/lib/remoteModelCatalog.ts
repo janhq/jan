@@ -64,7 +64,7 @@ export function ensureAnthropicHeaders(
   setDefaultHeader(headers, ANTHROPIC_BROWSER_ACCESS_HEADER, 'true')
 }
 
-type CatalogKind = 'openai' | 'anthropic' | 'gemini'
+type CatalogKind = 'openai' | 'anthropic' | 'gemini' | 'useunbound'
 
 /// Resolve which catalog shape a provider speaks. `api_type` is authoritative
 /// (a custom-named Anthropic gateway still lists Claude models), falling back
@@ -75,6 +75,7 @@ function resolveCatalogKind(
   const name = typeof provider === 'string' ? provider : provider.provider
   const apiType = typeof provider === 'string' ? undefined : provider.api_type
   if (apiType === 'anthropic') return 'anthropic'
+  if (name === 'useunbound') return name
   if (name === 'openai' || name === 'anthropic' || name === 'gemini') {
     return name
   }
@@ -231,6 +232,21 @@ export async function fetchTopRemoteModels(
   throw new Error(`Failed to fetch models from ${provider.provider}: ${lastStatus} ${lastStatusText}`)
 }
 
+// Unbound AI publishes supported operations and capabilities per model.
+// Its catalog also includes models for other endpoints, such as embeddings.
+function unboundCapabilities(row: Record<string, unknown>): string[] | null {
+  if (row.adult === true || typeof row.studio_endpoint === 'string') return null
+  if (Array.isArray(row.operations) && !row.operations.includes('chat')) {
+    return null
+  }
+  const caps = row.capabilities as Record<string, unknown> | undefined
+  if (caps?.streaming === false) return null
+  const result = ['completion']
+  if (caps?.tools === true) result.push('tools')
+  if (caps?.vision === true) result.push('vision')
+  return result
+}
+
 function normalizeCatalog(kind: CatalogKind, rows: unknown[]): RemoteCatalogModel[] {
   const inferCaps =
     kind === 'openai'
@@ -245,7 +261,7 @@ function normalizeCatalog(kind: CatalogKind, rows: unknown[]): RemoteCatalogMode
     const row = raw as Record<string, unknown>
     const id = typeof row.id === 'string' ? row.id : null
     if (!id) continue
-    const caps = inferCaps(id)
+    const caps = kind === 'useunbound' ? unboundCapabilities(row) : inferCaps(id)
     if (!caps) continue
     const createdMs = parseCreated(row.created, row.created_at)
     parsed.push({ id, capabilities: caps, createdMs })
@@ -261,7 +277,7 @@ function normalizeCatalog(kind: CatalogKind, rows: unknown[]): RemoteCatalogMode
   } else {
     parsed.sort((a, b) => b.createdMs - a.createdMs || a.id.localeCompare(b.id))
   }
-  return parsed.slice(0, TOP_N)
+  return kind === 'useunbound' ? parsed : parsed.slice(0, TOP_N)
 }
 
 function parseCreated(created: unknown, createdAt: unknown): number {

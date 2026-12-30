@@ -379,6 +379,29 @@ export const predefinedProviders = [
   {
     active: true,
     api_key: '',
+    base_url: 'https://api.useunbound.ai/v1',
+    explore_models_url: 'https://useunbound.ai/models',
+    provider: 'useunbound',
+    settings: [
+      {
+        key: 'api-key',
+        title: 'API Key',
+        description:
+          'Create a personal key in [Unbound AI API Keys](https://useunbound.ai/settings/api/keys).',
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'Insert API Key',
+          value: '',
+          type: 'password',
+          input_actions: ['unobscure', 'copy'],
+        },
+      },
+    ],
+    models: [],
+  },
+  {
+    active: true,
+    api_key: '',
     base_url: 'https://integrate.api.nvidia.com/v1',
     explore_models_url: 'https://build.nvidia.com/models',
     provider: 'nvidia',
