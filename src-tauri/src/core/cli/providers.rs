@@ -982,8 +982,9 @@ async fn fetch_models(
         let status = response.status();
         if status.is_success() {
             let body = response.text().await.unwrap_or_default();
-            let parsed: serde_json::Value = serde_json::from_str(&body)
+            let mut parsed: serde_json::Value = serde_json::from_str(&body)
                 .map_err(|e| format!("{url} returned a response we could not read: {e}"))?;
+            super::auth::providers::retain_chat_models(base_url, &mut parsed);
             return Ok(ModelListing {
                 ids: super::tokamak::parse_models(&parsed),
                 info: super::model_catalog::parse_listing(&parsed),
