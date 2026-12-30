@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { predefinedProviders } from '../../constants/providers'
 import {
   fetchTopRemoteModels,
   supportsRemoteCatalog,
@@ -52,6 +53,56 @@ describe('supportsRemoteCatalog', () => {
       supportsRemoteCatalog({ provider: 'my-gateway', api_type: 'anthropic' })
     ).toBe(true)
     expect(supportsRemoteCatalog({ provider: 'my-gateway' })).toBe(false)
+  })
+})
+
+describe('Unbound AI', () => {
+  it('discovers the full chat catalog with the user key and live capabilities', async () => {
+    const entry = predefinedProviders.find((p) => p.provider === 'useunbound')
+    expect(entry).toMatchObject({ api_key: '', models: [] })
+    if (!entry) throw new Error('Missing provider')
+    expect(supportsRemoteCatalog(entry)).toBe(true)
+    const fetchImpl = vi.fn().mockResolvedValue(
+      mkResponse({
+        data: [
+          { id: 'image', operations: ['image'] },
+          { id: 'hidden', operations: ['chat'], adult: true },
+          { id: 'other', operations: ['chat'], studio_endpoint: '/v1/studio' },
+          {
+            id: 'batch',
+            operations: ['chat'],
+            capabilities: { streaming: false },
+          },
+          {
+            id: 'lab/new',
+            operations: ['chat'],
+            capabilities: { tools: true, vision: true },
+          },
+          { id: 'plain-id' },
+          ...Array.from({ length: 10 }, (_, i) => ({
+            id: `text-${i}`,
+            operations: ['chat'],
+          })),
+        ],
+      })
+    )
+    const models = await fetchTopRemoteModels(
+      { ...entry, api_key: 'test-only' },
+      fetchImpl
+    )
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://api.useunbound.ai/v1/models',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({ Authorization: 'Bearer test-only' }),
+      })
+    )
+    expect(models).toHaveLength(12)
+    expect(models[0]).toMatchObject({
+      id: 'lab/new',
+      capabilities: ['completion', 'tools', 'vision'],
+    })
+    expect(models[1].capabilities).toEqual(['completion'])
   })
 })
 
