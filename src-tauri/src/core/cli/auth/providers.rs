@@ -101,14 +101,33 @@ pub(crate) async fn discover_models(
     if !status.is_success() {
         return Err(failure_for(definition, status.as_u16(), &body));
     }
-    let parsed: serde_json::Value = serde_json::from_str(&body).map_err(|e| {
+    let mut parsed: serde_json::Value = serde_json::from_str(&body).map_err(|e| {
         LoginError::Unavailable(format!(
             "{} returned a response we could not read: {e}",
             definition.name
         ))
     })?;
+    retain_chat_models(&definition.default_base_url, &mut parsed);
     crate::core::cli::model_catalog::cache_listing(definition.id, &parsed);
     Ok(parse_models(&parsed))
+}
+
+/// Unbound AI also lists adult, Studio-only and non-chat models.
+/// Apply the same filter on login and refresh, before caching or choosing a default.
+pub(crate) fn retain_chat_models(base_url: &str, listing: &mut serde_json::Value) {
+    if base_url.trim_end_matches('/') != super::USEUNBOUND_BASE_URL {
+        return;
+    }
+    if let Some(rows) = listing.get_mut("data").and_then(|data| data.as_array_mut()) {
+        rows.retain(|row| {
+            row["adult"] != true
+                && row["studio_endpoint"].as_str().is_none()
+                && row["operations"]
+                    .as_array()
+                    .is_none_or(|ops| ops.iter().any(|op| op == "chat"))
+                && row["capabilities"]["streaming"] != false
+        });
+    }
 }
 
 /// Discover the models available to a Codex (ChatGPT account) OAuth token.
@@ -469,6 +488,31 @@ mod tests {
         assert!(parse_models(&json!({"data": []})).is_empty());
         assert!(parse_models(&json!({"unexpected": 1})).is_empty());
     }
+
+    #[test]
+    fn unbound_lists_streamable_chat_models_only() {
+        let provider = provider_by_id("useunbound").unwrap();
+        assert_eq!(provider.name, "Unbound AI");
+        assert_eq!(provider.transport, Transport::OpenAi);
+        assert_eq!(provider.default_base_url, "https://api.useunbound.ai/v1");
+        let mut body = json!({"data": [
+            {"id": "a", "operations": ["embed"]},
+            {"id": "hidden", "operations": ["chat"], "adult": true},
+            {"id": "other", "operations": ["chat"], "studio_endpoint": "/v1/studio"},
+            {"id": "b", "operations": ["chat"], "capabilities": {"streaming": false}},
+            {"id": "lab/c", "operations": ["other", "chat"], "context_length": 12345},
+            {"id": "plain-id"}
+        ]});
+        retain_chat_models("https://example.org/v1", &mut body);
+        assert_eq!(
+            parse_models(&body),
+            ["a", "b", "hidden", "lab/c", "other", "plain-id"]
+        );
+        retain_chat_models(&format!("{}/", provider.default_base_url), &mut body);
+        assert_eq!(parse_models(&body), ["lab/c", "plain-id"]);
+        assert_eq!(body["data"][0]["context_length"], 12345);
+    }
+
     #[test]
     fn codex_models_filters_rolling_codenames_and_hidden_entries() {
         // Stable Codex slugs are kept; rolling user-scoped ChatGPT codenames

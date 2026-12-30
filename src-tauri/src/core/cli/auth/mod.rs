@@ -47,6 +47,7 @@ pub struct ProviderDefinition {
     pub api_key: ApiKeyMetadata,
 }
 
+pub(super) const USEUNBOUND_BASE_URL: &str = "https://api.useunbound.ai/v1";
 
 /// The providers the TUI `/login` flow offers, in picker order.
 pub fn provider_catalog() -> Vec<ProviderDefinition> {
@@ -92,6 +93,17 @@ pub fn provider_catalog() -> Vec<ProviderDefinition> {
             api_key: ApiKeyMetadata {
                 keys_url: "https://platform.deepseek.com/api_keys".to_string(),
                 hint: "get a key at platform.deepseek.com/api_keys",
+                open_in_browser: false,
+            },
+        },
+        ProviderDefinition {
+            id: "useunbound",
+            name: "Unbound AI",
+            default_base_url: USEUNBOUND_BASE_URL.to_string(),
+            transport: Transport::OpenAi,
+            api_key: ApiKeyMetadata {
+                keys_url: "https://useunbound.ai/settings/api/keys".to_string(),
+                hint: "get a key at useunbound.ai/settings/api/keys",
                 open_in_browser: false,
             },
         },
@@ -156,11 +168,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_lists_the_five_providers_in_picker_order() {
+    fn catalog_lists_providers_in_order() {
         let ids: Vec<&str> = provider_catalog().iter().map(|p| p.id).collect();
         assert_eq!(
             ids,
-            vec!["openai", "anthropic", "opencode", "deepseek", "tokamak"]
+            vec![
+                "openai",
+                "anthropic",
+                "opencode",
+                "deepseek",
+                "useunbound",
+                "tokamak"
+            ]
         );
         assert_eq!(provider_by_id("deepseek").unwrap().name, "DeepSeek");
         assert!(provider_by_id("nope").is_none());
