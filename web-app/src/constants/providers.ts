@@ -399,4 +399,56 @@ export const predefinedProviders = [
     ],
     models: [],
   },
+  {
+    active: true,
+    api_key: '',
+    base_url: 'https://cheapllm.shop/v1',
+    explore_models_url: 'https://cheapllm.shop/docs#models',
+    provider: 'cheapllm',
+    settings: [
+      {
+        key: 'api-key',
+        title: 'API Key',
+        description:
+          'The CheapLLM API uses API keys for authentication. Visit your [Dashboard](https://cheapllm.shop/dashboard) to create an API key.',
+        controller_type: 'input',
+        controller_props: {
+          placeholder: 'Insert API Key',
+          value: '',
+          type: 'password',
+          input_actions: ['unobscure', 'copy'],
+        },
+      },
+    ],
+    models: [
+      {
+        id: 'deepseek-v4.1-flash-1017',
+        name: 'DeepSeek V4.1 Flash 1017',
+        version: '1.0',
+        description: 'DeepSeek V4.1 Flash with text and image input, reasoning, and tool calls.',
+        capabilities: ['completion', 'tools', 'vision'],
+      },
+      {
+        id: 'deepseek-v4.1-flash-1214',
+        name: 'DeepSeek V4.1 Flash 1214',
+        version: '1.0',
+        description: 'December 14 update of DeepSeek V4.1 Flash with a 1M token context window.',
+        capabilities: ['completion', 'tools', 'vision'],
+      },
+      {
+        id: 'deepseek-v4.1-flash-1214-tee',
+        name: 'DeepSeek V4.1 Flash 1214 TEE',
+        version: '1.0',
+        description: 'DeepSeek V4.1 Flash 1214 served in a trusted execution environment.',
+        capabilities: ['completion', 'tools', 'vision'],
+      },
+      {
+        id: 'qwen4-35b-a3b',
+        name: 'Qwen4 35B A3B',
+        version: '1.0',
+        description: 'Qwen 4 small MoE model with vision, tool calling, and reasoning.',
+        capabilities: ['completion', 'tools', 'vision'],
+      },
+    ],
+  },
 ]

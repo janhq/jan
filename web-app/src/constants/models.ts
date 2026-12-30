@@ -126,6 +126,40 @@ export const providerModels = {
     supportsToolCalls: true,
     supportsN: true,
   },
+  cheapllm: {
+    models: [
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
+      'deepseek-v4.1-flash-1214-tee',
+      'qwen4-35b-a3b',
+    ],
+    supportsCompletion: true,
+    supportsStreaming: [
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
+      'deepseek-v4.1-flash-1214-tee',
+      'qwen4-35b-a3b',
+    ],
+    supportsJSON: [
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
+      'deepseek-v4.1-flash-1214-tee',
+      'qwen4-35b-a3b',
+    ],
+    supportsImages: [
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
+      'deepseek-v4.1-flash-1214-tee',
+      'qwen4-35b-a3b',
+    ],
+    supportsToolCalls: [
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
+      'deepseek-v4.1-flash-1214-tee',
+      'qwen4-35b-a3b',
+    ],
+    supportsN: true,
+  },
   nvidia: {
     models: ['moonshotai/kimi-k2.5', 'minimaxai/minimax-m2.5', 'z-ai/glm5'],
     supportsCompletion: true,
