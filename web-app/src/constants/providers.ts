@@ -443,8 +443,8 @@ export const predefinedProviders = [
         capabilities: ['completion', 'tools'],
       },
       {
-        id: 'google/gemini-2.5-flash',
-        name: 'Gemini 2.5 Flash',
+        id: 'google/gemini-2.5-pro',
+        name: 'Gemini 2.5 Pro',
         version: '1.0',
         description: '',
         capabilities: ['completion', 'tools', 'vision'],
