@@ -22,7 +22,6 @@ pub enum Transport {
     Anthropic,
 }
 
-
 /// Non-secret guidance for minting an API key.
 #[derive(Debug, Clone)]
 pub struct ApiKeyMetadata {
@@ -46,7 +45,6 @@ pub struct ProviderDefinition {
     pub transport: Transport,
     pub api_key: ApiKeyMetadata,
 }
-
 
 /// The providers the TUI `/login` flow offers, in picker order.
 pub fn provider_catalog() -> Vec<ProviderDefinition> {
@@ -110,16 +108,25 @@ pub fn provider_catalog() -> Vec<ProviderDefinition> {
                 open_in_browser: false,
             },
         },
+        ProviderDefinition {
+            id: "protoface",
+            name: "Protoface",
+            default_base_url: "https://llm.protoface.com/v1".to_string(),
+            transport: Transport::OpenAi,
+            api_key: ApiKeyMetadata {
+                keys_url: "https://app.protoface.com/api-keys".to_string(),
+                hint: "get a key at app.protoface.com/api-keys",
+                open_in_browser: false,
+            },
+        },
     ];
     catalog
 }
-
 
 /// The catalog entry for `id`, if any.
 pub fn provider_by_id(id: &str) -> Option<ProviderDefinition> {
     provider_catalog().into_iter().find(|p| p.id == id)
 }
-
 
 /// Non-secret outcome of a successful login, safe to render and report.
 #[derive(Debug, Clone, PartialEq)]
@@ -156,14 +163,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_lists_the_five_providers_in_picker_order() {
+    fn catalog_lists_providers_in_picker_order() {
         let ids: Vec<&str> = provider_catalog().iter().map(|p| p.id).collect();
         assert_eq!(
             ids,
-            vec!["openai", "anthropic", "opencode", "deepseek", "tokamak"]
+            vec![
+                "openai",
+                "anthropic",
+                "opencode",
+                "deepseek",
+                "tokamak",
+                "protoface"
+            ]
         );
         assert_eq!(provider_by_id("deepseek").unwrap().name, "DeepSeek");
         assert!(provider_by_id("nope").is_none());
+    }
+
+    #[test]
+    fn protoface_uses_openai_transport_and_api_key_setup() {
+        let provider = provider_by_id("protoface").unwrap();
+        assert_eq!(provider.name, "Protoface");
+        assert_eq!(provider.default_base_url, "https://llm.protoface.com/v1");
+        assert_eq!(provider.transport, Transport::OpenAi);
+        assert_eq!(
+            provider.api_key.keys_url,
+            "https://app.protoface.com/api-keys"
+        );
+        assert!(!provider.api_key.open_in_browser);
     }
 
     #[test]
@@ -175,5 +202,4 @@ mod tests {
             .collect();
         assert_eq!(enabled, vec!["opencode"]);
     }
-
 }
