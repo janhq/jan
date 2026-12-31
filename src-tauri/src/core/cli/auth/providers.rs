@@ -45,9 +45,8 @@ pub async fn login_with_api_key(
 /// Remove the stored credential and the provider's non-secret
 /// configuration entry. Missing entries are not an error.
 pub fn logout(provider: &str) -> Result<(), LoginError> {
-    CredentialStore::delete(provider).map_err(|e| {
-        LoginError::Persist(format!("could not clear the stored credential: {e}"))
-    })?;
+    CredentialStore::delete(provider)
+        .map_err(|e| LoginError::Persist(format!("could not clear the stored credential: {e}")))?;
     remove_provider(provider).map_err(|e| {
         LoginError::Persist(format!("could not clear the provider configuration: {e}"))
     })?;
@@ -138,7 +137,10 @@ pub(crate) async fn discover_codex_models(
     // surface (`api.openai.com/v1`), which rejects an account token. Discovery
     // must target the ChatGPT backend instead; a test override (the mock
     // model server) is used verbatim.
-    let backend = if base_url.trim_end_matches('/').ends_with("api.openai.com/v1") {
+    let backend = if base_url
+        .trim_end_matches('/')
+        .ends_with("api.openai.com/v1")
+    {
         "https://chatgpt.com/backend-api"
     } else {
         base_url
@@ -483,10 +485,7 @@ mod tests {
                 {"slug": "gpt-5.3", "display_name": "GPT-5.3", "visibility": "hidden"}
             ]
         });
-        assert_eq!(
-            parse_codex_models(&body),
-            vec!["gpt-5.5".to_string()]
-        );
+        assert_eq!(parse_codex_models(&body), vec!["gpt-5.5".to_string()]);
         // Accepts the OpenAI `data` shape for backends that serve either.
         assert_eq!(
             parse_codex_models(&json!({"data": [{"id": "gpt-5.4"}, {"id": "gpt-5.5"}]})),
@@ -569,6 +568,40 @@ mod tests {
             assert_eq!(
                 cfg.models,
                 vec!["deepseek-chat".to_string(), "deepseek-reasoner".to_string()]
+            );
+        });
+    }
+
+    #[test]
+    fn protoface_login_discovers_all_models_and_preserves_model_ids() {
+        let _tmp = TempSecrets::new();
+        with_temp_home(|_| {
+            let body = r#"{"data":[{"id":"deepseek/deepseek-v4.1-flash-1214"},{"id":"moonshotai/kimi-k3.1-pro"},{"id":"z-ai/glm-5.3"},{"id":"z-ai/glm-5.3-flash"}]}"#;
+            let endpoint = mock_server("200 OK", body);
+            let mut definition = provider_by_id("protoface").unwrap();
+            definition.default_base_url = endpoint.clone();
+            let result = login_for_test(&definition, "test-protoface-key").unwrap();
+            let model_ids = vec![
+                "deepseek/deepseek-v4.1-flash-1214".to_string(),
+                "moonshotai/kimi-k3.1-pro".to_string(),
+                "z-ai/glm-5.3".to_string(),
+                "z-ai/glm-5.3-flash".to_string(),
+            ];
+            assert_eq!(result.provider, "protoface");
+            assert_eq!(result.models, model_ids);
+            assert_eq!(result.default_model.as_deref(), Some(model_ids[0].as_str()));
+            let config = load_global_config()
+                .unwrap()
+                .get("protoface")
+                .unwrap()
+                .clone();
+            assert_eq!(config.base_url.as_deref(), Some(endpoint.as_str()));
+            assert_eq!(config.models, model_ids);
+            assert!(config.api_key.is_none());
+            assert!(config.api_keys.is_empty());
+            assert_eq!(
+                CredentialStore::load("protoface").unwrap(),
+                Some(Credential::ApiKey("test-protoface-key".into()))
             );
         });
     }
