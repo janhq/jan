@@ -407,8 +407,33 @@ describe('model-factory deep coverage', () => {
     })
   })
 
-  /* openai-compatible empty base_url */
   describe('openai-compatible', () => {
+    it.each([
+      ['gpt-6-sol', undefined],
+      ['gpt-6-luna', undefined],
+      ['openai/gpt-6-sol', undefined],
+      ['qwen-3-8', 40],
+    ] as const)('filters top_k by model on a custom proxy (%s)', async (modelId, expectedTopK) => {
+      const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible')
+      const upstream = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
+      try {
+        await ModelFactory.createModel(modelId, mkProvider('custom'), {
+          top_k: 40,
+          max_output_tokens: 256,
+        })
+        const [options] = vi.mocked(createOpenAICompatible).mock.calls[0]
+        await options.fetch!('https://api.test.com/v1/chat/completions', {
+          method: 'POST',
+          body: JSON.stringify({ model: modelId, messages: [] }),
+        })
+        const body = JSON.parse(upstream.mock.calls[0][1]!.body as string)
+        expect(body.top_k).toBe(expectedTopK)
+        expect(body.max_tokens).toBe(256)
+      } finally {
+        upstream.mockRestore()
+      }
+    })
+
     it('uses default base_url when none provided', async () => {
       const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible')
       await ModelFactory.createModel('m', mkProvider('custom', { base_url: undefined }), {})
