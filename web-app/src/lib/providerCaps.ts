@@ -225,6 +225,7 @@ export function isPredefinedRemoteProvider(
  *   penalties.
  */
 const REASONING_MODEL_RE = /^(o[1-9]|gpt-?[5-9])/i
+const PROXIED_GPT6_RE = /^(?:openai\/)?gpt-6(?:[.-]|$)/i
 const GROK_NO_TEMP_RE = /^grok-3-mini/i
 const GROK_NO_PENALTY_RE = /^grok-[3-9]/i
 
@@ -260,6 +261,10 @@ export function isModelLevelRejected(
   providerId: string,
   modelId: string
 ): boolean {
+  // A custom proxy can serve GPT-6 and models that accept top_k side by side.
+  if (paramKey === 'top_k' && !(providerId in BUILTIN_CAPS)) {
+    return PROXIED_GPT6_RE.test(modelId)
+  }
   if (providerId === 'openai' || providerId === 'azure') {
     if (REASONING_MODEL_RE.test(modelId)) {
       return (
